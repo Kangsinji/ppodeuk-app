@@ -41,7 +41,8 @@ export default function HomeScreen() {
   }
 
   useEffect(() => {
-    checkConnection();
+    const timer = setTimeout(checkConnection, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   return (

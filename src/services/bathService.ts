@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseReady } from '../lib/supabase';
 
 import type {
     Bath,
@@ -8,112 +8,95 @@ import type {
     CuratedBath,
 } from '../types/bath';
 
-// 전체 목욕탕 개수 조회
-export async function getBathCount() {
-  const { count, error } = await supabase
-    .from('baths')
-    .select('id', {
-      count: 'exact',
-      head: true,
-    });
+function requireConnection() {
+  if (!supabaseReady) throw new Error('Supabase 연결 설정을 확인해 주세요.');
+}
 
+export async function getBathCount(options: Pick<BathSearchOptions, 'province' | 'oldOnly'> = {}) {
+  requireConnection();
+  let query = supabase.from('baths').select('id', { count: 'exact', head: true });
+  if (options.province && options.province !== '전국') query = query.eq('province', options.province);
+  if (options.oldOnly) query = query.lte('licensed_year', new Date().getFullYear() - 30);
+  const { count, error } = await query;
   if (error) throw error;
-
   return count ?? 0;
 }
 
-// 목욕탕 검색 및 필터링
-export async function searchBaths(
-  options: BathSearchOptions = {}
-) {
+export async function searchBaths(options: BathSearchOptions = {}) {
+  requireConnection();
   const {
-    keyword = '',
-    province,
-    category,
-    oldOnly = false,
-    sort = 'old',
-    page = 0,
-    pageSize = 30,
+    keyword = '', province, category, oldOnly = false, saunaOnly = false,
+    nearStation = false, sort = 'old', page = 0, pageSize = 30,
   } = options;
-
-  let query = supabase
-    .from('baths')
-    .select('*', { count: 'exact' });
-
-  // 지역 필터
-  if (province && province !== '전국') {
-    query = query.eq('province', province);
-  }
-
-  // 업종 필터
-  if (category && category !== '전체') {
-    query = query.eq('category', category);
-  }
-
-  // 인허가 기준 30년 이상
-  if (oldOnly) {
-    const year = new Date().getFullYear();
-
-    query = query.lte(
-      'licensed_year',
-      year - 30
-    );
-  }
-
-  // 이름, 지역, 주소 검색
-  const word = keyword
-    .trim()
-    .replace(/[(),.%*_"\\]/g, ' ')
-    .trim();
-
-  if (word) {
-    query = query.or(
-      `name.ilike.%${word}%,` +
-      `district.ilike.%${word}%,` +
-      `province.ilike.%${word}%,` +
-      `address.ilike.%${word}%`
-    );
-  }
-
-  // 정렬
-  if (sort === 'old') {
-    query = query.order('licensed_year', {
-      ascending: true,
-      nullsFirst: false,
-    });
-  } else {
-    query = query.order('name');
-  }
-
-  query = query.order('id');
-
-  // 페이지 단위 조회
+  const words = keyword.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8) ?? [];
   const from = page * pageSize;
-  const to = from + pageSize - 1;
+  const stationFields = 'station:bath_stations(bath_id,station_name,line_name,distance_m)';
+  const aliases = words.map((_, i) => 'station_word_' + i);
+  const select = ['*', stationFields, ...aliases.map((alias) => alias + ':bath_stations()')].join(',');
 
-  const { data, error, count } =
-    await query.range(from, to);
+  function buildQuery(head = false) {
+    let query = supabase.from('baths').select(select, { count: 'exact', head });
+    if (province && province !== '전국') query = query.eq('province', province);
+    if (category && category !== '전체') query = query.eq('category', category);
+    if (oldOnly) query = query.lte('licensed_year', new Date().getFullYear() - 30);
+    if (saunaOnly) query = query.eq('sauna_status', '있음');
+    if (nearStation) query = query.lte('station.distance_m', 540).not('station', 'is', null);
+    words.forEach((word, index) => {
+      const alias = aliases[index];
+      const pattern = '%' + word + '%';
+      const fields = ['name', 'district', 'province', 'category', 'address', 'road_address'];
+      const direct = fields.map((field) => field + '.ilike.' + pattern);
+      query = query
+        .or('station_name.ilike.' + pattern + ',line_name.ilike.' + pattern, { referencedTable: alias })
+        .or([...direct, alias + '.not.is.null'].join(','));
+    });
+    return (sort === 'old'
+      ? query.order('licensed_year', { ascending: true, nullsFirst: false })
+      : query.order('name')).order('id');
+  }
 
-  if (error) throw error;
+  const firstWord = words[0];
+  if (!firstWord) {
+    const { data, count, error } = await buildQuery().range(from, from + pageSize - 1);
+    if (error) throw error;
+    return { baths: (data ?? []) as unknown as BathDetail[], total: count ?? 0 };
+  }
 
+  // 상호에 첫 검색어가 있는 결과를 먼저 배치하고 페이지 크기를 유지합니다.
+  const pattern = '%' + firstWord + '%';
+  const preferredCount = await buildQuery(true).ilike('name', pattern);
+  if (preferredCount.error) throw preferredCount.error;
+  const preferredTotal = preferredCount.count ?? 0;
+  const preferredSize = Math.max(0, Math.min(pageSize, preferredTotal - from));
+  const otherSize = pageSize - preferredSize;
+  const otherFrom = Math.max(0, from - preferredTotal);
+  const remaining = buildQuery(otherSize === 0).not('name', 'ilike', pattern);
+  const [preferred, other] = await Promise.all([
+    preferredSize ? buildQuery().ilike('name', pattern).range(from, from + preferredSize - 1) : null,
+    otherSize ? remaining.range(otherFrom, otherFrom + otherSize - 1) : remaining,
+  ]);
+  if (preferred?.error) throw preferred.error;
+  if (other.error) throw other.error;
   return {
-    baths: (data ?? []) as Bath[],
-    total: count ?? 0,
+    baths: [...(preferred?.data ?? []), ...(other.data ?? [])] as unknown as BathDetail[],
+    total: preferredTotal + (other.count ?? 0),
   };
 }
 
 // 특정 목욕탕 상세 정보 조회
 export async function getBathById(
   id: string
-): Promise<BathDetail> {
+): Promise<BathDetail | null> {
+  requireConnection();
   const { data: bath, error: bathError } =
     await supabase
       .from('baths')
       .select('*')
       .eq('id', id)
-      .single();
+      .maybeSingle();
 
   if (bathError) throw bathError;
+  if (!bath) return null;
 
   // 가까운 지하철역 조회
   const { data: station, error: stationError } =
@@ -133,6 +116,7 @@ export async function getBathById(
 
 // 에디터 큐레이션 시설 조회
 export async function getCuratedBaths() {
+  requireConnection();
   const { data, error } = await supabase
     .from('curated_baths')
     .select('*')
@@ -141,6 +125,13 @@ export async function getCuratedBaths() {
   if (error) throw error;
 
   return (data ?? []) as CuratedBath[];
+}
+
+export async function getCuratedBathById(id: string): Promise<CuratedBath | null> {
+  requireConnection();
+  const { data, error } = await supabase.from('curated_baths').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data as CuratedBath | null;
 }
 
 // 지하철역 도보 시간 추정

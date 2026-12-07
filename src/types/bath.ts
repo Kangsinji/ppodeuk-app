@@ -59,6 +59,8 @@ export interface BathSearchOptions {
   province?: string;
   category?: string;
   oldOnly?: boolean;
+  saunaOnly?: boolean;
+  nearStation?: boolean;
   sort?: 'old' | 'name';
   page?: number;
   pageSize?: number;

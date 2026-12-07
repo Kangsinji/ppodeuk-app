@@ -55,7 +55,8 @@ export default function HomeScreen() {
   }
 
   useEffect(() => {
-    loadBaths();
+    const timer = setTimeout(loadBaths, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
