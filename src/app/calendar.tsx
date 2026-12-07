@@ -133,7 +133,7 @@ function CalendarMonth({ date }: { date?: string }) {
           <View style={{ marginHorizontal: 16, marginTop: 12, gap: 8 }}>
             <T w="b" size={13}>{ym.m}월 {selDay}일 · {selected.length}개 기록</T>
             {selected.map((record) => (
-              <Card key={record.id} onPress={() => go({ pathname: '/record-detail', params: { id: record.id } })}>
+              <Card key={record.id} onPress={() => go({ pathname: '/record-detail', params: { id: record.id, from: 'calendar' } })}>
                 <T size={11} color={colors.sub}>{CAT_INFO[record.category].name} · {moods[record.mood]?.label}</T>
                 <T w="b" size={15}>{record.title} →</T>
                 <T size={12} color={colors.sub} lines={1}>{record.memo || [...record.keywords, ...record.items].join(', ') || '메모 없음'}</T>

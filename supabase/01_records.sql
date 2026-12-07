@@ -40,5 +40,5 @@ drop policy if exists "내 기록 삭제" on public.records;
 create policy "내 기록 삭제" on public.records
   for delete to authenticated using (user_id = auth.uid());
 
--- 기록 저장과 조회에 필요한 Data API 권한. 접근 가능한 행은 위 RLS 정책이 제한합니다.
-grant select, insert on table public.records to authenticated;
+-- 기록 조회·생성·수정·삭제에 필요한 Data API 권한. 각 행은 위 RLS 정책이 제한합니다.
+grant select, insert, update, delete on table public.records to authenticated;

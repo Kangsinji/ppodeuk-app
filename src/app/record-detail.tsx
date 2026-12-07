@@ -1,19 +1,39 @@
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { MoodFace } from '@/components/Blob';
 import { Card, Page, PillButton, Row, T, Tag, TopBar, go } from '@/components/ui';
 import { CAT_INFO } from '@/data/records';
-import { fetchRecord, useRecordQuery } from '@/lib/records';
+import { deleteRecord, fetchRecord, useRecordQuery } from '@/lib/records';
 import { colors, moods } from '@/theme';
 
 export default function RecordDetail() {
-  const { id, saved } = useLocalSearchParams<{ id?: string; saved?: string }>();
+  const { id, saved, from } = useLocalSearchParams<{ id?: string; saved?: string; from?: string }>();
   const load = useCallback(() => id ? fetchRecord(id) : Promise.resolve(null), [id]);
   const { data: record, loading, error, retry } = useRecordQuery(load);
-  const openArchive = () => go(record
-    ? { pathname: '/calendar', params: { date: record.recorded_on, entry: record.id } }
-    : '/calendar');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  const deletingRef = useRef(false);
+  const calendar = record
+    ? { pathname: '/calendar' as const, params: { date: record.recorded_on, entry: record.id } }
+    : '/calendar';
+  const openArchive = () => go(calendar);
+  const remove = async () => {
+    if (!record || deletingRef.current) return;
+    deletingRef.current = true;
+    setDeleting(true);
+    setDeleteError(false);
+    try {
+      await deleteRecord(record.id);
+      router.dismissTo(from === 'archive' ? '/archive' : calendar);
+    } catch {
+      setDeleteError(true);
+    } finally {
+      deletingRef.current = false;
+      setDeleting(false);
+    }
+  };
 
   return (
     <Page>
@@ -30,6 +50,7 @@ export default function RecordDetail() {
         {record ? (
           <>
             {saved === '1' ? <T w="b" color={colors.mintInk}>아카이브에 저장했어요</T> : null}
+            {saved === 'updated' ? <T w="b" color={colors.mintInk}>변경사항을 저장했어요</T> : null}
             <Card style={{ padding: 20, gap: 12 }}>
               <Row gap={10}>
                 <MoodFace size={48} mood={record.mood} />
@@ -51,9 +72,28 @@ export default function RecordDetail() {
               ) : null}
               <T color={record.memo ? colors.ink : colors.sub}>{record.memo || '메모 없음'}</T>
             </Card>
+            {confirmDelete ? (
+              <Card style={{ gap: 10 }}>
+                <T w="b">이 목욕 기록을 삭제할까요?</T>
+                <T size={13} color={colors.sub}>삭제하면 아카이브에서도 사라지고 되돌릴 수 없어요.</T>
+                {deleteError ? <View accessibilityRole="alert"><T size={13} color={colors.warnInk}>삭제하지 못했어요. 잠시 후 다시 시도해 주세요.</T></View> : null}
+                <PillButton disabled={deleting} label={deleting ? '삭제 중…' : '삭제하기'} onPress={() => void remove()} />
+                <PillButton disabled={deleting} kind="outline" label="취소" onPress={() => {
+                  setConfirmDelete(false);
+                  setDeleteError(false);
+                }} />
+              </Card>
+            ) : (
+              <>
+                <PillButton label="기록 수정" onPress={() => router.push({
+                  pathname: '/record-edit', params: { id: record.id, from: from ?? '' },
+                })} />
+                <PillButton kind="ghost" label="기록 삭제" onPress={() => setConfirmDelete(true)} />
+              </>
+            )}
           </>
         ) : null}
-        <PillButton kind="outline" label="아카이브 캘린더로" onPress={openArchive} />
+        <PillButton disabled={deleting} kind="outline" label="아카이브 캘린더로" onPress={openArchive} />
       </View>
     </Page>
   );

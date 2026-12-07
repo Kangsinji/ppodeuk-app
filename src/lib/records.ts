@@ -22,6 +22,7 @@ export type RecordRow = {
 };
 
 export type NewRecord = Omit<RecordRow, 'id' | 'created_at' | 'recorded_on'> & { recorded_on?: string };
+export type RecordChanges = Partial<Pick<RecordRow, 'title' | 'mood' | 'memo' | 'keywords' | 'items' | 'water_temp' | 'minutes'>>;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 // 폰 기준 오늘 날짜 (서버 시간대와 상관없이)
@@ -38,6 +39,17 @@ async function readLocalRecords(): Promise<RecordRow[]> {
   return data ? JSON.parse(data) as RecordRow[] : [];
 }
 
+function writeLocalRecords<T>(mutate: (rows: RecordRow[]) => { rows: RecordRow[]; result: T }): Promise<T> {
+  const write = pendingLocalWrite.then(async () => {
+    const current = await readLocalRecords();
+    const { rows, result } = mutate(current);
+    if (rows !== current) await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(rows));
+    return result;
+  });
+  pendingLocalWrite = write.then(() => undefined, () => undefined);
+  return write;
+}
+
 export async function saveRecord(record: NewRecord): Promise<RecordRow> {
   const values = { ...record, recorded_on: record.recorded_on ?? todayStr() };
   if (recordsAreLocal) {
@@ -46,18 +58,41 @@ export async function saveRecord(record: NewRecord): Promise<RecordRow> {
       id: `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
       created_at: new Date().toISOString(),
     };
-    const write = pendingLocalWrite.then(async () => {
-      const rows = await readLocalRecords();
-      await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify([row, ...rows]));
-    });
-    pendingLocalWrite = write.catch(() => {});
-    await write;
-    return row;
+    return writeLocalRecords((rows) => ({ rows: [row, ...rows], result: row }));
   }
   await ensureUser();
   const { data, error } = await supabase.from('records').insert(values).select().single();
   if (error) throw new Error(error.message);
   return data as RecordRow;
+}
+
+export async function updateRecord(id: string, changes: RecordChanges): Promise<RecordRow | null> {
+  if (recordsAreLocal) {
+    return writeLocalRecords((rows) => {
+      const current = rows.find((row) => row.id === id);
+      if (!current) return { rows, result: null };
+      const updated = { ...current, ...changes };
+      return { rows: rows.map((row) => row.id === id ? updated : row), result: updated };
+    });
+  }
+  const userId = await ensureUser();
+  const { data, error } = await supabase.from('records')
+    .update(changes).eq('id', id).eq('user_id', userId).select().maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as RecordRow | null;
+}
+
+export async function deleteRecord(id: string): Promise<void> {
+  if (recordsAreLocal) {
+    await writeLocalRecords((rows) => ({
+      rows: rows.some((row) => row.id === id) ? rows.filter((row) => row.id !== id) : rows,
+      result: undefined,
+    }));
+    return;
+  }
+  const userId = await ensureUser();
+  const { error } = await supabase.from('records').delete().eq('id', id).eq('user_id', userId);
+  if (error) throw new Error(error.message);
 }
 
 export async function fetchRecord(id: string): Promise<RecordRow | null> {
