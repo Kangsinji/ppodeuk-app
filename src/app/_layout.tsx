@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { colors } from '../theme/tokens';
 
 export default function RootLayout() {
   return (
@@ -8,11 +9,10 @@ export default function RootLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: {
-            backgroundColor: '#F7F6F3',
+            backgroundColor: colors.background,
           },
         }}
       />
-
       <StatusBar style="dark" />
     </>
   );
