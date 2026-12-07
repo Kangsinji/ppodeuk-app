@@ -1,0 +1,35 @@
+import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient } from '@supabase/supabase-js';
+
+// 주소와 키는 프로젝트 맨 위 폴더의 .env.local 파일에서 읽어요
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+
+export const supabaseReady = url.startsWith('https://') && key.length > 20;
+
+export const supabase = createClient(supabaseReady ? url : 'https://placeholder.supabase.co', supabaseReady ? key : 'placeholder-key', {
+  auth: {
+    storage: AsyncStorage,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: false,
+  },
+});
+
+// 앱이 화면에 떠 있을 때만 로그인 토큰을 자동으로 갱신해요
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') supabase.auth.startAutoRefresh();
+  else supabase.auth.stopAutoRefresh();
+});
+
+// 로그인 기능(2단계) 전까지는 폰마다 익명 계정을 하나 만들어서 써요.
+// 나중에 이메일/소셜 로그인을 연결하면 이 계정이 그대로 정식 계정이 돼요.
+export async function ensureUser(): Promise<string> {
+  if (!supabaseReady) throw new Error('Supabase 주소/키가 없어요. .env.local 파일을 확인해 주세요.');
+  const { data } = await supabase.auth.getSession();
+  if (data.session?.user) return data.session.user.id;
+  const { data: anon, error } = await supabase.auth.signInAnonymously();
+  if (error || !anon.user) throw new Error(`익명 로그인 실패: ${error?.message ?? '알 수 없는 오류'}`);
+  return anon.user.id;
+}
