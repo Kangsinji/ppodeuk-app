@@ -17,8 +17,8 @@ export const NOV_2026: LogItem[] = [
   { day: 30, cat: 'bath', mood: 4, title: '을지로 청수탕', note: '열탕 42도 → 냉탕 3세트' },
 ];
 
-export const CAT_INFO: Record<Cat, { name: string; tile: string; photo: [string, string]; dot: string; tag: string }> = {
-  bath: { name: '목욕탕 · 입장권', tile: '#BFE9DD', photo: ['#B9E6F2', '#2F7E99'], dot: '#2E8F74', tag: '#CFF3E6' },
-  half: { name: '반신욕', tile: '#FFE6D6', photo: ['#FFE7B8', '#8E5B43'], dot: '#E0804F', tag: '#FFE6D6' },
-  home: { name: '집 목욕', tile: '#E7DDF7', photo: ['#F4ECE6', '#CFBCAF'], dot: '#8B6FC9', tag: '#EEE6FA' },
+export const CAT_INFO: Record<Cat, { name: string; tile: string; dot: string }> = {
+  bath: { name: '목욕탕', tile: '#BFE9DD', dot: '#2E8F74' },
+  half: { name: '반신욕', tile: '#FFE6D6', dot: '#E0804F' },
+  home: { name: '집 목욕', tile: '#E7DDF7', dot: '#8B6FC9' },
 };

@@ -24,7 +24,7 @@ export function Screen({ children, scroll = true, bottomPad = 32, style }: {
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, style]}>
       {scroll ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: bottomPad }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ paddingBottom: bottomPad }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
       ) : children}
@@ -36,15 +36,15 @@ export function Screen({ children, scroll = true, bottomPad = 32, style }: {
 export function Page({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 12 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-export function go(href: string) {
-  router.navigate(href as Href);
+export function go(href: Href) {
+  router.navigate(href);
 }
 
 export function RoundButton({ icon, onPress, label, bg = colors.white, color = colors.ink }: {
@@ -108,15 +108,15 @@ export function Tag({ label, bg = colors.mintBg, color = colors.ink }: { label: 
   );
 }
 
-export function PillButton({ label, onPress, kind = 'primary', style, icon }: {
-  label: string; onPress?: () => void; kind?: 'primary' | 'outline' | 'ghost'; style?: StyleProp<ViewStyle>; icon?: keyof typeof Feather.glyphMap;
+export function PillButton({ label, onPress, disabled = false, kind = 'primary', style, icon }: {
+  label: string; onPress?: () => void; disabled?: boolean; kind?: 'primary' | 'outline' | 'ghost'; style?: StyleProp<ViewStyle>; icon?: keyof typeof Feather.glyphMap;
 }) {
   const primary = kind === 'primary';
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.pill,
         primary ? { backgroundColor: colors.ink } : kind === 'outline' ? { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.ink } : { height: 48 },
-        { opacity: pressed ? 0.8 : 1 }, style]}>
+        { opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }, style]}>
       {icon ? <Feather name={icon} size={18} color={primary ? colors.white : colors.ink} style={{ marginRight: 8 }} /> : null}
       <T w={kind === 'ghost' ? 'r' : 'b'} size={kind === 'ghost' ? 14 : 16} color={primary ? colors.white : kind === 'ghost' ? colors.sub : colors.ink}>{label}</T>
     </Pressable>

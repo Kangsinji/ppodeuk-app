@@ -16,12 +16,12 @@ export default function RecordStart() {
       </View>
 
       <View style={{ paddingHorizontal: 24, paddingTop: 20, gap: 12 }}>
-        <Pressable onPress={() => go('/verify')}>
+        <Pressable onPress={() => go('/search')}>
           <Tile color="#BFE9DD" cell={20} radius={28} style={{ height: 150, padding: 20 }}>
             <T w="x" size={21}>목욕탕</T>
-            <T size={13} color={colors.mintDeep} style={{ marginTop: 4 }}>{'인증하면 기록이\n입장권 표지가 돼요'}</T>
+            <T size={13} color={colors.mintDeep} style={{ marginTop: 4 }}>{'다녀온 목욕탕을 찾아\n오늘의 기분을 남겨요'}</T>
             <View style={{ position: 'absolute', left: 20, bottom: 18, height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }}>
-              <T w="b" size={11} color={colors.white}>입장권 + 쿠폰 적립</T>
+              <T w="b" size={11} color={colors.white}>목욕탕 검색</T>
             </View>
             <Blob size={92} color="mint" towel style={{ position: 'absolute', right: 24, top: 34 }} />
           </Tile>

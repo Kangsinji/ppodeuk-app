@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { ensureUser, supabase } from './supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ensureUser, supabase, supabaseReady } from './supabase';
 import type { Cat } from '@/data/records';
 
 // DB의 records 한 줄
@@ -28,18 +29,51 @@ export const todayStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 export const todayLabel = (d = new Date()) => `${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${WEEK[d.getDay()]})`;
 
-export async function saveRecord(r: NewRecord): Promise<RecordRow> {
+const LOCAL_KEY = 'ppodeuk.records.v1';
+export const recordsAreLocal = !supabaseReady;
+let pendingLocalWrite = Promise.resolve();
+
+async function readLocalRecords(): Promise<RecordRow[]> {
+  const data = await AsyncStorage.getItem(LOCAL_KEY);
+  return data ? JSON.parse(data) as RecordRow[] : [];
+}
+
+export async function saveRecord(record: NewRecord): Promise<RecordRow> {
+  const values = { ...record, recorded_on: record.recorded_on ?? todayStr() };
+  if (recordsAreLocal) {
+    const row = {
+      ...values,
+      id: `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+      created_at: new Date().toISOString(),
+    };
+    const write = pendingLocalWrite.then(async () => {
+      const rows = await readLocalRecords();
+      await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify([row, ...rows]));
+    });
+    pendingLocalWrite = write.catch(() => {});
+    await write;
+    return row;
+  }
   await ensureUser();
-  const { data, error } = await supabase
-    .from('records')
-    .insert({ ...r, recorded_on: r.recorded_on ?? todayStr() })
-    .select()
-    .single();
+  const { data, error } = await supabase.from('records').insert(values).select().single();
   if (error) throw new Error(error.message);
   return data as RecordRow;
 }
 
+export async function fetchRecord(id: string): Promise<RecordRow | null> {
+  if (recordsAreLocal) return (await readLocalRecords()).find((row) => row.id === id) ?? null;
+  await ensureUser();
+  const { data, error } = await supabase.from('records').select('*').eq('id', id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as RecordRow | null;
+}
+
 async function fetchRange(from: string, to: string): Promise<RecordRow[]> {
+  if (recordsAreLocal) {
+    return (await readLocalRecords())
+      .filter((row) => row.recorded_on >= from && row.recorded_on < to)
+      .sort((a, b) => b.recorded_on.localeCompare(a.recorded_on) || b.created_at.localeCompare(a.created_at));
+  }
   await ensureUser();
   const { data, error } = await supabase
     .from('records')
@@ -52,26 +86,30 @@ async function fetchRange(from: string, to: string): Promise<RecordRow[]> {
   return (data ?? []) as RecordRow[];
 }
 
-export const fetchMonth = (y: number, m: number) => // m: 1~12
+export const fetchMonth = (y: number, m: number) =>
   fetchRange(`${y}-${pad(m)}-01`, m === 12 ? `${y + 1}-01-01` : `${y}-${pad(m + 1)}-01`);
 export const fetchYear = (y: number) => fetchRange(`${y}-01-01`, `${y + 1}-01-01`);
 
-// 화면에 들어올 때마다 다시 불러오는 훅
-export function useRecords(loader: () => Promise<RecordRow[]>, deps: unknown[]) {
-  const [rows, setRows] = useState<RecordRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function useRecordQuery<T>(loader: () => Promise<T>) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{
+    loader: () => Promise<T>; attempt: number; data: T | null; error: boolean;
+  } | null>(null);
   useFocusEffect(
     useCallback(() => {
-      let alive = true;
-      setLoading(true);
+      let active = true;
+      setResult(null);
       loader()
-        .then((r) => { if (alive) { setRows(r); setError(null); } })
-        .catch((e: Error) => { if (alive) setError(e.message); })
-        .finally(() => { if (alive) setLoading(false); });
-      return () => { alive = false; };
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, deps),
+        .then((data) => { if (active) setResult({ loader, attempt, data, error: false }); })
+        .catch(() => { if (active) setResult({ loader, attempt, data: null, error: true }); });
+      return () => { active = false; };
+    }, [loader, attempt]),
   );
-  return { rows, loading, error };
+  const current = result?.loader === loader && result.attempt === attempt ? result : null;
+  return {
+    data: current?.data ?? null,
+    loading: !current,
+    error: current?.error ?? false,
+    retry: () => setAttempt((count) => count + 1),
+  };
 }

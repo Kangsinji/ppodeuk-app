@@ -16,7 +16,7 @@ export default function Verify() {
   const [m, setM] = useState('qr');
   return (
     <Page>
-      <TopBar title="방문 인증" />
+      <TopBar title="방문 인증 예시" />
       <View style={{ paddingHorizontal: 24, paddingTop: 18 }}>
         <T w="x" size={24}>{'을지로 청수탕에\n다녀오셨군요!'}</T>
         <T size={14} color={colors.sub} style={{ marginTop: 6 }}>인증하면 오늘 기록이 입장권이 돼요</T>
@@ -29,7 +29,7 @@ export default function Verify() {
         <Blob size={78} color="blue" />
         <Row gap={6} style={{ position: 'absolute', bottom: 6, height: 32, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.ink }}>
           <Feather name="check" size={13} color="#7EE2C4" />
-          <T w="m" size={13} color={colors.white}>목욕탕 반경 80m 안에 있어요</T>
+          <T w="m" size={13} color={colors.white}>위치 확인 문구 예시</T>
         </Row>
       </View>
 
@@ -55,7 +55,7 @@ export default function Verify() {
 
       <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingBottom: 12 }}>
         <T size={12} color={colors.sub} style={{ textAlign: 'center', marginBottom: 10 }}>방문 후 24시간 안에 인증할 수 있어요</T>
-        <PillButton label="인증하고 입장권 받기" onPress={() => go('/ticket')} />
+        <PillButton label="입장권 예시 보기" onPress={() => go('/ticket')} />
       </View>
     </Page>
   );

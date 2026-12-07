@@ -1,12 +1,11 @@
-import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
-import { Pressable, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
 import { MoodFace } from '@/components/Blob';
-import { Row, Screen, T, Tile, go } from '@/components/ui';
+import { Card, PillButton, Row, Screen, T, Tile, go } from '@/components/ui';
 import { CAT_INFO, Cat } from '@/data/records';
-import { fetchMonth, RecordRow, useRecords } from '@/lib/records';
+import { fetchMonth, RecordRow, useRecordQuery } from '@/lib/records';
 import { colors, moods } from '@/theme';
 
 const FILTERS: { name: string; key: Cat | null }[] = [
@@ -14,31 +13,34 @@ const FILTERS: { name: string; key: Cat | null }[] = [
 ];
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
-function PhotoCover({ cat }: { cat: Cat }) {
-  const [a, b] = CAT_INFO[cat].photo;
-  return (
-    <Svg style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
-      <Defs><LinearGradient id={`p${cat}`} x1="0" y1="0" x2="0.4" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient></Defs>
-      <Rect width="100%" height="100%" fill={`url(#p${cat})`} />
-    </Svg>
-  );
-}
-
 // 10 아카이브 캘린더
 export default function Calendar() {
-  const now = new Date();
-  const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() + 1 });
-  const [sel, setSel] = useState<number | null>(null);
-  const [filter, setFilter] = useState<Cat | null>(null);
-  const [photo, setPhoto] = useState(false);
-  const { rows, loading, error } = useRecords(() => fetchMonth(ym.y, ym.m), [ym.y, ym.m]);
+  const { date, entry } = useLocalSearchParams<{ date?: string; entry?: string }>();
+  return <CalendarMonth key={`${date ?? ''}-${entry ?? ''}`} date={date} />;
+}
 
-  // 하루에 여러 번 기록했으면 가장 최근 기록을 칸에 보여줘요 (rows는 최신순)
-  const byDay = new Map<number, RecordRow>();
-  rows.forEach((r) => { const d = Number(r.recorded_on.slice(8, 10)); if (!byDay.has(d)) byDay.set(d, r); });
+function CalendarMonth({ date }: { date?: string }) {
+  const now = new Date();
+  const validDate = date && /^\d{4}-(0[1-9]|1[0-2])-([0-2][0-9]|3[01])$/.test(date);
+  const [y, m, day] = validDate ? date.split('-').map(Number) : [now.getFullYear(), now.getMonth() + 1, null];
+  const [ym, setYm] = useState({ y, m });
+  const [sel, setSel] = useState(day);
+  const [filter, setFilter] = useState<Cat | null>(null);
+  const load = useCallback(() => fetchMonth(ym.y, ym.m), [ym.y, ym.m]);
+  const { data, loading, error, retry } = useRecordQuery(load);
+  const prefix = `${ym.y}-${String(ym.m).padStart(2, '0')}-`;
+  const rows = data?.filter((row) => row.recorded_on.startsWith(prefix)) ?? [];
+  const byDay = new Map<number, RecordRow[]>();
+  for (const row of rows) {
+    if (filter && row.category !== filter) continue;
+    const day = Number(row.recorded_on.slice(8, 10));
+    const records = byDay.get(day) ?? [];
+    records.push(row);
+    byDay.set(day, records);
+  }
   const days = [...byDay.keys()];
   const selDay = sel != null && byDay.has(sel) ? sel : days.length ? Math.max(...days) : null;
-  const s = selDay != null ? byDay.get(selDay)! : null;
+  const selected = selDay == null ? [] : byDay.get(selDay) ?? [];
 
   const firstDow = new Date(ym.y, ym.m - 1, 1).getDay();
   const lastDay = new Date(ym.y, ym.m, 0).getDate();
@@ -67,30 +69,23 @@ export default function Calendar() {
           <T size={13} color={colors.body}>이번 달 <T w="b" size={13}>목욕 {rows.length}번</T> · 목욕탕 {count('bath')} · 반신욕 {count('half')} · 집 목욕 {count('home')}</T>
           {loading ? <ActivityIndicator size="small" color={colors.sub} /> : null}
         </Row>
-        {error ? <T size={12} color="#B8412A" style={{ paddingHorizontal: 20, marginTop: 4 }}>불러오지 못했어요: {error}</T> : null}
+        {error ? (
+          <View style={{ paddingHorizontal: 20, marginTop: 10, gap: 6 }}>
+            <T size={13}>기록을 불러오지 못했어요.</T>
+            <PillButton label="다시 시도" kind="outline" onPress={retry} />
+          </View>
+        ) : null}
 
-        <Row style={{ justifyContent: 'space-between', paddingHorizontal: 20, marginTop: 10 }}>
-          <Row gap={4}>
-            {FILTERS.map((f) => {
-              const on = filter === f.key;
-              return (
-                <Pressable key={f.name} onPress={() => setFilter(f.key)} style={{ height: 32, paddingHorizontal: 9, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: on ? colors.ink : colors.chip }}>
-                  {f.key ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: CAT_INFO[f.key].dot }} /> : null}
-                  <T w={on ? 'b' : 'r'} size={12} color={on ? colors.white : colors.body}>{f.name}</T>
-                </Pressable>
-              );
-            })}
-          </Row>
-          <Row style={{ padding: 3, borderRadius: 999, backgroundColor: colors.white, borderWidth: 1, borderColor: '#E7E4DE' }}>
-            {['기분', '사진'].map((n) => {
-              const on = (n === '사진') === photo;
-              return (
-                <Pressable key={n} onPress={() => setPhoto(n === '사진')} style={{ height: 28, paddingHorizontal: 8, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? colors.ink : 'transparent' }}>
-                  <T w={on ? 'b' : 'r'} size={11} color={on ? colors.white : colors.sub}>{n}</T>
-                </Pressable>
-              );
-            })}
-          </Row>
+        <Row wrap gap={4} style={{ paddingHorizontal: 20, marginTop: 10 }}>
+          {FILTERS.map((f) => {
+            const on = filter === f.key;
+            return (
+              <Pressable key={f.name} onPress={() => setFilter(f.key)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ height: 32, paddingHorizontal: 9, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: on ? colors.ink : colors.chip }}>
+                {f.key ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: CAT_INFO[f.key].dot }} /> : null}
+                <T w={on ? 'b' : 'r'} size={12} color={on ? colors.white : colors.body}>{f.name}</T>
+              </Pressable>
+            );
+          })}
         </Row>
 
         <View style={{ flexDirection: 'row', paddingHorizontal: 16, marginTop: 14 }}>
@@ -100,28 +95,28 @@ export default function Calendar() {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, marginTop: 6 }}>
           {cells.map((d, i) => {
-            const r = byDay.get(d);
-            const show = r && (!filter || filter === r.category);
+            const dayRecords = byDay.get(d);
+            const r = dayRecords?.[0];
             const dow = i % 7;
             return (
               <View key={i} style={{ width: `${100 / 7}%`, padding: 2 }}>
-                {!show ? (
+                {!r ? (
                   <View style={{ height: 58, alignItems: 'center', justifyContent: 'center' }}>
                     <T size={14} color={dow === 0 ? '#B8412A' : dow === 6 ? '#2F6FAE' : '#3A3A3A'}>{d >= 1 && d <= lastDay ? d : ''}</T>
                   </View>
                 ) : (
-                  <Pressable onPress={() => setSel(d)} accessibilityLabel={`${ym.m}월 ${d}일 ${CAT_INFO[r!.category].name}`}
+                  <Pressable onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: selDay === d }} accessibilityLabel={`${ym.m}월 ${d}일 ${dayRecords?.length ?? 0}개 기록`}
                     style={{ height: 58, borderRadius: 12, borderWidth: selDay === d ? 2.5 : 0, borderColor: colors.ink }}>
-                    {r!.category === 'bath' && !photo ? (
-                      <Tile color={CAT_INFO.bath.tile} cell={10} radius={10} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><MoodFace mood={r!.mood} size={30} /></Tile>
+                    {r.category === 'bath' ? (
+                      <Tile color={CAT_INFO.bath.tile} cell={10} radius={10} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><MoodFace mood={r.mood} size={30} /></Tile>
                     ) : (
-                      <View style={{ flex: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: CAT_INFO[r!.category].tile, alignItems: 'center', justifyContent: 'center' }}>
-                        {photo ? <PhotoCover cat={r!.category} /> : <MoodFace mood={r!.mood} size={30} />}
+                      <View style={{ flex: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: CAT_INFO[r.category].tile, alignItems: 'center', justifyContent: 'center' }}>
+                        <MoodFace mood={r.mood} size={30} />
                       </View>
                     )}
-                    <T w="b" size={10} color={photo ? colors.white : 'rgba(17,17,17,0.65)'} style={{ position: 'absolute', left: 5, top: 2, lineHeight: 13 }}>{d}</T>
-                    <View style={{ position: 'absolute', right: 5, bottom: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: CAT_INFO[r!.category].dot, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.9)' }} />
-                    {r!.category === 'bath' ? (
+                    <T w="b" size={10} color="rgba(17,17,17,0.65)" style={{ position: 'absolute', left: 5, top: 2, lineHeight: 13 }}>{d}</T>
+                    <View style={{ position: 'absolute', right: 5, bottom: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: CAT_INFO[r.category].dot, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.9)' }} />
+                    {r.category === 'bath' ? (
                       <>
                         <View style={{ position: 'absolute', left: -5, top: 24, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.bg }} />
                         <View style={{ position: 'absolute', right: -5, top: 24, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.bg }} />
@@ -134,23 +129,23 @@ export default function Calendar() {
           })}
         </View>
 
-        {s ? (
-        <Row gap={12} style={{ marginHorizontal: 16, marginTop: 12, padding: 12, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.white }}>
-          {s.category === 'bath' ? <Tile color={CAT_INFO.bath.tile} cell={10} radius={12} style={{ width: 52, height: 60 }} /> : <View style={{ width: 52, height: 60, borderRadius: 12, backgroundColor: CAT_INFO[s.category].tile }} />}
-          <View style={{ flex: 1 }}>
-            <Row gap={6}>
-              <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: CAT_INFO[s.category].tag }}><T w="b" size={11}>{CAT_INFO[s.category].name}</T></View>
-              <T size={11} color={colors.sub}>{ym.m}월 {selDay}일 · {moods[s.mood].label}</T>
-            </Row>
-            <T w="b" size={15} style={{ marginTop: 4 }}>{s.title}</T>
-            <T size={12} color={colors.sub} lines={1}>{s.memo || [...s.keywords, ...s.items].join(', ') || '메모 없음'}</T>
+        {selected.length ? (
+          <View style={{ marginHorizontal: 16, marginTop: 12, gap: 8 }}>
+            <T w="b" size={13}>{ym.m}월 {selDay}일 · {selected.length}개 기록</T>
+            {selected.map((record) => (
+              <Card key={record.id} onPress={() => go({ pathname: '/record-detail', params: { id: record.id } })}>
+                <T size={11} color={colors.sub}>{CAT_INFO[record.category].name} · {moods[record.mood]?.label}</T>
+                <T w="b" size={15}>{record.title} →</T>
+                <T size={12} color={colors.sub} lines={1}>{record.memo || [...record.keywords, ...record.items].join(', ') || '메모 없음'}</T>
+              </Card>
+            ))}
           </View>
-        </Row>
-        ) : !loading ? (
-          <Pressable onPress={() => go('/record-start')} style={{ marginHorizontal: 16, marginTop: 12, padding: 16, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center' }}>
-            <T size={13} color={colors.sub}>아직 이 달의 기록이 없어요</T>
-            <T w="b" size={14} style={{ marginTop: 4 }}>오늘 목욕 기록하기 →</T>
-          </Pressable>
+        ) : !loading && !error ? (
+          <View style={{ marginHorizontal: 16, marginTop: 12, padding: 16, borderRadius: 20, backgroundColor: colors.white, gap: 6 }}>
+            <T size={13} color={colors.sub}>{filter && rows.length ? '이 유형의 기록이 없어요' : '아직 이 달의 기록이 없어요'}</T>
+            <PillButton label={filter && rows.length ? '전체 기록 보기' : '목욕 기록하기'} kind="outline"
+              onPress={() => filter && rows.length ? setFilter(null) : go('/record-start')} />
+          </View>
         ) : null}
       </Screen>
       <BottomNav active="calendar" />

@@ -42,16 +42,15 @@ export default function Ticket() {
   return (
     <Page>
       <View style={{ paddingTop: 48, alignItems: 'center' }}>
-        <T w="b" size={13} color={colors.mintInk}>방문 인증 완료</T>
-        <T w="x" size={26} style={{ textAlign: 'center', marginTop: 6 }}>{'오늘의 입장권이\n발급됐어요'}</T>
+        <T w="b" size={13} color={colors.mintInk}>입장권 화면 예시</T>
+        <T w="x" size={26} style={{ textAlign: 'center', marginTop: 6 }}>오늘의 입장권</T>
       </View>
       <View style={{ alignItems: 'center', marginTop: 28 }}><TicketCard /></View>
       <T size={14} color="#3A3A3A" style={{ textAlign: 'center', marginTop: 28, paddingHorizontal: 32 }}>
-        {'오늘 기록은 아카이브에 입장권 표지로 남아요.\n청수탕 입장권 5장째, 쿠폰이 열렸어요!'}
+        방문 기록에 연결할 입장권 디자인이에요.
       </T>
       <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingTop: 24, gap: 6 }}>
-        <PillButton label="기분 남기고 기록 마치기" onPress={() => go('/record')} />
-        <PillButton kind="ghost" label="이대로 저장할게요" onPress={() => go('/calendar')} />
+        <PillButton label="실제 목욕탕 검색하기" onPress={() => go('/search')} />
       </View>
     </Page>
   );

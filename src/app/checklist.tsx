@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { PillButton, Row, Screen, T, TopBar, Tag } from '@/components/ui';
 import { colors } from '@/theme';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 const ITEMS = [
   { name: '샴푸·린스', why: '청수탕엔 없어요' },
@@ -15,15 +15,17 @@ const ITEMS = [
 
 // 04 바구니 체크리스트
 export default function Checklist() {
-  const [done, setDone] = useState<string[]>(['때타월']);
+  const { bath } = useLocalSearchParams<{ bath?: string }>();
+  const [done, setDone] = useState<string[]>(bath ? [] : ['때타월']);
+  const items = bath ? ITEMS.filter((item) => item.name !== '현금 1,000원') : ITEMS;
   const toggle = (n: string) => setDone((d) => (d.includes(n) ? d.filter((x) => x !== n) : [...d, n]));
   return (
     <Screen>
       <TopBar title="바구니 챙기기" />
       <View style={{ marginHorizontal: 24, marginTop: 14, padding: 18, borderRadius: 24, backgroundColor: '#FFF1F7', overflow: 'hidden', minHeight: 100 }}>
         <View style={{ maxWidth: 190 }}>
-          <T w="x" size={20}>{'을지로 청수탕\n갈 준비'}</T>
-          <T size={12} color="#5A3446" style={{ marginTop: 6 }}>비치품 정보를 보고 내 바구니에서 골랐어요</T>
+          <T w="x" size={20}>{`${bath || '을지로 청수탕'}\n갈 준비`}</T>
+          <T size={12} color="#5A3446" style={{ marginTop: 6 }}>{bath ? '방문할 때 챙겨갈 준비물을 확인해요' : '비치품 정보를 보고 내 바구니에서 골랐어요'}</T>
         </View>
         <View style={{ position: 'absolute', right: 16, bottom: 14, width: 104, height: 52, borderTopLeftRadius: 10, borderTopRightRadius: 10, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, backgroundColor: '#F48BC0' }} />
         <View style={{ position: 'absolute', right: 58, bottom: 52, width: 20, height: 44, borderRadius: 7, backgroundColor: '#6FB4EC', transform: [{ rotate: '-8deg' }] }} />
@@ -32,10 +34,10 @@ export default function Checklist() {
 
       <Row style={{ justifyContent: 'space-between', paddingHorizontal: 24, marginTop: 18 }}>
         <T w="b" size={15}>챙겨갈 것</T>
-        <T w="b" size={12} color={colors.mintInk}>{done.length} / {ITEMS.length} 챙김</T>
+        <T w="b" size={12} color={colors.mintInk}>{done.length} / {items.length} 챙김</T>
       </Row>
       <View style={{ paddingHorizontal: 24, marginTop: 8, gap: 6 }}>
-        {ITEMS.map((it) => {
+        {items.map((it) => {
           const on = done.includes(it.name);
           return (
             <Pressable key={it.name} onPress={() => toggle(it.name)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
@@ -45,21 +47,21 @@ export default function Checklist() {
               </View>
               <View style={{ flex: 1 }}>
                 <T w="b" size={14}>{it.name}</T>
-                <T size={11} color={colors.sub}>{it.why}</T>
+                <T size={11} color={colors.sub}>{bath ? '개인 준비물' : it.why}</T>
               </View>
             </Pressable>
           );
         })}
       </View>
 
-      <View style={{ paddingHorizontal: 24, marginTop: 16 }}>
+      {!bath ? <View style={{ paddingHorizontal: 24, marginTop: 16 }}>
         <T w="b" size={15}>두고 가도 돼요</T>
         <Row gap={6} wrap style={{ marginTop: 8 }}>
           <Tag label="수건 · 2장 제공" bg={colors.chip} color="#3A3A3A" />
           <Tag label="바디워시 · 비치" bg={colors.chip} color="#3A3A3A" />
           <Tag label="카드 결제 가능" bg={colors.chip} color="#3A3A3A" />
         </Row>
-      </View>
+      </View> : null}
       <View style={{ paddingHorizontal: 24, marginTop: 24 }}>
         <PillButton label="다 챙겼어요" onPress={() => router.back()} />
       </View>

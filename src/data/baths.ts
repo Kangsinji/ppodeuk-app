@@ -20,3 +20,8 @@ export const YEAR = new Date().getFullYear();
 export const walk = (st: [string, string, number] | null) => (st ? `${st[0]} 도보 약 ${Math.max(1, Math.round((st[2] * 1.25) / 67))}분` : '');
 export const won = (n: number | null) => (n ? (n % 10000 === 0 ? `${n / 10000}만 원부터` : `${n.toLocaleString('ko-KR')}원부터`) : '요금 확인 중');
 export const mapUrl = (q: string) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
+
+export const bathDetailHref = (source: 'public' | 'curated', place: number | string) => ({
+  pathname: '/bath-detail' as const,
+  params: { source, place: String(place) },
+});
