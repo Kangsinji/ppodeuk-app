@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뽀득 프로토타입</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE soft, playful bath app · IDEA the phone itself · PICTURE the 19 screens · COLOUR warm off-white, ink black · TYPE Noto Sans KR */
+:root{color-scheme:light}
+*{-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;touch-action:manipulation}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.box{position:relative;overflow:hidden}
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;background:#F7F6F3}
+.phone>div{width:390px;height:844px}
+@media (min-width:601px){.stage{background:#E6E2DB}.box{border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.18),0 0 0 10px #111}}
+.tab{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:5;width:24px;height:56px;border:0;border-radius:0 12px 12px 0;background:rgba(17,17,17,.55);color:#fff;display:flex;align-items:center;justify-content:center}
+.tab:focus-visible,.mi:focus-visible,.close:focus-visible{outline:3px solid #4FC2A5;outline-offset:2px}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(17,17,17,.45);display:none}
+.sheet.on{display:block}
+.panel{position:absolute;left:0;top:0;bottom:0;width:min(320px,86vw);background:#F7F6F3;overflow-y:auto;padding:20px 18px 32px;box-sizing:border-box}
+.ph{display:flex;justify-content:space-between;align-items:center}
+.ph b{font-size:20px;font-weight:900}
+.close{width:44px;height:44px;border:0;border-radius:50%;background:#fff;font-size:18px}
+.note{font-size:12px;color:#5E5E5E;margin:6px 0 4px;line-height:1.5}
+.mg{font-size:12px;font-weight:700;color:#2E8F74;margin:18px 0 6px}
+.mi{display:flex;align-items:center;min-height:44px;padding:0 14px;margin-bottom:6px;border-radius:14px;background:#fff;font-size:15px;color:#111}
+.mi.cur{background:#111;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.s-Article a{color:inherit;text-decoration:none}
+.s-Article button{font-family:inherit}
+.s-Calendar a{color:inherit;text-decoration:none}
+.s-Calendar button{font-family:inherit}
+.s-Checklist a{color:inherit;text-decoration:none}
+.s-Checklist button{font-family:inherit;text-align:left}
+.s-Community a{color:inherit;text-decoration:none}
+.s-Community button{font-family:inherit}
+.s-Coupon a{color:inherit;text-decoration:none}
+.s-Coupon button{font-family:inherit}
+.s-Detail a{color:inherit;text-decoration:none}
+.s-Detail button{font-family:inherit}
+.s-HalfBath a{color:inherit;text-decoration:none}
+.s-HalfBath button,.s-HalfBath textarea{font-family:inherit}
+.s-Home a{color:inherit;text-decoration:none}
+.s-Home button{font-family:inherit}
+.s-Main a{color:inherit;text-decoration:none}
+.s-Main button{font-family:inherit}
+.s-OwnerCoupon a{color:inherit;text-decoration:none}
+.s-OwnerCoupon button,.s-OwnerCoupon input{font-family:inherit}
+.s-OwnerEdit a{color:inherit;text-decoration:none}
+.s-OwnerEdit button,.s-OwnerEdit input{font-family:inherit}
+.s-OwnerHome a{color:inherit;text-decoration:none}
+.s-OwnerHome button{font-family:inherit}
+.s-Profile a{color:inherit;text-decoration:none}
+.s-Profile button{font-family:inherit}
+.s-Record a{color:inherit;text-decoration:none}
+.s-Record button,.s-Record textarea{font-family:inherit}
+.s-RecordStart a{color:inherit;text-decoration:none}
+.s-Search a{color:inherit;text-decoration:none}
+.s-Search button,.s-Search input{font-family:inherit}
+.s-Ticket a{color:inherit;text-decoration:none}
+.s-TicketBook a{color:inherit;text-decoration:none}
+.s-TicketBook button{font-family:inherit}
+.s-Verify a{color:inherit;text-decoration:none}
+.s-Verify button{font-family:inherit;text-align:left}
+.s-YearEnd a{color:inherit;text-decoration:none}
+.s-YearEnd button{font-family:inherit}
+</style>
+</head>
+<body>
+<div class="stage"><div class="box" id="box"><div class="phone" id="phone"></div></div></div>
+<button class="tab" id="tab" aria-label="화면 목록 열기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<div class="sheet" id="sheet">
+  <nav class="panel" aria-label="화면 목록">
+    <div class="ph"><b>뽀득 화면 목록</b><button class="close" id="close" aria-label="닫기">✕</button></div>
+    <p class="note">과제전용 프로토타입이에요. 목욕탕 이름, 숫자, 닉네임은 모두 예시예요. 화면 안의 버튼을 눌러 흐름대로 이동할 수 있어요.</p>
+    <div class="mg">밖에서</div>
+<a class="mi" href="#Main">취향 온보딩</a>
+<a class="mi" href="#Home">홈</a>
+<a class="mi" href="#Search">전국 목욕탕 검색</a>
+<a class="mi" href="#Detail">목욕탕 상세</a>
+<a class="mi" href="#Checklist">바구니 체크리스트</a>
+<a class="mi" href="#Verify">방문 인증</a>
+<div class="mg">기록 · 아카이브</div>
+<a class="mi" href="#RecordStart">기록 시작</a>
+<a class="mi" href="#Ticket">입장권 발급</a>
+<a class="mi" href="#Record">목욕탕 기록</a>
+<a class="mi" href="#HalfBath">반신욕 · 집 목욕 기록</a>
+<a class="mi" href="#Calendar">아카이브 캘린더</a>
+<a class="mi" href="#TicketBook">아카이브 목록</a>
+<a class="mi" href="#Coupon">입장권 쿠폰</a>
+<div class="mg">사람</div>
+<a class="mi" href="#Profile">진심러 프로필</a>
+<a class="mi" href="#Community">목욕 매거진</a>
+<a class="mi" href="#Article">매거진 글</a>
+<a class="mi" href="#YearEnd">연말 결산</a>
+<div class="mg">사장님</div>
+<a class="mi" href="#OwnerHome">사장님 홈</a>
+<a class="mi" href="#OwnerEdit">가게 정보 수정</a>
+<a class="mi" href="#OwnerCoupon">쿠폰 설정</a>
+  </nav>
+</div>
+<template id="t-Main"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;display:flex;flex-direction:column;position:relative;overflow:hidden">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 24px 0">
+    <div style="display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px;letter-spacing:-0.5px">
+      <svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><ellipse cx="13" cy="8" rx="11" ry="5.5" fill="none" stroke="#111" stroke-width="2.6"></ellipse></svg>
+      뽀득
+    </div>
+    <a href="#Home" style="font-size:14px;color:#5E5E5E;padding:12px 0">건너뛰기</a>
+  </div>
+
+  <div style="position:relative;height:130px;margin-top:0">
+    <div style="position:absolute;left:46px;top:46px;width:92px;height:84px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%, rgba(255,255,255,.85) 0 6%, rgba(255,255,255,0) 24%), radial-gradient(circle at 45% 40%, #FFB3DA 0%, #EE5FAE 82%);box-shadow:inset -10px -14px 22px rgba(0,0,0,.10), 0 16px 26px rgba(238,95,174,.25);transform:rotate(-10deg)">
+      <div style="position:absolute;left:30px;top:32px;width:10px;height:15px;border-radius:50%;background:#1A1A1A"></div>
+      <div style="position:absolute;left:50px;top:32px;width:10px;height:15px;border-radius:50%;background:#1A1A1A"></div>
+    </div>
+    <div style="position:absolute;left:142px;top:22px;width:112px;height:104px;border-radius:50% 50% 46% 54% / 56% 54% 46% 44%;background:radial-gradient(circle at 30% 26%, rgba(255,255,255,.9) 0 6%, rgba(255,255,255,0) 24%), radial-gradient(circle at 45% 40%, #A6EEDA 0%, #4FC2A5 82%);box-shadow:inset -12px -16px 24px rgba(0,0,0,.10), 0 18px 30px rgba(79,194,165,.28)">
+      <div style="position:absolute;left:-14px;top:-6px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 40% 35%, #FFFFFF 0%, #EDE8DD 85%);box-shadow:inset -4px -5px 8px rgba(0,0,0,.08)"></div>
+      <div style="position:absolute;right:-14px;top:-6px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 40% 35%, #FFFFFF 0%, #EDE8DD 85%);box-shadow:inset -4px -5px 8px rgba(0,0,0,.08)"></div>
+      <div style="position:absolute;left:24px;top:-10px;width:64px;height:28px;border-radius:20px 20px 8px 8px;background:radial-gradient(circle at 50% 30%, #FFFFFF 0%, #EDE8DD 90%)"></div>
+      <div style="position:absolute;left:38px;top:46px;width:12px;height:18px;border-radius:50%;background:#1A1A1A"></div>
+      <div style="position:absolute;left:62px;top:46px;width:12px;height:18px;border-radius:50%;background:#1A1A1A"></div>
+    </div>
+    <div style="position:absolute;left:262px;top:58px;width:78px;height:72px;border-radius:48% 52% 44% 56% / 52% 50% 50% 48%;background:radial-gradient(circle at 30% 26%, rgba(255,255,255,.85) 0 6%, rgba(255,255,255,0) 24%), radial-gradient(circle at 45% 40%, #FFE58A 0%, #F4C430 82%);box-shadow:inset -8px -12px 20px rgba(0,0,0,.08), 0 14px 24px rgba(244,196,48,.25);transform:rotate(8deg)">
+      <div style="position:absolute;left:22px;top:30px;width:14px;height:4px;border-radius:4px;background:#1A1A1A"></div>
+      <div style="position:absolute;left:42px;top:30px;width:14px;height:4px;border-radius:4px;background:#1A1A1A"></div>
+    </div>
+    <div style="position:absolute;left:300px;top:14px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #FFFFFF 0 20%, rgba(166,214,245,.55) 60%, rgba(111,184,240,.35) 100%)"></div>
+    <div style="position:absolute;left:24px;top:18px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #FFFFFF 0 20%, rgba(166,214,245,.55) 60%, rgba(111,184,240,.35) 100%)"></div>
+  </div>
+
+  <div style="padding:10px 24px 0">
+    <h1 style="margin:0;font-size:26px;line-height:1.3;font-weight:900;letter-spacing:-0.8px">어떤 목욕을<br>좋아하세요?</h1>
+    <p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#5E5E5E">목욕탕도, 집 반신욕도. 고른 취향으로 홈을 채워드릴게요</p>
+  </div>
+
+  <div style="flex:1;padding:18px 24px 0;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:13px;font-weight:700;color:#3A3A3A">{{g.label}}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{g.items}}" as="k" hint-placeholder-count="4">
+            <sc-if value="{{k.selected}}" hint-placeholder-val="{{false}}">
+              <button onClick="{{k.pick}}" style="height:34px;padding:0 12px;border-radius:999px;border:1.5px solid #111;background:#111;color:#fff;font-size:13px;font-weight:500;cursor:pointer">{{k.name}}</button>
+            </sc-if>
+            <sc-if value="{{k.unselected}}" hint-placeholder-val="{{true}}">
+              <button onClick="{{k.pick}}" style="height:34px;padding:0 12px;border-radius:999px;border:1.5px solid #E2DFD8;background:#fff;color:#222;font-size:13px;font-weight:500;cursor:pointer">{{k.name}}</button>
+            </sc-if>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="padding:16px 24px 28px">
+    <a href="#Home" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">{{ctaLabel}}</a>
+  </div>
+</div></template>
+<template id="t-Home"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 24px 0">
+    <div style="display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px;letter-spacing:-0.5px">
+      <svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><ellipse cx="13" cy="8" rx="11" ry="5.5" fill="none" stroke="#111" stroke-width="2.6"></ellipse></svg>
+      뽀득
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <a href="#Search" aria-label="전국 목욕탕 검색" style="height:44px;padding:0 14px;border-radius:999px;background:#fff;display:flex;align-items:center;gap:6px;font-size:13px;color:#5E5E5E"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>전국 목욕탕 검색</a>
+      <button aria-label="알림" style="width:44px;height:44px;border-radius:50%;border:0;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"></path><path d="M10 21h4"></path></svg></button>
+    </div>
+  </div>
+
+  <div style="padding:18px 24px 0">
+    <h1 style="margin:0;font-size:24px;line-height:1.3;font-weight:900;letter-spacing:-0.8px">오늘은 어떤 목욕<br>하러 가볼까요?</h1>
+    <div style="display:flex;gap:6px;margin-top:12px;align-items:center;flex-wrap:wrap">
+      <span style="height:30px;padding:0 12px;border-radius:999px;background:#CFF3E6;font-size:13px;font-weight:500;display:flex;align-items:center">레트로 감성</span>
+      <span style="height:30px;padding:0 12px;border-radius:999px;background:#CFF3E6;font-size:13px;font-weight:500;display:flex;align-items:center">냉탕 진심</span>
+      <span style="height:30px;padding:0 12px;border-radius:999px;background:#CFF3E6;font-size:13px;font-weight:500;display:flex;align-items:center">세신 맛집</span>
+      <a href="#Main" style="height:30px;padding:0 10px;font-size:13px;color:#5E5E5E;display:flex;align-items:center;text-decoration:underline">취향 수정</a>
+    </div>
+  </div>
+
+  <div style="padding:22px 24px 10px;display:flex;justify-content:space-between;align-items:baseline">
+    <h2 style="margin:0;font-size:17px;font-weight:700">내 취향에 딱 맞는 곳</h2>
+    <span style="font-size:12px;color:#5E5E5E">성동·중구 근처</span>
+  </div>
+  <div style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 24px 4px">
+    <sc-for list="{{picks}}" as="p" hint-placeholder-count="2">
+      <a href="#Detail" style="flex:none;width:236px;scroll-snap-align:start;background:#fff;border-radius:24px;overflow:hidden;display:block">
+        <div style="{{p.tile}}">
+          <div style="position:absolute;left:14px;top:14px;height:26px;padding:0 10px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">취향 {{p.match}} 일치</div>
+          <div style="{{p.blob}}">
+            <div style="position:absolute;left:24px;top:26px;width:9px;height:14px;border-radius:50%;background:#1A1A1A"></div>
+            <div style="position:absolute;left:42px;top:26px;width:9px;height:14px;border-radius:50%;background:#1A1A1A"></div>
+          </div>
+        </div>
+        <div style="padding:14px 16px 16px">
+          <div style="font-size:16px;font-weight:700">{{p.name}}</div>
+          <div style="font-size:12px;color:#5E5E5E;margin-top:2px">{{p.where}}</div>
+          <div style="font-size:12px;color:#2D2D2D;margin-top:8px">{{p.tags}}</div>
+        </div>
+      </a>
+    </sc-for>
+  </div>
+
+  <a href="#HalfBath" style="margin:16px 24px 0;padding:12px 14px;border-radius:20px;background:#FFE6D6;display:flex;align-items:center;gap:12px">
+    <div style="position:relative;flex:none;width:46px;height:42px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 45% 40%,#FFC9A8 0%,#E0804F 85%);box-shadow:inset -5px -6px 10px rgba(0,0,0,.10)">
+      <div style="position:absolute;left:13px;top:18px;width:7px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+      <div style="position:absolute;left:26px;top:18px;width:7px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+    </div>
+    <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">오늘 밤 반신욕 했나요?</div><div style="font-size:12px;color:#5A3B2A;margin-top:2px">이번 주 반신욕 2번 · 기분만 눌러도 기록 끝</div></div>
+    <span style="flex:none;height:32px;padding:0 12px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">기록</span>
+  </a>
+
+  <div style="padding:18px 24px 0">
+    <h2 style="margin:0;font-size:17px;font-weight:700">둘러보기</h2>
+    <div style="display:flex;gap:6px;margin-top:10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+        <sc-if value="{{t.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{t.pick}}" style="height:34px;padding:0 13px;border-radius:999px;border:0;background:#111;color:#fff;font-size:13px;font-weight:500">{{t.name}}</button>
+        </sc-if>
+        <sc-if value="{{t.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{t.pick}}" style="height:34px;padding:0 13px;border-radius:999px;border:0;background:#EBE9E4;color:#2D2D2D;font-size:13px;font-weight:500">{{t.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+    <div style="display:flex;flex-direction:column;margin-top:8px">
+      <sc-for list="{{list}}" as="l" hint-placeholder-count="3">
+        <a href="#Detail" style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #E7E4DE">
+          <div style="{{l.thumb}}"></div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:15px;font-weight:700">{{l.name}}</div>
+            <div style="font-size:12px;color:#5E5E5E;margin-top:2px">{{l.meta}}</div>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:#111;display:flex;align-items:center;gap:3px"><svg width="12" height="12" viewBox="0 0 24 24" fill="#111" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"></path></svg>{{l.rate}}</div>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+
+  <nav style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(0,0,0,.10)">
+    <a href="#Home" style="width:56px;height:48px;border-radius:999px;background:#EBE9E4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg>탐색</a>
+    <a href="#Calendar" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>아카이브</a>
+    <a href="#RecordStart" aria-label="기록하기" style="width:52px;height:52px;margin:-2px 2px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    <a href="#Community" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M9 9h6M9 13h6"></path></svg>매거진</a>
+    <a href="#Profile" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>마이</a>
+  </nav>
+</div></template>
+<template id="t-Search"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="#Home" aria-label="뒤로" style="flex:none;width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+    <label style="flex:1;min-width:0;height:48px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px #111;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span style="position:absolute;width:1px;height:1px;overflow:hidden">목욕탕 검색</span>
+      <input id="q" type="text" enterkeyhint="search" value="{{q}}" onChange="{{onQ}}" placeholder="이름, 동네, 역 이름…" style="flex:1;min-width:0;height:40px;border:0;outline:0;background:transparent;font-size:16px;color:#111">
+      <sc-if value="{{hasQ}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{clearQ}}" aria-label="검색어 지우기" style="flex:none;width:32px;height:32px;border-radius:50%;border:0;background:#EBE9E4;font-size:13px;color:#3A3A3A">✕</button>
+      </sc-if>
+    </label>
+  </div>
+
+  <div style="display:flex;gap:6px;overflow-x:auto;padding:12px 16px 0;flex:none">
+    <sc-for list="{{regions}}" as="r" hint-placeholder-count="8">
+      <sc-if value="{{r.on}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{r.pick}}" style="flex:none;height:36px;padding:0 13px;border-radius:999px;border:0;background:#111;color:#fff;font-size:13px;font-weight:700">{{r.label}}</button>
+      </sc-if>
+      <sc-if value="{{r.off}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{r.pick}}" style="flex:none;height:36px;padding:0 13px;border-radius:999px;border:0;background:#EBE9E4;color:#2D2D2D;font-size:13px">{{r.label}}</button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <div style="display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0;flex:none">
+    <sc-for list="{{filters}}" as="f" hint-placeholder-count="6">
+      <sc-if value="{{f.on}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{f.pick}}" style="flex:none;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid #111;background:#CFF3E6;color:#111;font-size:12px;font-weight:700">✓ {{f.name}}</button>
+      </sc-if>
+      <sc-if value="{{f.off}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{f.pick}}" style="flex:none;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid #E2DFD8;background:#fff;color:#2D2D2D;font-size:12px">{{f.name}}</button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{loading}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:14px;color:#5E5E5E">{{loadMsg}}</div>
+  </sc-if>
+
+  <sc-if value="{{browsing}}" hint-placeholder-val="{{true}}">
+    <div style="flex:1;min-height:0;overflow-y:auto;padding:16px 0 28px">
+      <div style="margin:0 16px;padding:14px 16px;border-radius:20px;background:#111;color:#fff">
+        <div style="font-size:12px;color:#C9C9C9">지금 영업 중인 전국 목욕탕</div>
+        <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px"><span style="font-size:30px;font-weight:900;letter-spacing:-1px">{{total}}</span><span style="font-size:14px;font-weight:700">곳</span></div>
+        <div style="font-size:12px;color:#E5E5E5;margin-top:4px">그중 30년 넘게 문을 연 노포 {{oldCount}}곳</div>
+      </div>
+
+      <div style="padding:20px 16px 0;font-size:14px;font-weight:700">에디터가 직접 조사한 곳</div>
+      <div style="display:flex;gap:8px;overflow-x:auto;padding:8px 16px 0">
+        <sc-for list="{{curated}}" as="c" hint-placeholder-count="3">
+          <button onClick="{{c.open}}" style="flex:none;width:168px;border:0;border-radius:20px;background:#fff;padding:0;text-align:left;overflow:hidden">
+            <span style="{{c.tile}}"><span style="position:absolute;left:10px;top:10px;height:22px;padding:0 8px;border-radius:999px;background:#111;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center">{{c.type}}</span></span>
+            <span style="display:block;padding:10px 12px 12px">
+              <span style="display:block;font-size:14px;font-weight:700;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{c.name}}</span>
+              <span style="display:block;font-size:11px;color:#5E5E5E;margin-top:2px">{{c.area}}</span>
+              <span style="display:block;font-size:12px;font-weight:700;color:#2E8F74;margin-top:6px">{{c.priceLabel}}</span>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="padding:20px 16px 0;font-size:14px;font-weight:700">이렇게 찾아보세요</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px 0">
+        <sc-for list="{{suggest}}" as="w" hint-placeholder-count="5">
+          <button onClick="{{w.pick}}" style="height:34px;padding:0 12px;border-radius:999px;border:0;background:#fff;box-shadow:inset 0 0 0 1px #E2DFD8;font-size:13px;color:#2D2D2D">{{w.name}}</button>
+        </sc-for>
+      </div>
+
+      <div style="padding:20px 16px 0;font-size:14px;font-weight:700">지역별로 둘러보기</div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 16px 0">
+        <sc-for list="{{regionCards}}" as="c" hint-placeholder-count="6">
+          <button onClick="{{c.pick}}" style="{{c.style}}">
+            <span style="display:block;font-size:16px;font-weight:900;color:#111">{{c.name}}</span>
+            <span style="display:block;font-size:12px;color:#2D2D2D;margin-top:2px">영업 중 {{c.count}}곳</span>
+          </button>
+        </sc-for>
+      </div>
+      <p style="margin:16px 16px 0;font-size:11px;line-height:1.55;color:#5E5E5E">{{sourceNote}}</p>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{searching}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;min-height:0;overflow-y:auto;padding:14px 16px 28px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div style="font-size:14px;font-weight:700">{{countLabel}}</div>
+        <button onClick="{{toggleSort}}" style="height:30px;border:0;background:transparent;font-size:12px;color:#3A3A3A;text-decoration:underline">{{sortLabel}}</button>
+      </div>
+      <sc-for list="{{curHits}}" as="c" hint-placeholder-count="1">
+        <button onClick="{{c.open}}" style="display:flex;width:100%;gap:12px;align-items:center;margin-top:8px;padding:12px;border:0;border-radius:20px;background:#111;color:#fff;text-align:left">
+          <span style="flex:1;min-width:0"><span style="display:block;font-size:11px;font-weight:700;color:#7EE2C4">에디터 조사</span><span style="display:block;font-size:15px;font-weight:700;margin-top:2px">{{c.name}}</span><span style="display:block;font-size:12px;color:#D0D0D0;margin-top:2px">{{c.area}} · {{c.priceLabel}}</span></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </sc-for>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        <sc-for list="{{results}}" as="b" hint-placeholder-count="5">
+          <button onClick="{{b.open}}" style="display:flex;width:100%;gap:12px;padding:12px;border:0;border-radius:20px;background:#fff;text-align:left">
+            <span style="{{b.thumb}}"><span style="font-size:10px;font-weight:700;color:#1F2A27;line-height:1.2;text-align:center">{{b.since}}</span></span>
+            <span style="flex:1;min-width:0">
+              <span style="display:block;font-size:15px;font-weight:700;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{b.name}}</span>
+              <span style="display:block;font-size:12px;color:#5E5E5E;margin-top:2px">{{b.where}} · {{b.type}}</span>
+              <span style="display:block;font-size:11px;color:#5E5E5E;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{b.addr}}</span>
+            </span>
+          </button>
+        </sc-for>
+        <sc-if value="{{hasMore}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{more}}" style="height:48px;border:0;border-radius:999px;background:#EBE9E4;font-size:14px;font-weight:700;color:#111">{{moreLabel}}</button>
+        </sc-if>
+        <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+          <div style="padding:28px 16px;border-radius:20px;background:#fff;text-align:center">
+            <div style="font-size:15px;font-weight:700">찾는 목욕탕이 없어요</div>
+            <div style="font-size:12px;color:#5E5E5E;margin-top:4px;line-height:1.5">검색어나 지역을 바꿔 보세요.<br>새로 생긴 곳이라면 제보할 수 있어요.</div>
+            <button style="margin-top:12px;height:40px;padding:0 16px;border-radius:999px;border:0;background:#111;color:#fff;font-size:13px;font-weight:700">목욕탕 제보하기</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{sheetPub}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:3;background:rgba(17,17,17,.45);display:flex;flex-direction:column;justify-content:flex-end">
+      <button onClick="{{close}}" aria-label="닫기" style="flex:1;border:0;background:transparent"></button>
+      <div style="max-height:80%;overflow-y:auto;background:#F7F6F3;border-radius:28px 28px 0 0;padding:20px 20px 28px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div style="min-width:0">
+            <div style="display:flex;gap:6px;align-items:center"><span style="height:22px;padding:0 8px;border-radius:999px;background:#CFF3E6;font-size:11px;font-weight:700;display:flex;align-items:center">영업 중</span><span style="font-size:12px;color:#5E5E5E">{{p.type}}</span></div>
+            <h2 style="margin:6px 0 0;font-size:22px;font-weight:900;letter-spacing:-0.5px">{{p.name}}</h2>
+            <div style="font-size:13px;color:#3A3A3A;margin-top:2px">{{p.where}}</div>
+          </div>
+          <button onClick="{{close}}" aria-label="닫기" style="flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#fff;font-size:15px">✕</button>
+        </div>
+        <div style="margin-top:14px;padding:4px 16px;border-radius:18px;background:#fff">
+          <sc-for list="{{p.rows}}" as="row" hint-placeholder-count="4">
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #F1EFEA;font-size:13px"><span style="flex:none;width:64px;color:#5E5E5E">{{row.k}}</span><span style="flex:1;min-width:0;color:#111;word-break:keep-all">{{row.v}}</span></div>
+          </sc-for>
+        </div>
+        <div style="margin-top:12px;padding:14px 16px;border-radius:18px;background:#FFF4D6">
+          <div style="font-size:13px;font-weight:700;color:#5C3D00">아직 확인 전이에요</div>
+          <div style="font-size:12px;color:#5C3D00;margin-top:4px;line-height:1.5">냉탕 · 세신 · 수건 · 새벽 영업 · 휴무 · 요금은 공공데이터에 없어서, 사장님과 다녀간 진심러의 제보로 채워요.</div>
+          <button style="margin-top:10px;height:36px;padding:0 14px;border-radius:999px;border:0;background:#111;color:#fff;font-size:12px;font-weight:700">이 목욕탕 정보 제보하기</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <a href="{{p.map}}" target="_blank" rel="noopener" style="flex:1;height:52px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px #111;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">지도에서 보기</a>
+          <a href="#RecordStart" style="flex:1;height:52px;border-radius:999px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">다녀왔어요</a>
+        </div>
+        <div style="font-size:11px;color:#5E5E5E;margin-top:12px">출처: {{source}}</div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{sheetCur}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:3;background:rgba(17,17,17,.45);display:flex;flex-direction:column;justify-content:flex-end">
+      <button onClick="{{close}}" aria-label="닫기" style="flex:1;border:0;background:transparent"></button>
+      <div style="max-height:84%;overflow-y:auto;background:#F7F6F3;border-radius:28px 28px 0 0;padding:20px 20px 28px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div style="min-width:0">
+            <div style="display:flex;gap:6px;align-items:center"><span style="height:22px;padding:0 8px;border-radius:999px;background:#111;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center">에디터 조사</span><span style="font-size:12px;color:#5E5E5E">{{c.type}}</span></div>
+            <h2 style="margin:6px 0 0;font-size:22px;font-weight:900;letter-spacing:-0.5px">{{c.name}}</h2>
+            <div style="font-size:13px;color:#3A3A3A;margin-top:2px">{{c.area}} · {{c.mood}}</div>
+          </div>
+          <button onClick="{{close}}" aria-label="닫기" style="flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#fff;font-size:15px">✕</button>
+        </div>
+        <div style="margin-top:14px;padding:4px 16px;border-radius:18px;background:#fff">
+          <sc-for list="{{c.rows}}" as="row" hint-placeholder-count="4">
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #F1EFEA;font-size:13px"><span style="flex:none;width:64px;color:#5E5E5E">{{row.k}}</span><span style="flex:1;min-width:0;color:#111;line-height:1.5;word-break:keep-all">{{row.v}}</span></div>
+          </sc-for>
+        </div>
+        <div style="font-size:13px;font-weight:700;margin-top:14px">있는 시설</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+          <sc-for list="{{c.fac}}" as="f" hint-placeholder-count="4">
+            <span style="height:30px;padding:0 11px;border-radius:999px;background:#CFF3E6;color:#14382F;font-size:12px;display:flex;align-items:center">{{f.name}}</span>
+          </sc-for>
+        </div>
+        <div style="margin-top:14px;padding:14px 16px;border-radius:18px;background:#fff">
+          <div style="font-size:13px;font-weight:700">에디터 메모</div>
+          <div style="font-size:13px;line-height:1.6;color:#2D2D2D;margin-top:4px;word-break:keep-all">{{c.note}}</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <a href="{{c.map}}" target="_blank" rel="noopener" style="flex:1;height:52px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px #111;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">지도에서 보기</a>
+          <a href="#RecordStart" style="flex:1;height:52px;border-radius:999px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">다녀왔어요</a>
+        </div>
+        <div style="font-size:11px;color:#5E5E5E;margin-top:12px">{{c.checked}}</div>
+      </div>
+    </div>
+  </sc-if>
+</div></template>
+<template id="t-Detail"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="position:relative;height:184px;background-color:#BFE9DD;background-image:linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px);background-size:24px 24px;border-radius:0 0 30px 30px;overflow:hidden">
+    <a href="#Home" aria-label="뒤로" style="position:absolute;left:16px;top:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <button aria-label="가고 싶어요에 저장" style="position:absolute;right:16px;top:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></button>
+    <div style="position:absolute;left:140px;top:62px;width:110px;height:102px;border-radius:50% 50% 46% 54% / 56% 54% 46% 44%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,#A6EEDA 0%,#4FC2A5 82%);box-shadow:inset -12px -16px 22px rgba(0,0,0,.10),0 18px 30px rgba(30,120,100,.25)">
+      <div style="position:absolute;left:-13px;top:-5px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+      <div style="position:absolute;right:-13px;top:-5px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+      <div style="position:absolute;left:24px;top:-10px;width:62px;height:28px;border-radius:20px 20px 8px 8px;background:radial-gradient(circle at 50% 30%,#FFFFFF 0%,#EDE8DD 90%)"></div>
+      <div style="position:absolute;left:38px;top:48px;width:11px;height:17px;border-radius:50%;background:#1A1A1A"></div>
+      <div style="position:absolute;left:61px;top:48px;width:11px;height:17px;border-radius:50%;background:#1A1A1A"></div>
+    </div>
+  </div>
+
+  <div style="padding:16px 24px 0">
+    <div style="font-size:12px;color:#5E5E5E">대중목욕탕 · 을지로3가 · 0.8km</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px">
+      <h1 style="margin:0;font-size:23px;font-weight:900;letter-spacing:-0.6px">을지로 청수탕</h1>
+      <span style="font-size:12px;color:#2D2D2D">진심러 기록 <b>213</b></span>
+    </div>
+  </div>
+
+  <div style="margin:12px 24px 0;padding:4px;border-radius:999px;background:#EBE9E4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+    <sc-for list="{{genders}}" as="g" hint-placeholder-count="2">
+      <sc-if value="{{g.on}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{g.pick}}" style="height:36px;border-radius:999px;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08);font-size:13px;font-weight:700;color:#111">{{g.name}}</button>
+      </sc-if>
+      <sc-if value="{{g.off}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{g.pick}}" style="height:36px;border-radius:999px;border:0;background:transparent;font-size:13px;color:#5E5E5E">{{g.name}}</button>
+      </sc-if>
+    </sc-for>
+  </div>
+  <div style="margin:8px 24px 0;font-size:13px;color:#2D2D2D;text-align:center">{{facilities}}</div>
+
+  <div style="margin:12px 24px 0;padding:12px 16px;background:#fff;border-radius:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <div><div style="font-size:11px;color:#5E5E5E">영업</div><div style="font-size:13px;font-weight:700;margin-top:2px">06:00–21:00</div></div>
+    <div><div style="font-size:11px;color:#5E5E5E">입욕료</div><div style="font-size:13px;font-weight:700;margin-top:2px">9,000원</div></div>
+    <div><div style="font-size:11px;color:#5E5E5E">세신</div><div style="font-size:13px;font-weight:700;margin-top:2px">25,000원</div></div>
+  </div>
+
+  <div style="padding:14px 24px 0">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:14px;font-weight:700">비치품 · 결제</h2>
+      <span style="font-size:11px;color:#5E5E5E">12.04 사장님 확인</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+      <sc-for list="{{amenities}}" as="a" hint-placeholder-count="5">
+        <span style="{{a.style}}"><span style="font-weight:900">{{a.mark}}</span>{{a.name}}</span>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="padding:14px 24px 0">
+    <h2 style="margin:0;font-size:14px;font-weight:700">이곳을 다녀간 진심러들</h2>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <sc-for list="{{logs}}" as="l" hint-placeholder-count="3">
+        <a href="#Profile" style="flex:1;min-width:0;background:#fff;border-radius:16px;padding:8px">
+          <div style="{{l.tile}}">
+            <div style="{{l.blob}}">
+              <div style="position:absolute;left:9px;top:12px;width:5px;height:{{l.eye}};border-radius:4px;background:#1A1A1A"></div>
+              <div style="position:absolute;left:19px;top:12px;width:5px;height:{{l.eye}};border-radius:4px;background:#1A1A1A"></div>
+            </div>
+          </div>
+          <div style="font-size:12px;font-weight:700;margin-top:6px">{{l.name}}</div>
+          <div style="font-size:11px;color:#5E5E5E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{l.note}}</div>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 24px 26px;background:linear-gradient(180deg,rgba(247,246,243,0),#F7F6F3 28%);display:flex;gap:8px">
+    <a href="#Checklist" style="flex:none;height:56px;padding:0 18px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px #111;font-size:15px;font-weight:700;display:flex;align-items:center">바구니 챙기기</a>
+    <a href="#Verify" style="flex:1;height:56px;border-radius:999px;background:#111;color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">다녀왔어요 · 인증</a>
+  </div>
+</div></template>
+<template id="t-Checklist"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="#Detail" aria-label="뒤로" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <div style="font-size:16px;font-weight:700">바구니 챙기기</div>
+  </div>
+
+  <div style="margin:14px 24px 0;padding:16px 18px;border-radius:24px;background:#FFF1F7;position:relative;overflow:hidden;min-height:96px;box-sizing:border-box">
+    <div style="position:relative;z-index:1;max-width:190px">
+      <h1 style="margin:0;font-size:20px;line-height:1.35;font-weight:900;letter-spacing:-0.5px">을지로 청수탕<br>갈 준비</h1>
+      <p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#5A3446">비치품 정보를 보고 내 바구니에서 골랐어요</p>
+    </div>
+    <div style="position:absolute;right:56px;top:16px;width:20px;height:46px;border-radius:8px 8px 5px 5px;background:linear-gradient(90deg,#8CC8F5,#5DA9E8);transform:rotate(-8deg)"></div>
+    <div style="position:absolute;right:30px;top:22px;width:24px;height:40px;border-radius:8px;background:repeating-linear-gradient(0deg,#7EE2C4 0 3px,#5CCBA9 3px 6px);transform:rotate(10deg)"></div>
+    <div style="position:absolute;right:16px;top:50px;width:104px;height:52px;border-radius:10px 10px 22px 22px;background-color:#F48BC0;background-image:linear-gradient(rgba(255,255,255,.35) 3px,transparent 3px),linear-gradient(90deg,rgba(255,255,255,.35) 3px,transparent 3px);background-size:12px 12px"></div>
+  </div>
+
+  <div style="padding:18px 24px 0;display:flex;justify-content:space-between;align-items:baseline">
+    <h2 style="margin:0;font-size:15px;font-weight:700">챙겨갈 것</h2>
+    <span style="font-size:12px;font-weight:700;color:#2E8F74">{{progress}}</span>
+  </div>
+  <div style="padding:8px 24px 0;display:flex;flex-direction:column;gap:6px">
+    <sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+      <button onClick="{{it.toggle}}" style="display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:16px;background:#fff">
+        <span style="{{it.box}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></span>
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:700;color:#111">{{it.name}}</span><span style="display:block;font-size:11px;color:#5E5E5E;margin-top:1px">{{it.why}}</span></span>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="padding:16px 24px 0">
+    <h2 style="margin:0;font-size:15px;font-weight:700">두고 가도 돼요</h2>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#EBE9E4;color:#3A3A3A;font-size:12px;display:flex;align-items:center">수건 · 2장 제공</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#EBE9E4;color:#3A3A3A;font-size:12px;display:flex;align-items:center">바디워시 · 비치</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#EBE9E4;color:#3A3A3A;font-size:12px;display:flex;align-items:center">카드 결제 가능</span>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 24px 28px">
+    <a href="#Detail" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">다 챙겼어요</a>
+  </div>
+</div></template>
+<template id="t-Verify"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="#Detail" aria-label="뒤로" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <div style="font-size:16px;font-weight:700">방문 인증</div>
+  </div>
+
+  <div style="padding:18px 24px 0">
+    <h1 style="margin:0;font-size:24px;line-height:1.3;font-weight:900;letter-spacing:-0.7px">을지로 청수탕에<br>다녀오셨군요!</h1>
+    <p style="margin:6px 0 0;font-size:14px;color:#5E5E5E">인증하면 오늘 기록이 입장권이 돼요</p>
+  </div>
+
+  <div style="position:relative;height:220px;margin-top:8px;display:flex;align-items:center;justify-content:center">
+    <div style="position:absolute;width:210px;height:210px;border-radius:50%;background:rgba(111,184,240,.10)"></div>
+    <div style="position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(111,184,240,.16)"></div>
+    <div style="position:absolute;width:96px;height:96px;border-radius:50%;background:rgba(111,184,240,.24)"></div>
+    <div style="position:relative;width:78px;height:72px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,#A9D8FF 0%,#4E9BE6 82%);box-shadow:inset -8px -12px 20px rgba(0,0,0,.10),0 14px 24px rgba(78,155,230,.3)">
+      <div style="position:absolute;left:24px;top:28px;width:10px;height:15px;border-radius:50%;background:#1A1A1A"></div>
+      <div style="position:absolute;left:44px;top:28px;width:10px;height:15px;border-radius:50%;background:#1A1A1A"></div>
+    </div>
+    <div style="position:absolute;bottom:6px;height:32px;padding:0 14px;border-radius:999px;background:#111;color:#fff;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7EE2C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>목욕탕 반경 80m 안에 있어요</div>
+  </div>
+
+  <div style="padding:20px 24px 0;display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:13px;font-weight:700;color:#3A3A3A">인증 방법</div>
+    <sc-for list="{{methods}}" as="m" hint-placeholder-count="3">
+      <sc-if value="{{m.on}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{m.pick}}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;border:2px solid #111;background:#fff;width:100%">
+          <div style="width:22px;height:22px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;flex:none"><div style="width:8px;height:8px;border-radius:50%;background:#fff"></div></div>
+          <div style="flex:1"><div style="font-size:15px;font-weight:700;color:#111">{{m.name}}</div><div style="font-size:12px;color:#5E5E5E;margin-top:2px">{{m.desc}}</div></div>
+          <span style="font-size:11px;font-weight:700;color:#111">{{m.badge}}</span>
+        </button>
+      </sc-if>
+      <sc-if value="{{m.off}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{m.pick}}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;border:2px solid transparent;background:#fff;width:100%">
+          <div style="width:22px;height:22px;border-radius:50%;border:2px solid #CFCBC3;box-sizing:border-box;flex:none"></div>
+          <div style="flex:1"><div style="font-size:15px;font-weight:700;color:#111">{{m.name}}</div><div style="font-size:12px;color:#5E5E5E;margin-top:2px">{{m.desc}}</div></div>
+          <span style="font-size:11px;font-weight:700;color:#111">{{m.badge}}</span>
+        </button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 24px 28px">
+    <p style="margin:0 0 10px;font-size:12px;color:#5E5E5E;text-align:center">방문 후 24시간 안에 인증할 수 있어요</p>
+    <a href="#Ticket" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">인증하고 입장권 받기</a>
+  </div>
+</div></template>
+<template id="t-RecordStart"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;justify-content:flex-end;padding:16px 16px 0">
+    <a href="#Calendar" aria-label="닫기" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></a>
+  </div>
+
+  <div style="padding:4px 24px 0">
+    <h1 style="margin:0;font-size:26px;line-height:1.3;font-weight:900;letter-spacing:-0.8px">오늘은 어떤<br>목욕을 했나요?</h1>
+    <p style="margin:6px 0 0;font-size:14px;color:#5E5E5E">필수는 기분 하나. 10초면 끝나요</p>
+  </div>
+
+  <div style="padding:20px 24px 0;display:flex;flex-direction:column;gap:12px">
+
+    <a href="#Verify" style="position:relative;height:150px;border-radius:28px;overflow:hidden;background-color:#BFE9DD;background-image:linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px);background-size:20px 20px;display:block">
+      <div style="position:absolute;left:20px;top:20px">
+        <div style="font-size:21px;font-weight:900">목욕탕</div>
+        <div style="font-size:13px;color:#14382F;margin-top:4px;line-height:1.45">인증하면 기록이<br>입장권 표지가 돼요</div>
+      </div>
+      <div style="position:absolute;right:30px;top:40px;width:92px;height:84px;border-radius:50% 50% 46% 54% / 56% 54% 46% 44%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,#A6EEDA 0%,#4FC2A5 82%);box-shadow:inset -10px -14px 20px rgba(0,0,0,.10),0 14px 24px rgba(30,120,100,.22)">
+        <div style="position:absolute;left:-11px;top:-4px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+        <div style="position:absolute;right:-11px;top:-4px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+        <div style="position:absolute;left:20px;top:-8px;width:52px;height:22px;border-radius:16px 16px 6px 6px;background:radial-gradient(circle at 50% 30%,#FFFFFF 0%,#EDE8DD 90%)"></div>
+        <div style="position:absolute;left:31px;top:38px;width:9px;height:14px;border-radius:50%;background:#1A1A1A"></div>
+        <div style="position:absolute;left:51px;top:38px;width:9px;height:14px;border-radius:50%;background:#1A1A1A"></div>
+      </div>
+      <div style="position:absolute;left:20px;bottom:18px;height:26px;padding:0 10px;border-radius:999px;background:#111;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center">입장권 + 쿠폰 적립</div>
+    </a>
+
+    <a href="#HalfBath" style="position:relative;height:150px;border-radius:28px;overflow:hidden;background:radial-gradient(circle at 80% 120%,#FFC9A8 0%,#FFE6D6 65%);display:block">
+      <div style="position:absolute;left:20px;top:20px">
+        <div style="font-size:21px;font-weight:900">반신욕</div>
+        <div style="font-size:13px;color:#5A3B2A;margin-top:4px;line-height:1.45">물 온도, 시간,<br>오늘 쓴 템까지</div>
+      </div>
+      <div style="position:absolute;right:20px;bottom:20px;width:130px;height:54px;border-radius:12px 12px 30px 30px;background:linear-gradient(180deg,#FFFFFF,#EDE8DD);box-shadow:0 10px 20px rgba(140,80,50,.18)"></div>
+      <div style="position:absolute;right:48px;bottom:54px;width:74px;height:64px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 45% 40%,#FFC9A8 0%,#E0804F 85%)">
+        <div style="position:absolute;left:22px;top:26px;width:10px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+        <div style="position:absolute;left:42px;top:26px;width:10px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+      </div>
+      <div style="position:absolute;right:20px;bottom:20px;width:130px;height:30px;border-radius:0 0 30px 30px;background:linear-gradient(180deg,#FFFFFF,#EDE8DD)"></div>
+    </a>
+
+    <a href="#HalfBath" style="position:relative;height:110px;border-radius:28px;overflow:hidden;background:#E7DDF7;display:block">
+      <div style="position:absolute;left:20px;top:20px">
+        <div style="font-size:21px;font-weight:900">집 목욕</div>
+        <div style="font-size:13px;color:#3C2E5C;margin-top:4px">샤워, 바디케어 루틴</div>
+      </div>
+      <div style="position:absolute;right:34px;top:24px;width:60px;height:56px;border-radius:48% 52% 44% 56% / 52% 50% 50% 48%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 45% 40%,#D9C8F5 0%,#8B6FC9 85%)">
+        <div style="position:absolute;left:18px;top:20px;width:7px;height:12px;border-radius:50%;background:#1A1A1A"></div>
+        <div style="position:absolute;left:34px;top:20px;width:7px;height:12px;border-radius:50%;background:#1A1A1A"></div>
+      </div>
+    </a>
+  </div>
+</div></template>
+<template id="t-Ticket"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center">
+
+  <div style="position:absolute;left:30px;top:110px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF 0 20%,rgba(166,214,245,.6) 60%,rgba(111,184,240,.4) 100%)"></div>
+  <div style="position:absolute;left:338px;top:80px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF 0 20%,rgba(166,214,245,.6) 60%,rgba(111,184,240,.4) 100%)"></div>
+  <div style="position:absolute;left:320px;top:560px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF 0 20%,rgba(166,214,245,.6) 60%,rgba(111,184,240,.4) 100%)"></div>
+
+  <div style="padding:64px 24px 0;text-align:center">
+    <div style="font-size:13px;font-weight:700;color:#2E8F74">방문 인증 완료</div>
+    <h1 style="margin:6px 0 0;font-size:26px;line-height:1.3;font-weight:900;letter-spacing:-0.8px">오늘의 입장권이<br>발급됐어요</h1>
+  </div>
+
+  <div style="position:relative;width:300px;margin-top:28px;transform:rotate(-3deg);filter:drop-shadow(0 18px 28px rgba(46,143,116,.22))">
+    <div style="background:#BFE9DD;border-radius:22px 22px 0 0;padding:20px 22px 18px;position:relative;overflow:hidden">
+      <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.4) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.4) 2px,transparent 2px);background-size:20px 20px"></div>
+      <div style="position:relative;display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;color:#1F5E4E">입욕권</div>
+          <div style="font-size:22px;font-weight:900;margin-top:4px;letter-spacing:-0.5px">을지로 청수탕</div>
+          <div style="font-size:12px;color:#1F4A3F;margin-top:2px">서울 중구 을지로3가</div>
+        </div>
+        <div style="width:58px;height:58px;border-radius:50%;border:2px dashed #1F5E4E;display:flex;align-items:center;justify-content:center;transform:rotate(12deg)">
+          <div style="font-size:11px;font-weight:900;color:#1F5E4E;text-align:center;line-height:1.15">청수탕<br>5번째</div>
+        </div>
+      </div>
+      <div style="position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px">
+        <div><div style="font-size:11px;color:#1F4A3F">날짜</div><div style="font-size:14px;font-weight:700">2026.12.06 (일)</div></div>
+        <div><div style="font-size:11px;color:#1F4A3F">입장</div><div style="font-size:14px;font-weight:700">14:32</div></div>
+        <div><div style="font-size:11px;color:#1F4A3F">인증</div><div style="font-size:14px;font-weight:700">위치 인증</div></div>
+        <div><div style="font-size:11px;color:#1F4A3F">No.</div><div style="font-size:14px;font-weight:700">0042</div></div>
+      </div>
+    </div>
+    <div style="position:relative;height:0;border-top:2px dashed #8FCDBB">
+      <div style="position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:#F7F6F3"></div>
+      <div style="position:absolute;right:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:#F7F6F3"></div>
+    </div>
+    <div style="background:#fff;border-radius:0 0 22px 22px;padding:16px 22px 18px;display:flex;align-items:center;gap:14px">
+      <div style="flex:1;height:38px;background:repeating-linear-gradient(90deg,#111 0 2px,transparent 2px 5px,#111 5px 6px,transparent 6px 9px,#111 9px 12px,transparent 12px 14px)"></div>
+      <div style="position:relative;width:52px;height:48px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,#A6EEDA 0%,#4FC2A5 82%);box-shadow:inset -6px -8px 14px rgba(0,0,0,.10)">
+        <div style="position:absolute;left:15px;top:20px;width:9px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+        <div style="position:absolute;left:29px;top:20px;width:9px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin:28px 32px 0;font-size:14px;line-height:1.6;color:#3A3A3A;text-align:center">오늘 기록은 아카이브에 입장권 표지로 남아요.<br>청수탕 입장권 5장째, 쿠폰이 열렸어요!</p>
+
+  <div style="margin-top:auto;width:100%;box-sizing:border-box;padding:12px 24px 28px;display:flex;flex-direction:column;gap:6px">
+    <a href="#Record" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">기분 남기고 기록 마치기</a>
+    <a href="#Calendar" style="display:flex;align-items:center;justify-content:center;height:48px;font-size:14px;color:#5E5E5E">이대로 저장할게요</a>
+  </div>
+</div></template>
+<template id="t-Record"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="#Ticket" aria-label="닫기" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></a>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:700">오늘의 목욕 기록</div>
+      <div style="font-size:12px;color:#5E5E5E">을지로 청수탕 · 12.06 (일) · 입장권 No.0042</div>
+    </div>
+  </div>
+
+  <div style="margin:16px 24px 0;padding:4px;border-radius:999px;background:#EBE9E4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+    <sc-for list="{{vis}}" as="v" hint-placeholder-count="2">
+      <sc-if value="{{v.on}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{v.pick}}" style="height:42px;border-radius:999px;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08);font-size:14px;font-weight:700;color:#111">{{v.name}}</button>
+      </sc-if>
+      <sc-if value="{{v.off}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{v.pick}}" style="height:42px;border-radius:999px;border:0;background:transparent;font-size:14px;font-weight:500;color:#5E5E5E">{{v.name}}</button>
+      </sc-if>
+    </sc-for>
+  </div>
+  <p style="margin:8px 24px 0;font-size:12px;color:#5E5E5E;text-align:center">{{visHelp}}</p>
+
+  <div style="padding:18px 24px 0">
+    <div style="font-size:14px;font-weight:700">오늘 목욕, 얼마나 개운했나요? <span style="font-size:11px;font-weight:700;color:#2E8F74">필수</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:12px">
+      <sc-for list="{{moods}}" as="m" hint-placeholder-count="5">
+        <button onClick="{{m.pick}}" aria-label="{{m.label}}" style="width:60px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div style="{{m.style}}">
+            <div style="position:absolute;left:14px;top:18px;width:7px;height:{{m.eye}};border-radius:6px;background:#1A1A1A"></div>
+            <div style="position:absolute;left:29px;top:18px;width:7px;height:{{m.eye}};border-radius:6px;background:#1A1A1A"></div>
+          </div>
+          <span style="font-size:11px;color:#3A3A3A">{{m.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="padding:18px 24px 0">
+    <div style="font-size:14px;font-weight:700">이곳을 키워드로 남긴다면 <span style="font-size:11px;font-weight:500;color:#5E5E5E">선택</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+      <sc-for list="{{kws}}" as="k" hint-placeholder-count="6">
+        <sc-if value="{{k.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{k.pick}}" style="height:34px;padding:0 13px;border-radius:999px;border:1.5px solid #111;background:#111;color:#fff;font-size:13px">{{k.name}}</button>
+        </sc-if>
+        <sc-if value="{{k.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{k.pick}}" style="height:34px;padding:0 13px;border-radius:999px;border:1.5px solid #E2DFD8;background:#fff;color:#222;font-size:13px">{{k.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="padding:18px 24px 0;display:flex;gap:10px">
+    <button aria-label="사진 추가" style="flex:none;width:84px;height:104px;border-radius:18px;border:1.5px dashed #CFCBC3;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:#5E5E5E;text-align:center;line-height:1.3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>외관·목욕 후<br>한 컷</button>
+    <label style="flex:1;display:block">
+      <span style="position:absolute;width:1px;height:1px;overflow:hidden">메모</span>
+      <textarea placeholder="오늘의 루틴, 물 온도, 같이 간 사람… 나중의 나에게 남겨요" style="width:100%;height:104px;box-sizing:border-box;border:0;border-radius:18px;background:#fff;padding:14px;font-size:14px;line-height:1.5;resize:none;color:#111">열탕 42도 → 냉탕 3세트. 평일 아침이라 한산했음. 다음엔 세신 예약하고 오기!</textarea>
+    </label>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 24px 28px">
+    <a href="#Calendar" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">{{cta}}</a>
+  </div>
+</div></template>
+<template id="t-HalfBath"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="#RecordStart" aria-label="닫기" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></a>
+    <div style="flex:1"><h1 style="margin:0;font-size:16px;font-weight:700">오늘의 목욕 기록</h1><div style="font-size:12px;color:#5E5E5E">12.06 (일) 밤 11:10</div></div>
+  </div>
+
+  <div style="margin:14px 24px 0;padding:4px;border-radius:999px;background:#EBE9E4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+    <sc-for list="{{cats}}" as="c" hint-placeholder-count="2">
+      <sc-if value="{{c.on}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{c.pick}}" style="height:40px;border-radius:999px;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08);font-size:14px;font-weight:700;color:#111">{{c.name}}</button>
+      </sc-if>
+      <sc-if value="{{c.off}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{c.pick}}" style="height:40px;border-radius:999px;border:0;background:transparent;font-size:14px;color:#5E5E5E">{{c.name}}</button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <div style="padding:16px 24px 0">
+    <div style="font-size:14px;font-weight:700">기분은 어땠나요? <span style="font-size:11px;color:#2E8F74">필수</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:10px">
+      <sc-for list="{{moods}}" as="m" hint-placeholder-count="5">
+        <button onClick="{{m.pick}}" aria-label="{{m.label}}" style="width:60px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px">
+          <span style="{{m.style}}">
+            <span style="position:absolute;left:14px;top:18px;width:7px;height:{{m.eye}};border-radius:6px;background:#1A1A1A"></span>
+            <span style="position:absolute;left:29px;top:18px;width:7px;height:{{m.eye}};border-radius:6px;background:#1A1A1A"></span>
+          </span>
+          <span style="font-size:11px;color:#3A3A3A">{{m.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="margin:16px 24px 0;font-size:12px;color:#5E5E5E;display:flex;align-items:center;gap:8px"><span style="flex:1;height:1px;background:#E2DFD8"></span>여기부터는 선택<span style="flex:1;height:1px;background:#E2DFD8"></span></div>
+
+  <sc-if value="{{isHalf}}" hint-placeholder-val="{{true}}">
+    <div style="padding:12px 24px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+      <div style="padding:10px 12px;border-radius:16px;background:#fff">
+        <div style="font-size:11px;color:#5E5E5E">물 온도</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px">
+          <button onClick="{{tempDown}}" aria-label="온도 내리기" style="width:32px;height:32px;border-radius:50%;border:0;background:#F1EFEA;font-size:18px">−</button>
+          <span style="font-size:20px;font-weight:900">{{temp}}℃</span>
+          <button onClick="{{tempUp}}" aria-label="온도 올리기" style="width:32px;height:32px;border-radius:50%;border:0;background:#F1EFEA;font-size:18px">+</button>
+        </div>
+      </div>
+      <div style="padding:10px 12px;border-radius:16px;background:#fff">
+        <div style="font-size:11px;color:#5E5E5E">시간</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px">
+          <button onClick="{{minDown}}" aria-label="시간 줄이기" style="width:32px;height:32px;border-radius:50%;border:0;background:#F1EFEA;font-size:18px">−</button>
+          <span style="font-size:20px;font-weight:900">{{min}}분</span>
+          <button onClick="{{minUp}}" aria-label="시간 늘리기" style="width:32px;height:32px;border-radius:50%;border:0;background:#F1EFEA;font-size:18px">+</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <div style="padding:12px 24px 0">
+    <div style="font-size:13px;font-weight:700">오늘 쓴 템</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+      <sc-for list="{{items}}" as="k" hint-placeholder-count="5">
+        <sc-if value="{{k.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{k.pick}}" style="height:34px;padding:0 12px;border-radius:999px;border:1.5px solid #111;background:#111;color:#fff;font-size:13px">{{k.name}}</button>
+        </sc-if>
+        <sc-if value="{{k.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{k.pick}}" style="height:34px;padding:0 12px;border-radius:999px;border:1.5px solid #E2DFD8;background:#fff;color:#222;font-size:13px">{{k.name}}</button>
+        </sc-if>
+      </sc-for>
+      <button style="height:34px;padding:0 12px;border-radius:999px;border:1.5px dashed #CFCBC3;background:transparent;color:#5E5E5E;font-size:13px">+ 템 추가</button>
+    </div>
+  </div>
+
+  <div style="padding:12px 24px 0;display:flex;gap:8px">
+    <button aria-label="사진 추가" style="flex:none;width:72px;height:72px;border-radius:16px;border:1.5px dashed #CFCBC3;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:#5E5E5E"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>표지 사진</button>
+    <label style="flex:1;display:block">
+      <span style="position:absolute;width:1px;height:1px;overflow:hidden">메모</span>
+      <textarea placeholder="한 줄 메모" style="width:100%;height:72px;box-sizing:border-box;border:0;border-radius:16px;background:#fff;padding:12px;font-size:14px;line-height:1.5;resize:none;color:#111">캔들 켜고 플레이리스트 한 바퀴</textarea>
+    </label>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 24px 28px">
+    <div style="display:flex;justify-content:center;gap:6px;margin-bottom:10px;font-size:12px;color:#5E5E5E">
+      <button onClick="{{toggleVis}}" style="height:30px;padding:0 12px;border-radius:999px;border:0;background:#EBE9E4;font-size:12px;color:#2D2D2D">{{visLabel}}</button>
+    </div>
+    <a href="#Calendar" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">아카이브에 저장</a>
+  </div>
+</div></template>
+<template id="t-Calendar"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="padding:16px 20px 0;display:flex;justify-content:space-between;align-items:center">
+    <h1 style="margin:0;font-size:22px;font-weight:900;letter-spacing:-0.6px">나의 아카이브</h1>
+    <div style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#EBE9E4">
+      <a href="#TicketBook" style="height:32px;padding:0 12px;border-radius:999px;font-size:12px;color:#5E5E5E;display:flex;align-items:center">목록</a>
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">캘린더</span>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 20px 0">
+    <button aria-label="이전 달" style="height:36px;border:0;background:transparent;font-size:13px;color:#5E5E5E;padding:0 4px">2026.10</button>
+    <div style="font-size:22px;font-weight:900;letter-spacing:-0.4px">2026.11</div>
+    <button aria-label="다음 달" style="height:36px;border:0;background:transparent;font-size:13px;color:#5E5E5E;padding:0 4px">2026.12</button>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 20px 0">
+    <div style="font-size:13px;color:#2D2D2D">이번 달 <b>목욕 12번</b> · 목욕탕 3 · 반신욕 8 · 집 목욕 1</div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px 0">
+    <div style="display:flex;gap:4px">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+        <sc-if value="{{f.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{f.pick}}" style="height:32px;padding:0 8px;border-radius:999px;border:0;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px"><span style="{{f.dot}}"></span>{{f.name}}</button>
+        </sc-if>
+        <sc-if value="{{f.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{f.pick}}" style="height:32px;padding:0 8px;border-radius:999px;border:0;background:#EBE9E4;color:#2D2D2D;font-size:12px;display:flex;align-items:center;gap:5px"><span style="{{f.dot}}"></span>{{f.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+    <div style="display:flex;padding:3px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #E7E4DE">
+      <sc-for list="{{covers}}" as="c" hint-placeholder-count="2">
+        <sc-if value="{{c.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{c.pick}}" style="height:28px;padding:0 7px;border-radius:999px;border:0;background:#111;color:#fff;font-size:11px;font-weight:700">{{c.name}}</button>
+        </sc-if>
+        <sc-if value="{{c.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{c.pick}}" style="height:28px;padding:0 7px;border-radius:999px;border:0;background:transparent;color:#5E5E5E;font-size:11px">{{c.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:14px 16px 0;text-align:center;font-size:12px;font-weight:700">
+    <span style="color:#B8412A">일</span><span style="color:#5E5E5E">월</span><span style="color:#5E5E5E">화</span><span style="color:#5E5E5E">수</span><span style="color:#5E5E5E">목</span><span style="color:#5E5E5E">금</span><span style="color:#2F6FAE">토</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px 16px 0">
+    <sc-for list="{{cells}}" as="d" hint-placeholder-count="35">
+      <sc-if value="{{d.plain}}" hint-placeholder-val="{{true}}">
+        <div style="height:58px;display:flex;align-items:center;justify-content:center;font-size:14px;color:{{d.numColor}}">{{d.day}}</div>
+      </sc-if>
+      <sc-if value="{{d.rec}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{d.pick}}" aria-label="{{d.label}}" style="{{d.cover}}">
+          <span style="position:absolute;left:5px;top:3px;font-size:10px;font-weight:700;color:{{d.numInk}}">{{d.day}}</span>
+          <sc-if value="{{d.showBlob}}" hint-placeholder-val="{{true}}">
+            <span style="{{d.blob}}">
+              <span style="position:absolute;left:8px;top:11px;width:5px;height:{{d.eye}};border-radius:4px;background:#1A1A1A"></span>
+              <span style="position:absolute;left:17px;top:11px;width:5px;height:{{d.eye}};border-radius:4px;background:#1A1A1A"></span>
+            </span>
+          </sc-if>
+          <span style="{{d.badge}}"></span>
+          <sc-if value="{{d.isTicket}}" hint-placeholder-val="{{false}}">
+            <span style="position:absolute;left:-5px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:#F7F6F3"></span>
+            <span style="position:absolute;right:-5px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:#F7F6F3"></span>
+          </sc-if>
+        </button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <div style="margin:12px 16px 0;padding:12px 14px;border-radius:20px;background:#fff;display:flex;gap:12px;align-items:center">
+    <div style="{{sel.thumb}}"></div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{sel.tagBg}}">{{sel.cat}}</span>
+        <span style="font-size:11px;color:#5E5E5E">11월 {{sel.day}}일 · {{sel.moodLabel}}</span>
+      </div>
+      <div style="font-size:15px;font-weight:700;margin-top:4px">{{sel.title}}</div>
+      <div style="font-size:12px;color:#5E5E5E;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{sel.note}}</div>
+    </div>
+  </div>
+
+  <nav style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(0,0,0,.10)">
+    <a href="#Home" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg>탐색</a>
+    <a href="#Calendar" style="width:56px;height:48px;border-radius:999px;background:#EBE9E4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>아카이브</a>
+    <a href="#RecordStart" aria-label="기록하기" style="width:52px;height:52px;margin:-2px 2px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    <a href="#Community" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M9 9h6M9 13h6"></path></svg>매거진</a>
+    <a href="#Profile" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>마이</a>
+  </nav>
+</div></template>
+<template id="t-TicketBook"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="padding:24px 24px 0;display:flex;justify-content:space-between;align-items:center">
+    <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.7px">나의 아카이브</h1>
+    <div style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#EBE9E4">
+      <span style="height:30px;padding:0 12px;border-radius:999px;background:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">목록</span>
+      <a href="#Calendar" style="height:30px;padding:0 12px;border-radius:999px;font-size:12px;color:#5E5E5E;display:flex;align-items:center">캘린더</a>
+    </div>
+  </div>
+
+  <div style="margin:16px 24px 0;padding:18px;border-radius:24px;background:#111;color:#fff;position:relative;overflow:hidden">
+    <div style="font-size:12px;color:#B8B8B8">2026년 나의 목욕</div>
+    <div style="font-size:20px;font-weight:900;margin-top:4px;letter-spacing:-0.5px">새벽 냉탕파</div>
+    <div style="display:flex;gap:18px;margin-top:14px">
+      <div><div style="font-size:22px;font-weight:900">132</div><div style="font-size:11px;color:#B8B8B8">번의 목욕</div></div>
+      <div><div style="font-size:22px;font-weight:900">97</div><div style="font-size:11px;color:#B8B8B8">번 반신욕</div></div>
+      <div><div style="font-size:22px;font-weight:900">18</div><div style="font-size:11px;color:#B8B8B8">곳의 목욕탕</div></div>
+    </div>
+    <div style="position:absolute;right:-10px;top:14px;width:96px;height:88px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,#A9D8FF 0%,#4E9BE6 82%);box-shadow:inset -8px -12px 20px rgba(0,0,0,.15);transform:rotate(-8deg)">
+      <div style="position:absolute;left:28px;top:32px;width:10px;height:15px;border-radius:50%;background:#1A1A1A"></div>
+      <div style="position:absolute;left:48px;top:32px;width:10px;height:15px;border-radius:50%;background:#1A1A1A"></div>
+    </div>
+  </div>
+
+  <a href="#Coupon" style="margin:10px 24px 0;padding:12px 14px;border-radius:18px;background:#CFF3E6;display:flex;align-items:center;gap:12px">
+    <div style="display:flex;gap:3px">
+      <div style="width:12px;height:12px;border-radius:50%;background:#111"></div>
+      <div style="width:12px;height:12px;border-radius:50%;background:#111"></div>
+      <div style="width:12px;height:12px;border-radius:50%;background:#111"></div>
+      <div style="width:12px;height:12px;border-radius:50%;background:#111"></div>
+      <div style="width:12px;height:12px;border-radius:50%;background:#111"></div>
+    </div>
+    <div style="flex:1;font-size:13px;line-height:1.4"><b>청수탕 입장권 5/5</b><br>바나나우유 쿠폰이 열렸어요</div>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
+  </a>
+
+  <div style="padding:18px 24px 10px;display:flex;justify-content:space-between;align-items:baseline">
+    <h2 style="margin:0;font-size:16px;font-weight:700">최근 기록</h2>
+    <span style="font-size:12px;color:#5E5E5E">최신순</span>
+  </div>
+
+  <div style="padding:0 24px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{tickets}}" as="t" hint-placeholder-count="4">
+      <div style="display:flex;border-radius:18px;overflow:hidden;background:#fff">
+        <div style="{{t.stub}}">
+          <div style="font-size:11px;font-weight:700;color:#1F2A27">{{t.month}}</div>
+          <div style="font-size:24px;font-weight:900;line-height:1">{{t.day}}</div>
+        </div>
+        <div style="width:0;border-left:2px dashed #E2DFD8"></div>
+        <div style="flex:1;padding:12px 14px;min-width:0">
+          <div style="font-size:15px;font-weight:700">{{t.name}}</div>
+          <div style="font-size:12px;color:#5E5E5E;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{t.note}}</div>
+          <div style="display:flex;gap:6px;margin-top:8px;align-items:center">
+            <span style="height:22px;padding:0 8px;border-radius:999px;background:#F1EFEA;font-size:11px;display:flex;align-items:center">{{t.mood}}</span>
+            <span style="height:22px;padding:0 8px;border-radius:999px;background:#F1EFEA;font-size:11px;display:flex;align-items:center">{{t.vis}}</span>
+          </div>
+        </div>
+        <sc-if value="{{t.go}}" hint-placeholder-val="{{true}}"><a href="#Detail" style="align-self:center;margin-right:12px;height:34px;padding:0 12px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">다시 가기</a></sc-if>
+      </div>
+    </sc-for>
+  </div>
+
+  <nav style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(0,0,0,.10)">
+    <a href="#Home" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg>탐색</a>
+    <a href="#Calendar" style="width:56px;height:48px;border-radius:999px;background:#EBE9E4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>아카이브</a>
+    <a href="#RecordStart" aria-label="기록하기" style="width:52px;height:52px;margin:-2px 2px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    <a href="#Community" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M9 9h6M9 13h6"></path></svg>매거진</a>
+    <a href="#Profile" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>마이</a>
+  </nav>
+</div></template>
+<template id="t-Coupon"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="#Calendar" aria-label="뒤로" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <div style="font-size:16px;font-weight:700">을지로 청수탕 입장권</div>
+  </div>
+
+  <div style="margin:16px 24px 0;padding:18px;border-radius:24px;background:#fff">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div style="font-size:14px;font-weight:700">청수탕 입장권 5장 모으면</div>
+      <div style="font-size:12px;color:#5E5E5E">2027.03.31까지</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px">
+      <sc-for list="{{stamps}}" as="s" hint-placeholder-count="5">
+        <div style="aspect-ratio:1;border-radius:50%;background:#BFE9DD;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #2E8F74;box-sizing:border-box">
+          <div style="font-size:10px;font-weight:700;color:#1F5E4E;line-height:1.1;text-align:center">{{s.date}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <sc-if value="{{notUsed}}" hint-placeholder-val="{{true}}">
+    <div style="margin:12px 24px 0;padding:18px;border-radius:24px;background:#111;color:#fff;display:flex;align-items:center;gap:14px">
+      <div style="width:44px;height:60px;border-radius:10px 10px 8px 8px;background:linear-gradient(90deg,#FFE58A,#F4C430);flex:none"></div>
+      <div style="flex:1">
+        <div style="font-size:12px;color:#B8B8B8">사장님이 준비한 쿠폰</div>
+        <div style="font-size:18px;font-weight:900;margin-top:2px">바나나우유 1개</div>
+      </div>
+    </div>
+    <div style="padding:18px 24px 0;text-align:center">
+      <div style="font-size:15px;font-weight:700">카운터에서 이 화면을 보여주세요</div>
+      <div style="font-size:12px;color:#5E5E5E;margin-top:4px">사장님이 매장 확인 코드 4자리를 눌러주면 사용돼요</div>
+      <div style="display:flex;justify-content:center;gap:12px;margin-top:14px">
+        <sc-for list="{{dots}}" as="d" hint-placeholder-count="4">
+          <div style="{{d.style}}"></div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="margin-top:auto;padding:0 40px 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+      <sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+        <button onClick="{{k.press}}" aria-label="{{k.label}}" style="height:52px;border:0;border-radius:16px;background:{{k.bg}};font-size:20px;font-weight:700;color:#111">{{k.label}}</button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{used}}" hint-placeholder-val="{{false}}">
+    <div style="margin:12px 24px 0;padding:28px 18px;border-radius:24px;background:#CFF3E6;text-align:center">
+      <div style="width:56px;height:56px;margin:0 auto;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></div>
+      <div style="font-size:20px;font-weight:900;margin-top:12px">쿠폰 사용 완료</div>
+      <div style="font-size:13px;color:#2D2D2D;margin-top:4px">바나나우유 1개 · 12.06 15:48</div>
+      <div style="font-size:12px;color:#3A3A3A;margin-top:10px">입장권은 아카이브에 그대로, 쿠폰 카운트만 새로 시작해요</div>
+    </div>
+    <div style="margin-top:auto;padding:0 24px 28px">
+      <a href="#Calendar" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">아카이브로</a>
+    </div>
+  </sc-if>
+</div></template>
+<template id="t-Profile"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="display:flex;gap:16px;align-items:center;padding:24px 24px 0">
+    <div style="position:relative;flex:none;width:76px;height:70px;border-radius:50% 50% 46% 54% / 56% 54% 46% 44%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,#A9D8FF 0%,#4E9BE6 82%);box-shadow:inset -8px -10px 16px rgba(0,0,0,.12)">
+      <div style="position:absolute;left:-9px;top:-3px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+      <div style="position:absolute;right:-9px;top:-3px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+      <div style="position:absolute;left:17px;top:-6px;width:42px;height:18px;border-radius:14px 14px 5px 5px;background:radial-gradient(circle at 50% 30%,#FFFFFF 0%,#EDE8DD 90%)"></div>
+      <div style="position:absolute;left:26px;top:32px;width:8px;height:13px;border-radius:50%;background:#1A1A1A"></div>
+      <div style="position:absolute;left:42px;top:32px;width:8px;height:13px;border-radius:50%;background:#1A1A1A"></div>
+    </div>
+    <div style="flex:1;min-width:0">
+      <h1 style="margin:0;font-size:22px;font-weight:900;letter-spacing:-0.5px">냉탕요정</h1>
+      <div style="font-size:13px;color:#3A3A3A;margin-top:2px">목욕 진심 3년차 · 새벽 냉탕파</div>
+      <div style="font-size:12px;color:#5E5E5E;margin-top:4px">팔로워 214 · 팔로잉 88</div>
+    </div>
+  </div>
+
+  <div style="margin:16px 24px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border-radius:20px;padding:14px 0;text-align:center">
+    <div><div style="font-size:22px;font-weight:900">132</div><div style="font-size:11px;color:#5E5E5E">올해 목욕</div></div>
+    <div style="border-left:1px solid #EFEDE8;border-right:1px solid #EFEDE8"><div style="font-size:22px;font-weight:900">18</div><div style="font-size:11px;color:#5E5E5E">다녀온 목욕탕</div></div>
+    <div><div style="font-size:22px;font-weight:900">97</div><div style="font-size:11px;color:#5E5E5E">반신욕</div></div>
+  </div>
+
+  <a href="#YearEnd" style="margin:10px 24px 0;padding:12px 14px;border-radius:18px;background:#111;color:#fff;display:flex;align-items:center;gap:10px">
+    <div style="flex:1"><div style="font-size:14px;font-weight:700">2026 목욕 결산이 나왔어요</div><div style="font-size:12px;color:#B8B8B8;margin-top:2px">올해 나는 어떤 목욕을 했을까?</div></div>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
+  </a>
+
+  <div style="padding:18px 24px 0">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:15px;font-weight:700">나의 목욕바구니</h2>
+      <span style="font-size:12px;color:#5E5E5E">체크리스트에 쓰여요</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#FFF1F7;font-size:13px;display:flex;align-items:center">초록 때타월</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#FFF1F7;font-size:13px;display:flex;align-items:center">바디로션</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#FFF1F7;font-size:13px;display:flex;align-items:center">머리끈</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#FFF1F7;font-size:13px;display:flex;align-items:center">라벤더 입욕제</span>
+    </div>
+  </div>
+
+  <a href="#Calendar" style="display:block;margin:16px 24px 0;padding:14px;border-radius:20px;background:#fff">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:15px;font-weight:700">11월의 목욕</h2>
+      <span style="font-size:12px;color:#5E5E5E">아카이브 보기</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px">
+      <sc-for list="{{mini}}" as="c" hint-placeholder-count="35">
+        <span style="{{c.style}}"></span>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:10px;font-size:11px;color:#3A3A3A">
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:3px;background:#6CCBB0"></span>목욕탕</span>
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:3px;background:#F2A57E"></span>반신욕</span>
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:3px;background:#B9A3E3"></span>집 목욕</span>
+    </div>
+  </a>
+
+  <nav style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(0,0,0,.10)">
+    <a href="#Home" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg>탐색</a>
+    <a href="#Calendar" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>아카이브</a>
+    <a href="#RecordStart" aria-label="기록하기" style="width:52px;height:52px;margin:-2px 2px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    <a href="#Community" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M9 9h6M9 13h6"></path></svg>매거진</a>
+    <a href="#Profile" style="width:56px;height:48px;border-radius:999px;background:#EBE9E4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>마이</a>
+  </nav>
+</div></template>
+<template id="t-Community"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="padding:24px 24px 0;display:flex;justify-content:space-between;align-items:center">
+    <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.7px">목욕 매거진</h1>
+    <button aria-label="글쓰기" style="width:44px;height:44px;border-radius:50%;border:0;background:#111;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="m13.5 6.5 4 4"></path></svg></button>
+  </div>
+
+  <div style="display:flex;gap:6px;padding:14px 24px 0;overflow-x:auto">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <sc-if value="{{t.on}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{t.pick}}" style="flex:none;height:36px;padding:0 14px;border-radius:999px;border:0;background:#111;color:#fff;font-size:13px;font-weight:500">{{t.name}}</button>
+      </sc-if>
+      <sc-if value="{{t.off}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{t.pick}}" style="flex:none;height:36px;padding:0 14px;border-radius:999px;border:0;background:#EBE9E4;color:#2D2D2D;font-size:13px;font-weight:500">{{t.name}}</button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <a href="#Article" style="display:block;margin:16px 24px 0;border-radius:28px;background:#fff;overflow:hidden">
+    <div style="position:relative;height:196px;background:#FFF1F7">
+      <div style="position:absolute;left:16px;top:16px;height:26px;padding:0 10px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">이번 주 커버 · 목욕바구니</div>
+      <div style="position:absolute;left:100px;top:50px;width:30px;height:72px;border-radius:10px 10px 6px 6px;background:linear-gradient(90deg,#8CC8F5,#5DA9E8);transform:rotate(-8deg)"></div>
+      <div style="position:absolute;left:138px;top:38px;width:26px;height:86px;border-radius:12px 12px 6px 6px;background:linear-gradient(90deg,#FFFFFF,#E6E1D7)"></div>
+      <div style="position:absolute;left:172px;top:58px;width:52px;height:62px;border-radius:14px;background:repeating-linear-gradient(0deg,#7EE2C4 0 4px,#5CCBA9 4px 8px);transform:rotate(10deg)"></div>
+      <div style="position:absolute;left:232px;top:62px;width:28px;height:58px;border-radius:12px 12px 8px 8px;background:linear-gradient(90deg,#FFE58A,#F4C430)"></div>
+      <div style="position:absolute;left:76px;top:96px;width:208px;height:88px;border-radius:14px 14px 32px 32px;background-color:#F48BC0;background-image:linear-gradient(rgba(255,255,255,.35) 3px,transparent 3px),linear-gradient(90deg,rgba(255,255,255,.35) 3px,transparent 3px);background-size:16px 16px;box-shadow:inset -10px -12px 20px rgba(0,0,0,.10)"></div>
+    </div>
+    <div style="padding:14px 16px 16px">
+      <div style="font-size:17px;font-weight:900;letter-spacing:-0.3px">겨울 냉탕러의 목욕바구니, 7가지 필수템</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#5E5E5E">
+        <div style="width:22px;height:20px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 45% 40%,#FFE58A 0%,#F4C430 85%)"></div>
+        <span style="color:#111;font-weight:700">세신러버</span><span>공개 기록 86개</span><span>조회 1.2만</span>
+      </div>
+    </div>
+  </a>
+
+  <div style="padding:12px 24px 0;display:flex;flex-direction:column;gap:8px">
+    <sc-for list="{{posts}}" as="p" hint-placeholder-count="2">
+      <a href="#Article" style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;background:#fff">
+        <div style="{{p.thumb}}"></div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;font-weight:700;color:#2E8F74">{{p.series}}</div>
+          <div style="font-size:14px;font-weight:700;margin-top:2px;line-height:1.35">{{p.title}}</div>
+          <div style="font-size:11px;color:#5E5E5E;margin-top:3px">{{p.meta}}</div>
+        </div>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:12px 14px;border-radius:18px;background:#CFF3E6;display:flex;align-items:center;gap:10px">
+    <div style="flex:1;font-size:12px;line-height:1.45;color:#1F2A27"><b style="font-size:13px">에디터가 되어보세요</b><br>공개 기록 10개 이상이면 글을 쓰고 제휴 수익을 나눠 받아요</div>
+    <span style="height:32px;padding:0 12px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">신청</span>
+  </div>
+
+  <nav style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(0,0,0,.10)">
+    <a href="#Home" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg>탐색</a>
+    <a href="#Calendar" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>아카이브</a>
+    <a href="#RecordStart" aria-label="기록하기" style="width:52px;height:52px;margin:-2px 2px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    <a href="#Community" style="width:56px;height:48px;border-radius:999px;background:#EBE9E4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M9 9h6M9 13h6"></path></svg>매거진</a>
+    <a href="#Profile" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>마이</a>
+  </nav>
+</div></template>
+<template id="t-Article"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="position:relative;height:200px;background:#FFF1F7;border-radius:0 0 28px 28px;overflow:hidden">
+    <a href="#Community" aria-label="뒤로" style="position:absolute;left:16px;top:16px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <button aria-label="저장" style="position:absolute;right:16px;top:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></button>
+    <div style="position:absolute;left:112px;top:64px;width:28px;height:70px;border-radius:10px 10px 6px 6px;background:linear-gradient(90deg,#8CC8F5,#5DA9E8);transform:rotate(-8deg)"></div>
+    <div style="position:absolute;left:148px;top:52px;width:24px;height:82px;border-radius:12px 12px 6px 6px;background:linear-gradient(90deg,#FFFFFF,#E6E1D7)"></div>
+    <div style="position:absolute;left:180px;top:70px;width:48px;height:58px;border-radius:14px;background:repeating-linear-gradient(0deg,#7EE2C4 0 4px,#5CCBA9 4px 8px);transform:rotate(10deg)"></div>
+    <div style="position:absolute;left:236px;top:74px;width:26px;height:54px;border-radius:12px 12px 8px 8px;background:linear-gradient(90deg,#FFE58A,#F4C430)"></div>
+    <div style="position:absolute;left:90px;top:110px;width:200px;height:80px;border-radius:14px 14px 30px 30px;background-color:#F48BC0;background-image:linear-gradient(rgba(255,255,255,.35) 3px,transparent 3px),linear-gradient(90deg,rgba(255,255,255,.35) 3px,transparent 3px);background-size:16px 16px;box-shadow:inset -10px -12px 20px rgba(0,0,0,.10)"></div>
+  </div>
+
+  <div style="padding:18px 24px 0">
+    <div style="font-size:12px;font-weight:700;color:#2E8F74">목욕바구니</div>
+    <h1 style="margin:4px 0 0;font-size:22px;line-height:1.35;font-weight:900;letter-spacing:-0.6px">겨울 냉탕러의 목욕바구니,<br>7가지 필수템</h1>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+      <div style="width:34px;height:32px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 45% 40%,#FFE58A 0%,#F4C430 85%)"></div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:700">세신러버</div><div style="font-size:11px;color:#5E5E5E">공개 기록 86개 · 조회 1.2만</div></div>
+      <a href="#Profile" style="height:34px;padding:0 14px;border-radius:999px;border:1.5px solid #111;background:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">프로필</a>
+    </div>
+    <p style="margin:14px 0 0;font-size:14px;line-height:1.7;color:#2D2D2D">냉탕 세 바퀴 돌고 나면 피부가 바짝 당기더라고요. 그래서 겨울엔 바구니 구성을 '보습' 위주로 바꿨어요.</p>
+  </div>
+
+  <div style="padding:16px 24px 0">
+    <div style="font-size:14px;font-weight:700">바구니 속 아이템</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <sc-for list="{{items}}" as="it" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;background:#fff">
+          <div style="{{it.swatch}}"></div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px;font-weight:700">{{it.name}}</div>
+            <div style="font-size:11px;color:#5E5E5E;margin-top:2px">{{it.note}}</div>
+          </div>
+          <span style="height:30px;padding:0 10px;border-radius:999px;background:#EBE9E4;font-size:12px;font-weight:700;display:flex;align-items:center">구매</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="font-size:11px;color:#5E5E5E;margin-top:8px">구매 링크는 제휴 링크로, 판매 수익 일부가 에디터에게 돌아가요</div>
+  </div>
+
+  <a href="#Detail" style="position:absolute;left:24px;right:24px;bottom:24px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:#111;color:#fff">
+    <div style="width:40px;height:40px;border-radius:12px;background-color:#BFE9DD;background-image:linear-gradient(rgba(255,255,255,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.5) 2px,transparent 2px);background-size:10px 10px"></div>
+    <div style="flex:1"><div style="font-size:11px;color:#B8B8B8">이 바구니를 들고 간 곳</div><div style="font-size:14px;font-weight:700">을지로 청수탕</div></div>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
+  </a>
+</div></template>
+<template id="t-YearEnd"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="#Profile" aria-label="뒤로" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:16px;font-weight:700">2026 목욕 결산</h1>
+  </div>
+
+  <div style="margin:14px 24px 0;border-radius:32px;background:#111;color:#fff;position:relative;overflow:hidden;padding:22px 22px 20px">
+    <div style="position:relative;height:120px">
+      <div style="position:absolute;left:6px;top:30px;width:70px;height:64px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 45% 40%,#FFC9A8 0%,#E0804F 85%);transform:rotate(-10deg)">
+        <div style="position:absolute;left:22px;top:26px;width:9px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+        <div style="position:absolute;left:38px;top:26px;width:9px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+      </div>
+      <div style="position:absolute;left:96px;top:4px;width:100px;height:92px;border-radius:50% 50% 46% 54% / 56% 54% 46% 44%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,#A6EEDA 0%,#4FC2A5 82%)">
+        <div style="position:absolute;left:-12px;top:-5px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+        <div style="position:absolute;right:-12px;top:-5px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+        <div style="position:absolute;left:22px;top:-9px;width:56px;height:24px;border-radius:18px 18px 6px 6px;background:radial-gradient(circle at 50% 30%,#FFFFFF 0%,#EDE8DD 90%)"></div>
+        <div style="position:absolute;left:35px;top:42px;width:10px;height:16px;border-radius:50%;background:#1A1A1A"></div>
+        <div style="position:absolute;left:56px;top:42px;width:10px;height:16px;border-radius:50%;background:#1A1A1A"></div>
+      </div>
+      <div style="position:absolute;left:214px;top:40px;width:62px;height:58px;border-radius:48% 52% 44% 56% / 52% 50% 50% 48%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 45% 40%,#D9C8F5 0%,#8B6FC9 85%);transform:rotate(8deg)">
+        <div style="position:absolute;left:19px;top:22px;width:7px;height:12px;border-radius:50%;background:#1A1A1A"></div>
+        <div style="position:absolute;left:35px;top:22px;width:7px;height:12px;border-radius:50%;background:#1A1A1A"></div>
+      </div>
+    </div>
+
+    <div style="font-size:13px;color:#BDBDBD;margin-top:8px">냉탕요정의 2026년</div>
+    <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px">
+      <span style="font-size:56px;font-weight:900;line-height:1;letter-spacing:-2px">132</span>
+      <span style="font-size:18px;font-weight:700">번 목욕했어요</span>
+    </div>
+
+    <div style="display:flex;height:10px;border-radius:10px;overflow:hidden;margin-top:14px">
+      <div style="width:73%;background:#F2A57E"></div><div style="width:21%;background:#6CCBB0"></div><div style="width:6%;background:#B9A3E3"></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:8px;font-size:12px;color:#E5E5E5">
+      <span>반신욕 97</span><span>목욕탕 27</span><span>집 목욕 8</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-top:20px">
+      <div><div style="font-size:11px;color:#BDBDBD">가장 많이 간 곳</div><div style="font-size:15px;font-weight:700;margin-top:2px">을지로 청수탕 · 12번</div></div>
+      <div><div style="font-size:11px;color:#BDBDBD">가장 많이 쓴 템</div><div style="font-size:15px;font-weight:700;margin-top:2px">라벤더 입욕제</div></div>
+      <div><div style="font-size:11px;color:#BDBDBD">나의 목욕 타입</div><div style="font-size:15px;font-weight:700;margin-top:2px">새벽 냉탕파</div></div>
+      <div><div style="font-size:11px;color:#BDBDBD">모은 입장권</div><div style="font-size:15px;font-weight:700;margin-top:2px">27장 · 18곳</div></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:14px;border-top:1px dashed rgba(255,255,255,.25)">
+      <div style="display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px">
+        <svg width="22" height="14" viewBox="0 0 26 16" aria-hidden="true"><ellipse cx="13" cy="8" rx="11" ry="5.5" fill="none" stroke="#fff" stroke-width="2.6"></ellipse></svg>뽀득
+      </div>
+      <span style="font-size:11px;color:#BDBDBD">목욕 진심러의 기록</span>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 24px 28px;display:flex;gap:8px">
+    <button style="flex:1;height:56px;border-radius:999px;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px #111;font-size:15px;font-weight:700;color:#111">이미지 저장</button>
+    <button style="flex:1;height:56px;border-radius:999px;border:0;background:#111;color:#fff;font-size:15px;font-weight:700">스토리에 공유</button>
+  </div>
+</div></template>
+<template id="t-OwnerHome"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="padding:20px 24px 0;display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <div style="display:inline-flex;height:24px;padding:0 10px;border-radius:999px;background:#111;color:#fff;font-size:11px;font-weight:700;align-items:center">사장님 모드</div>
+      <h1 style="margin:6px 0 0;font-size:24px;font-weight:900;letter-spacing:-0.7px">을지로 청수탕</h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#2E8F74"><div style="width:8px;height:8px;border-radius:50%;background:#2E8F74"></div>영업 중</div>
+  </div>
+
+  <div style="margin:16px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">오늘 손님에게 보이는 상태</div>
+    <div style="display:flex;gap:6px;margin-top:10px">
+      <sc-for list="{{status}}" as="s" hint-placeholder-count="3">
+        <sc-if value="{{s.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{s.pick}}" style="flex:1;height:40px;border-radius:12px;border:0;background:#111;color:#fff;font-size:13px;font-weight:700">{{s.name}}</button>
+        </sc-if>
+        <sc-if value="{{s.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{s.pick}}" style="flex:1;height:40px;border-radius:12px;border:0;background:#F1EFEA;color:#2D2D2D;font-size:13px;font-weight:500">{{s.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+    <div style="font-size:12px;color:#5E5E5E;margin-top:8px">{{statusHelp}}</div>
+  </div>
+
+  <div style="padding:18px 24px 0;display:flex;justify-content:space-between;align-items:baseline">
+    <h2 style="margin:0;font-size:15px;font-weight:700">이번 주 우리 목욕탕</h2>
+    <span style="font-size:12px;color:#5E5E5E">11.30 – 12.06</span>
+  </div>
+  <div style="padding:10px 24px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+    <div style="padding:14px;border-radius:18px;background:#fff"><div style="font-size:12px;color:#5E5E5E">앱 방문 인증</div><div style="font-size:24px;font-weight:900;margin-top:2px">86<span style="font-size:12px;font-weight:700;color:#2E8F74;margin-left:6px">+12</span></div></div>
+    <div style="padding:14px;border-radius:18px;background:#fff"><div style="font-size:12px;color:#5E5E5E">쿠폰 사용</div><div style="font-size:24px;font-weight:900;margin-top:2px">14</div></div>
+  </div>
+
+  <a href="#OwnerEdit" style="margin:10px 24px 0;padding:12px 16px;border-radius:20px;background:#FFF4D6;display:flex;align-items:center;gap:10px">
+    <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;color:#7A5200">손님 제보 1건</div><div style="font-size:13px;margin-top:2px">"드라이기 이제 무료예요" · 정보 확인하기</div></div>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
+  </a>
+
+  <div style="margin:10px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">손님들이 꼽은 우리 가게 키워드</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:72px">냉탕 진심</span><div style="flex:1;height:8px;border-radius:8px;background:#F1EFEA"><div style="width:86%;height:8px;border-radius:8px;background:#4FC2A5"></div></div><span style="width:24px;text-align:right">87</span></div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:72px">레트로 감성</span><div style="flex:1;height:8px;border-radius:8px;background:#F1EFEA"><div style="width:64%;height:8px;border-radius:8px;background:#4FC2A5"></div></div><span style="width:24px;text-align:right">64</span></div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:72px">세신 맛집</span><div style="flex:1;height:8px;border-radius:8px;background:#F1EFEA"><div style="width:41%;height:8px;border-radius:8px;background:#4FC2A5"></div></div><span style="width:24px;text-align:right">41</span></div>
+    </div>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:12px 16px;border-radius:20px;background:#fff;display:flex;align-items:center;gap:10px">
+    <div style="flex:1;min-width:0"><div style="font-size:12px;color:#5E5E5E">새 공개 기록 3개 · 답글 기다리는 중</div><div style="font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">"냉탕 물이 정말 차가워서 머리가 맑아져요"</div></div>
+    <span style="flex:none;height:32px;padding:0 12px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">답글</span>
+  </div>
+
+  <nav style="position:absolute;left:0;right:0;bottom:0;padding:8px 12px 22px;background:#fff;border-top:1px solid #ECEAE5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))">
+    <a href="#OwnerHome" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="#111" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"></path></svg>홈</a>
+    <a href="#OwnerEdit" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>가게 정보</a>
+    <a href="#OwnerCoupon" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"></path></svg>쿠폰</a>
+    <a href="#OwnerHome" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>후기</a>
+  </nav>
+</div></template>
+<template id="t-OwnerEdit"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="#OwnerHome" aria-label="뒤로" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:16px;font-weight:700">가게 정보 수정</h1>
+  </div>
+
+  <div style="margin:14px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">영업시간</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <sc-for list="{{hours}}" as="h" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px">
+          <label for="{{h.id}}" style="width:52px;color:#3A3A3A">{{h.day}}</label>
+          <input id="{{h.id}}" type="time" value="{{h.open}}" style="flex:1;height:40px;border:0;border-radius:10px;background:#F1EFEA;padding:0 10px;font-size:15px">
+          <span style="color:#5E5E5E">–</span>
+          <input aria-label="{{h.closeLabel}}" type="time" value="{{h.close}}" style="flex:1;height:40px;border:0;border-radius:10px;background:#F1EFEA;padding:0 10px;font-size:15px">
+        </div>
+      </sc-for>
+    </div>
+    <div style="font-size:13px;font-weight:700;margin-top:14px">정기 휴무</div>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+        <sc-if value="{{d.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{d.pick}}" style="height:36px;border:0;border-radius:10px;background:#111;color:#fff;font-size:13px;font-weight:700">{{d.name}}</button>
+        </sc-if>
+        <sc-if value="{{d.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{d.pick}}" style="height:36px;border:0;border-radius:10px;background:#F1EFEA;color:#2D2D2D;font-size:13px">{{d.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">가격</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px">
+      <label style="font-size:12px;color:#5E5E5E">성인 입욕<input value="9,000" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;height:40px;border:0;border-radius:10px;background:#F1EFEA;padding:0 10px;font-size:15px;color:#111"></label>
+      <label style="font-size:12px;color:#5E5E5E">어린이<input value="5,000" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;height:40px;border:0;border-radius:10px;background:#F1EFEA;padding:0 10px;font-size:15px;color:#111"></label>
+      <label style="font-size:12px;color:#5E5E5E">세신<input value="25,000" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;height:40px;border:0;border-radius:10px;background:#F1EFEA;padding:0 10px;font-size:15px;color:#111"></label>
+    </div>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">비치품 · 결제 · 시설 <span style="font-size:11px;font-weight:500;color:#5E5E5E">손님 체크리스트에 쓰여요</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+      <sc-for list="{{fac}}" as="f" hint-placeholder-count="6">
+        <sc-if value="{{f.on}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{f.pick}}" style="height:30px;padding:0 11px;border-radius:999px;border:1.5px solid #111;background:#111;color:#fff;font-size:13px">{{f.name}}</button>
+        </sc-if>
+        <sc-if value="{{f.off}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{f.pick}}" style="height:30px;padding:0 11px;border-radius:999px;border:1.5px solid #E2DFD8;background:#fff;color:#5E5E5E;font-size:13px">{{f.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 24px 28px">
+    <a href="#OwnerHome" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">저장 · 손님 앱에 바로 반영</a>
+  </div>
+</div></template>
+<template id="t-OwnerCoupon"><div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="padding:24px 24px 0">
+    <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.7px">입장권 쿠폰</h1>
+    <p style="margin:4px 0 0;font-size:13px;color:#5E5E5E">앱 입장권이 모이면 손님에게 쿠폰이 열려요. 결제는 지금처럼 카운터에서.</p>
+  </div>
+
+  <div style="margin:16px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">입장권 몇 장 모이면 줄까요?</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px">
+      <sc-for list="{{counts}}" as="c" hint-placeholder-count="3">
+        <sc-if value="{{c.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{c.pick}}" style="height:40px;border:0;border-radius:12px;background:#111;color:#fff;font-size:14px;font-weight:700">{{c.name}}</button>
+        </sc-if>
+        <sc-if value="{{c.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{c.pick}}" style="height:40px;border:0;border-radius:12px;background:#F1EFEA;color:#2D2D2D;font-size:14px">{{c.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+    <label style="display:block;font-size:13px;font-weight:700;margin-top:12px">혜택
+      <input value="바나나우유 1개" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;height:42px;border:0;border-radius:10px;background:#F1EFEA;padding:0 12px;font-size:15px;font-weight:400;color:#111">
+    </label>
+    <div style="font-size:12px;color:#5E5E5E;margin-top:8px">유효기간 2027.03.31 · 지금 모으는 손님 52명</div>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:16px;border-radius:20px;background:#111;color:#fff">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-size:13px;font-weight:700">매장 확인 코드</div>
+      <button onClick="{{regen}}" style="height:30px;padding:0 10px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:12px">새 코드 만들기</button>
+    </div>
+    <div style="font-size:36px;font-weight:900;letter-spacing:14px;margin-top:6px">{{code}}</div>
+    <div style="font-size:12px;color:#B8B8B8;margin-top:2px">손님 화면에 이 코드를 눌러주면 쿠폰이 사용돼요</div>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">최근 사용 내역</div>
+    <div style="display:flex;flex-direction:column;margin-top:4px">
+      <sc-for list="{{uses}}" as="u" hint-placeholder-count="3">
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F1EFEA;font-size:13px">
+          <span>{{u.who}}</span><span style="color:#5E5E5E">{{u.when}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <nav style="position:absolute;left:0;right:0;bottom:0;padding:8px 12px 22px;background:#fff;border-top:1px solid #ECEAE5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))">
+    <a href="#OwnerHome" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"></path></svg>홈</a>
+    <a href="#OwnerEdit" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>가게 정보</a>
+    <a href="#OwnerCoupon" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="#111" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"></path></svg>쿠폰</a>
+    <a href="#OwnerHome" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>후기</a>
+  </nav>
+</div></template>
+<script>
+{
+const SCREENS = {};
+let schedule = () => {};
+class DCLogic {
+  constructor(p) { this.props = p || {}; this.state = {}; }
+  setState(u) { Object.assign(this.state, typeof u === 'function' ? u(this.state, this.props) : u); schedule(); }
+  forceUpdate() { schedule(); }
+}
+SCREENS["Main"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { sel: ['레트로 감성','냉탕 진심','세신 맛집','반신욕 루틴'] }; }
+  renderVals() {
+    const sel = this.state.sel;
+    const toggle = (n) => this.setState({ sel: sel.includes(n) ? sel.filter(x => x !== n) : sel.concat(n) });
+    const mk = (label, names) => ({ label, items: names.map(n => ({ name: n, selected: sel.includes(n), unselected: !sel.includes(n), pick: () => toggle(n) })) });
+    return {
+      groups: [
+        mk('목욕탕 분위기', ['레트로 감성','모던·깔끔','조용한','뷰 맛집']),
+        mk('물과 열기', ['냉탕 진심','열탕 러버','노천탕','사우나']),
+        mk('목욕탕에서', ['세신 맛집','혼목 편한','새벽·24시']),
+        mk('집에서는', ['반신욕 루틴','입욕제 수집','욕조 없어요'])
+      ],
+      ctaLabel: sel.length + '개 선택 · 내 취향 저장하기'
+    };
+  }
+}
+SCREENS["Home"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { tab: '전체' }; }
+  renderVals() {
+    const tile = (c) => 'position:relative;height:128px;background-color:' + c + ';background-image:linear-gradient(rgba(255,255,255,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.5) 2px,transparent 2px);background-size:22px 22px';
+    const blob = (a, b) => 'position:absolute;right:16px;bottom:-6px;width:74px;height:66px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,' + a + ' 0%,' + b + ' 82%);box-shadow:inset -8px -10px 18px rgba(0,0,0,.10)';
+    const thumb = (c) => 'flex:none;width:56px;height:56px;border-radius:16px;background-color:' + c + ';background-image:linear-gradient(rgba(255,255,255,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.5) 2px,transparent 2px);background-size:14px 14px';
+    const tabs = ['전체','대중목욕탕','사우나','온천·스파'].map(n => ({ name: n, on: this.state.tab === n, off: this.state.tab !== n, pick: () => this.setState({ tab: n }) }));
+    return {
+      tabs,
+      picks: [
+        { name: '을지로 청수탕', where: '을지로3가 · 0.8km · 06:00–21:00', tags: '#레트로 감성  #냉탕 진심', match: '94%', tile: tile('#BFE9DD'), blob: blob('#A6EEDA', '#4FC2A5') },
+        { name: '온담 사우나', where: '성수동 · 2.1km · 24시간', tags: '#세신 맛집  #사우나 필수', match: '88%', tile: tile('#FCD9EA'), blob: blob('#FFB3DA', '#EE5FAE') },
+        { name: '금호 해수탕', where: '금호동 · 2.6km · 05:30–22:00', tags: '#동네 노포  #열탕 러버', match: '81%', tile: tile('#FFF0B8'), blob: blob('#FFE58A', '#F4C430') }
+      ],
+      list: [
+        { name: '망원 금성탕', meta: '망원동 · 대중목욕탕 · 후기 128', rate: '4.7', thumb: thumb('#CDE6FA') },
+        { name: '서촌 한옥 스파', meta: '서촌 · 온천·스파 · 후기 342', rate: '4.6', thumb: thumb('#E7DDF7') }
+      ]
+    };
+  }
+}
+SCREENS["Search"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { q: '', region: '전국', type: null, old: false, sweat: false, near: false, sort: 'old', limit: 30, sel: null }; }
+  renderVals() {
+    const s = this.state;
+    const D = window.BATHDATA;
+    const REGION_ORDER = ['전국','서울','경기','부산','경남','인천','대구','경북','전남광주','전북','강원','충남','충북','울산','대전','제주','세종'];
+    const TINT = ['#BFE9DD','#BFE0F5','#D7F0C8','#FFF0B8','#FCD9EA','#E7DDF7','#FFE6D6','#E3F2DC'];
+    const base = { q: s.q, hasQ: !!s.q, onQ: (e) => this.setState({ q: e.target.value, limit: 30 }), clearQ: () => this.setState({ q: '', limit: 30 }) };
+    if (!D) {
+      return Object.assign(base, { regions: [], filters: [], loading: true, loadMsg: window.BATHDATA_ERROR ? '데이터를 불러오지 못했어요. 새로고침해 주세요.' : '전국 목욕탕 데이터를 불러오는 중…', browsing: false, searching: false, sheetPub: false, sheetCur: false });
+    }
+    if (!D._hay) {
+      D._hay = D.baths.map(b => (b[0] + ' ' + b[1] + ' ' + b[2] + ' ' + D.types[b[3]] + ' ' + b[5] + ' ' + (b[8] ? b[8][0] + ' ' + b[8][1] : '')).toLowerCase());
+      D._count = {}; D.baths.forEach(b => { D._count[b[1]] = (D._count[b[1]] || 0) + 1; });
+      D._curHay = D.curated.map(c => (c.name + ' ' + c.type + ' ' + c.area + ' ' + c.mood + ' ' + c.addr + ' ' + c.note).toLowerCase());
+    }
+    const YEAR = 2026;
+    const walk = (st) => st ? st[0] + ' 도보 약 ' + Math.max(1, Math.round(st[2] * 1.25 / 67)) + '분' : '';
+    const won = (n) => n ? (n % 10000 === 0 ? (n / 10000) + '만 원부터' : n.toLocaleString('ko-KR') + '원부터') : '요금 확인 중';
+    const mapUrl = (q) => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
+    const openCur = (i) => () => this.setState({ sel: { kind: 'cur', i } });
+    const words = s.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const regionCur = (c) => s.region === '전국' || c.area.startsWith(s.region.replace('전남광주', '광주'));
+    const curHits = [];
+    D.curated.forEach((c, i) => {
+      if (!words.length && s.region === '전국') return;
+      if (!regionCur(c)) return;
+      if (words.length && !words.every(w => D._curHay[i].includes(w))) return;
+      curHits.push({ name: c.name, area: c.area, priceLabel: won(c.min), open: openCur(i) });
+    });
+    let idx = [];
+    for (let i = 0; i < D.baths.length; i++) {
+      const b = D.baths[i];
+      if (s.region !== '전국' && b[1] !== s.region) continue;
+      if (s.type !== null && b[3] !== s.type) continue;
+      if (s.old && YEAR - b[4] < 30) continue;
+      if (s.sweat && !b[7]) continue;
+      if (s.near && !(b[8] && b[8][2] <= 540)) continue;
+      if (words.length && !words.every(w => D._hay[i].includes(w))) continue;
+      idx.push(i);
+    }
+    if (s.sort === 'old') idx.sort((a, c) => D.baths[a][4] - D.baths[c][4]);
+    else idx.sort((a, c) => D.baths[a][0].localeCompare(D.baths[c][0], 'ko'));
+    if (words.length) { const w0 = words[0]; idx = idx.filter(i => D.baths[i][0].toLowerCase().includes(w0)).concat(idx.filter(i => !D.baths[i][0].toLowerCase().includes(w0))); }
+    const browsing = !words.length && s.region === '전국' && s.type === null && !s.old && !s.sweat && !s.near;
+    const shown = idx.slice(0, s.limit);
+    const sel = s.sel;
+    let p = {}, c = {};
+    if (sel && sel.kind === 'pub') {
+      const b = D.baths[sel.i];
+      p = { name: b[0], type: D.types[b[3]], where: b[1] + (b[2] ? ' ' + b[2] : ''), map: mapUrl(b[0] + ' ' + (b[2] || b[1])),
+        rows: [{ k: '주소', v: b[5] || '주소 정보 없음' }, { k: '가까운 역', v: b[8] ? walk(b[8]) + ' · ' + b[8][1] : '1km 안에 지하철역 없음' }, { k: '전화', v: b[6] || '번호 정보 없음' }, { k: '문 연 해', v: b[4] + '년 · ' + (YEAR - b[4]) + '년째' }, { k: '발한실', v: b[7] ? '있음' : '없음 (신고 기준)' }] };
+    }
+    if (sel && sel.kind === 'cur') {
+      const x = D.curated[sel.i];
+      const rows = [{ k: '최저가', v: x.min ? x.min.toLocaleString('ko-KR') + '원 (대인 1인)' : '요금 확인 중' }];
+      if (x.price) rows.push({ k: '요금', v: x.price });
+      rows.push({ k: '영업시간', v: x.hours || '확인 중' }, { k: '휴무', v: x.off || '확인 중' }, { k: '주소', v: x.addr });
+      c = { name: x.name, type: x.type, area: x.area, mood: x.mood, rows, note: x.note || '메모 없음',
+        fac: (x.fac.length ? x.fac : ['확인 중']).map(n => ({ name: n })), map: mapUrl(x.name),
+        checked: '조사일 ' + x.date + ' · 신뢰도 ' + x.trust + ' · 방문 전 전화로 확인을 권해요' };
+    }
+    const TYPE_CHIPS = [{ name: '동네 목욕탕', t: 0 }, { name: '사우나', t: 1 }, { name: '찜질방', t: 2 }, { name: '한증막', t: 4 }, { name: '호텔 사우나', t: 5 }, { name: '헬스장 사우나', t: 3 }];
+    const regionsAll = REGION_ORDER.filter(r => r === '전국' || D._count[r]);
+    return Object.assign(base, {
+      loading: false, loadMsg: '',
+      regions: regionsAll.map(r => ({ label: r === '전국' ? '전국' : r, on: s.region === r, off: s.region !== r, pick: () => this.setState({ region: r, limit: 30 }) })),
+      filters: [
+        { name: '역 도보 10분', on: s.near, off: !s.near, pick: () => this.setState({ near: !s.near, limit: 30 }) },
+        { name: '30년 넘은 노포', on: s.old, off: !s.old, pick: () => this.setState({ old: !s.old, limit: 30 }) },
+        { name: '발한실 있음', on: s.sweat, off: !s.sweat, pick: () => this.setState({ sweat: !s.sweat, limit: 30 }) }
+      ].concat(TYPE_CHIPS.map(x => ({ name: x.name, on: s.type === x.t, off: s.type !== x.t, pick: () => this.setState({ type: s.type === x.t ? null : x.t, limit: 30 }) }))),
+      browsing, searching: !browsing,
+      total: D.baths.length.toLocaleString('ko-KR'),
+      oldCount: D.baths.filter(b => YEAR - b[4] >= 30).length.toLocaleString('ko-KR'),
+      curated: D.curated.map((x, i) => ({ name: x.name, type: x.type.replace(/\s*\(.*\)/, ''), area: x.area, priceLabel: won(x.min), open: openCur(i),
+        tile: 'position:relative;display:block;height:72px;background-color:' + TINT[i % TINT.length] + ';background-image:linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px);background-size:12px 12px' })),
+      suggest: ['온천', '해수탕', '을지로3가역', '서면역', '불가마', '전주'].map(n => ({ name: n, pick: () => this.setState({ q: n, limit: 30 }) })),
+      regionCards: REGION_ORDER.slice(1, 9).map((n, i) => ({ name: n, count: (D._count[n] || 0).toLocaleString('ko-KR'), pick: () => this.setState({ region: n, limit: 30 }),
+        style: 'height:72px;border:0;border-radius:18px;padding:12px 14px;text-align:left;background-color:' + TINT[i] + ';background-image:linear-gradient(rgba(255,255,255,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.5) 2px,transparent 2px);background-size:14px 14px' })),
+      sourceNote: '영업 중 목록은 ' + D.source + ' 기준이에요. 냉탕·세신·요금처럼 공공데이터에 없는 정보는 사장님과 진심러 제보로 채워갈 거예요.',
+      countLabel: (s.region === '전국' ? '전국' : s.region) + ' ' + idx.length.toLocaleString('ko-KR') + '곳',
+      sortLabel: s.sort === 'old' ? '오래된 순' : '이름순',
+      toggleSort: () => this.setState({ sort: s.sort === 'old' ? 'name' : 'old' }),
+      curHits,
+      results: shown.map((i, k) => {
+        const b = D.baths[i];
+        return { name: b[0], where: b[1] + (b[2] ? ' ' + b[2] : ''), type: D.types[b[3]], addr: b[8] ? walk(b[8]) + ' · ' + b[8][1] : b[5], since: b[4] + '\n개업',
+          thumb: 'flex:none;width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;white-space:pre-line;background-color:' + TINT[b[3] % TINT.length] + ';background-image:linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px);background-size:10px 10px',
+          open: () => this.setState({ sel: { kind: 'pub', i } }) };
+      }),
+      hasMore: idx.length > shown.length,
+      moreLabel: '더 보기 (' + (idx.length - shown.length).toLocaleString('ko-KR') + '곳 남음)',
+      more: () => this.setState({ limit: s.limit + 30 }),
+      empty: idx.length === 0 && curHits.length === 0,
+      sheetPub: !!(sel && sel.kind === 'pub'), sheetCur: !!(sel && sel.kind === 'cur'),
+      p, c, source: D.source,
+      close: () => this.setState({ sel: null })
+    });
+  }
+}
+SCREENS["Detail"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { g: '여탕' }; }
+  renderVals() {
+    const fac = { '여탕': '냉탕 16℃ · 열탕 42℃ · 건식 사우나 · 세신', '남탕': '냉탕 15℃ · 열탕 43℃ · 습식 사우나 · 세신' };
+    const am = (name, ok) => ({ name, mark: ok ? '✓ ' : '✕ ', style: 'height:30px;padding:0 11px;border-radius:999px;font-size:12px;display:flex;align-items:center;' + (ok ? 'background:#CFF3E6;color:#14382F' : 'background:#fff;color:#5E5E5E;box-shadow:inset 0 0 0 1px #E2DFD8') });
+    const tile = (c) => 'position:relative;height:50px;border-radius:10px;background-color:' + c + ';background-image:linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px);background-size:10px 10px';
+    const blob = (a, b) => 'position:absolute;left:50%;top:50%;margin:-14px 0 0 -17px;width:34px;height:30px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 45% 40%,' + a + ' 0%,' + b + ' 85%)';
+    return {
+      genders: ['여탕','남탕'].map(n => ({ name: n, on: this.state.g === n, off: this.state.g !== n, pick: () => this.setState({ g: n }) })),
+      facilities: fac[this.state.g],
+      amenities: [am('수건 2장', true), am('바디워시', true), am('카드 결제', true), am('샴푸·린스 없음', false), am('드라이기 유료', false)],
+      logs: [
+        { name: '냉탕요정', note: '냉탕 3세트 최고', eye: '3px', tile: tile('#BFE9DD'), blob: blob('#A6EEDA', '#4FC2A5') },
+        { name: '세신러버', note: '세신 예약 필수', eye: '3px', tile: tile('#BFE9DD'), blob: blob('#FFC9E4', '#EE5FAE') },
+        { name: '새벽목욕', note: '6시 전세 목욕', eye: '9px', tile: tile('#BFE9DD'), blob: blob('#FFF0B8', '#F4C430') }
+      ]
+    };
+  }
+}
+SCREENS["Checklist"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { done: ['때타월'] }; }
+  renderVals() {
+    const d = this.state.done;
+    const list = [
+      { name: '샴푸·린스', why: '청수탕엔 없어요' },
+      { name: '때타월', why: '내 바구니 필수템' },
+      { name: '현금 1,000원', why: '드라이기가 유료예요' },
+      { name: '바디로션', why: '냉탕 후 당김 방지 · 내 바구니' },
+      { name: '머리끈', why: '내 바구니 필수템' }
+    ];
+    return {
+      progress: d.length + ' / ' + list.length + ' 챙김',
+      items: list.map(x => {
+        const on = d.includes(x.name);
+        return { ...x,
+          box: 'flex:none;width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;' + (on ? 'background:#111' : 'background:#fff;box-shadow:inset 0 0 0 2px #CFCBC3'),
+          toggle: () => this.setState({ done: on ? d.filter(n => n !== x.name) : d.concat(x.name) }) };
+      })
+    };
+  }
+}
+SCREENS["Verify"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { m: 'qr' }; }
+  renderVals() {
+    const list = [
+      { id: 'qr', name: '카운터 QR 찍기', desc: '제휴 목욕탕 카운터에 붙어 있어요', badge: '추천' },
+      { id: 'gps', name: '위치로 인증', desc: 'QR이 없는 목욕탕일 때', badge: '' },
+      { id: 'receipt', name: '영수증 촬영', desc: '위치가 잡히지 않을 때', badge: '' }
+    ];
+    return { methods: list.map(x => ({ ...x, on: this.state.m === x.id, off: this.state.m !== x.id, pick: () => this.setState({ m: x.id }) })) };
+  }
+}
+SCREENS["RecordStart"] = class extends DCLogic {
+  renderVals() { return {}; }
+}
+SCREENS["Ticket"] = class extends DCLogic {
+  renderVals() { return {}; }
+}
+SCREENS["Record"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { vis: 'public', mood: 4, kw: ['냉탕 진심','레트로 감성'] }; }
+  renderVals() {
+    const s = this.state;
+    const vis = [{ id: 'private', name: '나만 보기' }, { id: 'public', name: '후기로 공개' }]
+      .map(v => ({ ...v, on: s.vis === v.id, off: s.vis !== v.id, pick: () => this.setState({ vis: v.id }) }));
+    const cols = [['#E3E0DA','#B9B4AA'],['#CDE6FA','#7FB6E6'],['#FFF0B8','#F4C430'],['#FFC9E4','#EE5FAE'],['#A6EEDA','#4FC2A5']];
+    const labels = ['별로','그냥','괜찮음','개운','최고'];
+    const moods = labels.map((l, i) => {
+      const on = s.mood === i;
+      const sz = on ? 50 : 42;
+      return { label: l, eye: i >= 3 ? '3px' : '11px', pick: () => this.setState({ mood: i }),
+        style: 'position:relative;width:' + sz + 'px;height:' + (sz - 4) + 'px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,' + cols[i][0] + ' 0%,' + cols[i][1] + ' 85%);box-shadow:inset -5px -7px 12px rgba(0,0,0,.10)' + (on ? ',0 0 0 3px #111' : '') + ';opacity:' + (on ? 1 : .75) };
+    });
+    const names = ['냉탕 진심','레트로 감성','세신 맛집','혼목 편한','조용한','물이 깨끗한','재방문 각'];
+    const kws = names.map(n => ({ name: n, on: s.kw.includes(n), off: !s.kw.includes(n), pick: () => this.setState({ kw: s.kw.includes(n) ? s.kw.filter(x => x !== n) : s.kw.concat(n) }) }));
+    return {
+      vis, moods, kws,
+      visHelp: s.vis === 'public' ? '인증 배지와 함께 청수탕의 진심러 기록에 보여요' : '내 아카이브에만 조용히 저장돼요',
+      cta: s.vis === 'public' ? '아카이브에 저장 · 공개' : '아카이브에 저장'
+    };
+  }
+}
+SCREENS["HalfBath"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { cat: '반신욕', mood: 3, temp: 40, min: 20, items: ['라벤더 입욕제','마사지바'], pub: false }; }
+  renderVals() {
+    const s = this.state;
+    const cols = [['#E3E0DA','#B9B4AA'],['#CDE6FA','#7FB6E6'],['#FFF0B8','#F4C430'],['#FFC9A8','#E0804F'],['#A6EEDA','#4FC2A5']];
+    const labels = ['별로','그냥','괜찮음','개운','최고'];
+    const names = s.cat === '반신욕' ? ['라벤더 입욕제','유자 입욕제','마사지바','바디오일','간이 욕조'] : ['바디 스크럽','바디오일','헤어팩','샤워 필터'];
+    return {
+      cats: ['반신욕','집 목욕'].map(n => ({ name: n, on: s.cat === n, off: s.cat !== n, pick: () => this.setState({ cat: n }) })),
+      isHalf: s.cat === '반신욕',
+      moods: labels.map((l, i) => {
+        const on = s.mood === i, sz = on ? 50 : 42;
+        return { label: l, eye: i >= 3 ? '3px' : '11px', pick: () => this.setState({ mood: i }),
+          style: 'position:relative;display:block;width:' + sz + 'px;height:' + (sz - 4) + 'px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,' + cols[i][0] + ' 0%,' + cols[i][1] + ' 85%);box-shadow:inset -5px -7px 12px rgba(0,0,0,.10)' + (on ? ',0 0 0 3px #111' : '') + ';opacity:' + (on ? 1 : .75) };
+      }),
+      temp: s.temp, min: s.min,
+      tempDown: () => this.setState({ temp: Math.max(36, s.temp - 1) }),
+      tempUp: () => this.setState({ temp: Math.min(42, s.temp + 1) }),
+      minDown: () => this.setState({ min: Math.max(5, s.min - 5) }),
+      minUp: () => this.setState({ min: Math.min(40, s.min + 5) }),
+      items: names.map(n => ({ name: n, on: s.items.includes(n), off: !s.items.includes(n), pick: () => this.setState({ items: s.items.includes(n) ? s.items.filter(x => x !== n) : s.items.concat(n) }) })),
+      visLabel: s.pub ? '공개 기록 · 눌러서 나만 보기' : '나만 보기 · 눌러서 공개',
+      toggleVis: () => this.setState({ pub: !s.pub })
+    };
+  }
+}
+SCREENS["Calendar"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { sel: 30, filter: '전체', cover: '기분' }; }
+  renderVals() {
+    const s = this.state;
+    const CAT = {
+      bath: { name: '목욕탕 · 입장권', tile: 'background-color:#BFE9DD;background-image:linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px);background-size:10px 10px', photo: 'background:linear-gradient(165deg,#B9E6F2 0%,#5FB3CF 55%,#2F7E99 100%)', dot: '#2E8F74', tag: '#CFF3E6' },
+      half: { name: '반신욕', tile: 'background:radial-gradient(circle at 50% 120%,#FFC9A8 0%,#FFE6D6 70%)', photo: 'background:radial-gradient(circle at 72% 26%,#FFE7B8 0 12%,#E7A877 40%,#8E5B43 100%)', dot: '#E0804F', tag: '#FFE6D6' },
+      home: { name: '집 목욕', tile: 'background:#E7DDF7', photo: 'background:linear-gradient(180deg,#F4ECE6 0%,#CFBCAF 100%)', dot: '#8B6FC9', tag: '#EEE6FA' }
+    };
+    const moodCol = [['#E3E0DA','#B9B4AA'],['#CDE6FA','#7FB6E6'],['#FFF0B8','#F4C430'],['#FFC9E4','#EE5FAE'],['#A6EEDA','#4FC2A5']];
+    const moodLabel = ['별로','그냥','괜찮음','개운','최고'];
+    const recs = {
+      2:  ['half', 4, '반신욕 25분 · 40℃', '라벤더 입욕제, 재즈 플레이리스트'],
+      4:  ['half', 3, '반신욕 20분 · 39℃', '마사지바로 종아리 풀기'],
+      7:  ['home', 2, '바디 스크럽 데이', '소금 스크럽 → 바디오일'],
+      9:  ['bath', 3, '을지로 청수탕', '엄마랑 같이. 바나나우유 필수'],
+      11: ['half', 4, '반신욕 30분 · 40℃', '유자 입욕제, 책 한 챕터'],
+      14: ['half', 1, '반신욕 15분 · 38℃', '피곤해서 짧게'],
+      18: ['half', 3, '반신욕 20분 · 40℃', '마사지 오일 새로 개시'],
+      22: ['bath', 4, '온담 사우나', '건식 사우나 90도, 수면실 조용함'],
+      23: ['half', 2, '반신욕 15분 · 39℃', '물이 금방 식음'],
+      25: ['half', 4, '간이 욕조 첫 개시', '접이식 욕조 생각보다 넉넉함'],
+      28: ['half', 3, '반신욕 25분 · 40℃', '캔들 켜고 조용히'],
+      30: ['bath', 4, '을지로 청수탕', '열탕 42도 → 냉탕 3세트']
+    };
+    const fKey = { '전체': null, '목욕탕': 'bath', '반신욕': 'half', '집 목욕': 'home' };
+    const photo = s.cover === '사진';
+    const cells = [];
+    for (let i = 0; i < 35; i++) {
+      const day = i + 1;
+      if (day > 30) { cells.push({ plain: true, rec: false, day: '', numColor: '#5E5E5E' }); continue; }
+      const dow = i % 7;
+      const r = recs[day];
+      const show = r && (!fKey[s.filter] || fKey[s.filter] === r[0]);
+      const numColor = dow === 0 ? '#B8412A' : dow === 6 ? '#2F6FAE' : '#3A3A3A';
+      if (!show) { cells.push({ plain: true, rec: false, day, numColor }); continue; }
+      const c = CAT[r[0]], m = r[1], selected = s.sel === day;
+      cells.push({
+        plain: false, rec: true, day, isTicket: r[0] === 'bath', label: '11월 ' + day + '일 ' + c.name,
+        cover: 'position:relative;height:58px;width:100%;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;' + (photo ? c.photo : c.tile) + (selected ? ';box-shadow:0 0 0 2.5px #111' : ''),
+        numInk: photo ? '#fff' : 'rgba(17,17,17,.65)',
+        showBlob: !photo,
+        blob: 'position:absolute;left:50%;top:50%;margin:-11px 0 0 -15px;width:30px;height:28px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 45% 40%,' + moodCol[m][0] + ' 0%,' + moodCol[m][1] + ' 85%);box-shadow:inset -3px -4px 7px rgba(0,0,0,.10)',
+        eye: m >= 3 ? '2.5px' : '7px',
+        badge: 'position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-radius:50%;background:' + c.dot + ';box-shadow:0 0 0 1.5px rgba(255,255,255,.9)',
+        pick: () => this.setState({ sel: day })
+      });
+    }
+    const sr = recs[s.sel], sc = CAT[sr[0]];
+    return {
+      cells,
+      filters: ['전체','목욕탕','반신욕','집 목욕'].map(n => ({ name: n, on: s.filter === n, off: s.filter !== n, pick: () => this.setState({ filter: n }),
+        dot: fKey[n] ? 'width:7px;height:7px;border-radius:50%;background:' + CAT[fKey[n]].dot : 'display:none' })),
+      covers: ['기분','사진'].map(n => ({ name: n, on: s.cover === n, off: s.cover !== n, pick: () => this.setState({ cover: n }) })),
+      sel: { day: s.sel, cat: sc.name, tagBg: sc.tag, title: sr[2], note: sr[3], moodLabel: moodLabel[sr[1]],
+        thumb: 'flex:none;width:52px;height:60px;border-radius:12px;' + (photo ? sc.photo : sc.tile) }
+    };
+  }
+}
+SCREENS["TicketBook"] = class extends DCLogic {
+  renderVals() {
+    const stub = (c) => 'flex:none;width:68px;background:' + c + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px';
+    return {
+      tickets: [
+        { month: '12월', day: '06', name: '을지로 청수탕', note: '열탕 42도 → 냉탕 3세트. 다음엔 세신 예약!', mood: '최고', vis: '후기 공개', stub: stub('#BFE9DD'), go: true },
+        { month: '12월', day: '03', name: '반신욕 25분 · 40℃', note: '라벤더 입욕제, 마사지바', mood: '개운', vis: '나만 보기', stub: stub('#FFE6D6'), go: false },
+        { month: '11월', day: '30', name: '을지로 청수탕', note: '열탕 42도 → 냉탕 3세트', mood: '최고', vis: '후기 공개', stub: stub('#BFE9DD'), go: true },
+        { month: '11월', day: '28', name: '반신욕 25분 · 40℃', note: '캔들 켜고 조용히', mood: '괜찮음', vis: '나만 보기', stub: stub('#FFE6D6'), go: false }
+      ]
+    };
+  }
+}
+SCREENS["Coupon"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { pin: '', used: false }; }
+  renderVals() {
+    const pin = this.state.pin;
+    const press = (v) => () => {
+      if (v === 'del') return this.setState({ pin: pin.slice(0, -1) });
+      if (v === '') return;
+      const next = (pin + v).slice(0, 4);
+      this.setState({ pin: next, used: next.length === 4 });
+    };
+    const labels = ['1','2','3','4','5','6','7','8','9','','0','del'];
+    return {
+      stamps: ['09.14','10.12','11.09','11.30','12.06'].map(d => ({ date: d })),
+      dots: [0,1,2,3].map(i => ({ style: 'width:16px;height:16px;border-radius:50%;' + (i < pin.length ? 'background:#111' : 'border:2px solid #CFCBC3;box-sizing:border-box') })),
+      keys: labels.map(l => ({ label: l === 'del' ? '←' : l, bg: l === '' ? 'transparent' : '#fff', press: press(l) })),
+      used: this.state.used,
+      notUsed: !this.state.used
+    };
+  }
+}
+SCREENS["Profile"] = class extends DCLogic {
+  renderVals() {
+    const rec = { 2:'h',4:'h',7:'m',9:'b',11:'h',14:'h',18:'h',22:'b',23:'h',25:'h',28:'h',30:'b' };
+    const col = { b: '#6CCBB0', h: '#F2A57E', m: '#B9A3E3' };
+    const mini = [];
+    for (let i = 0; i < 35; i++) {
+      const d = i + 1, c = rec[d];
+      mini.push({ style: 'display:block;height:22px;border-radius:6px;background:' + (d > 30 ? 'transparent' : c ? col[c] : '#F1EFEA') });
+    }
+    return { mini };
+  }
+}
+SCREENS["Community"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { tab: '전체' }; }
+  renderVals() {
+    const thumb = (c) => 'flex:none;width:64px;height:64px;border-radius:14px;background-color:' + c + ';background-image:linear-gradient(rgba(255,255,255,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.5) 2px,transparent 2px);background-size:14px 14px';
+    return {
+      tabs: ['전체','목욕바구니','홈배스','목욕탕 산책','사라지는 목욕탕'].map(n => ({ name: n, on: this.state.tab === n, off: this.state.tab !== n, pick: () => this.setState({ tab: n }) })),
+      posts: [
+        { series: '홈배스', title: '욕조 없는 원룸, 간이 욕조 3종 써봤어요', meta: '반신욕장인 · 조회 1.8만', thumb: 'flex:none;width:64px;height:64px;border-radius:14px;background:radial-gradient(circle at 50% 120%,#FFC9A8 0%,#FFE6D6 70%)' },
+        { series: '목욕탕 산책', title: '을지로 노포 목욕탕 3곳, 냉탕 온도 비교', meta: '냉탕요정 · 조회 8,412', thumb: thumb('#BFE9DD') },
+              ]
+    };
+  }
+}
+SCREENS["Article"] = class extends DCLogic {
+  renderVals() {
+    const sw = (c) => 'flex:none;width:44px;height:44px;border-radius:12px;background:' + c;
+    return {
+      items: [
+        { name: '초록 이태리 때타월', note: '세신 전 불림 10분이 핵심', swatch: sw('repeating-linear-gradient(0deg,#7EE2C4 0 4px,#5CCBA9 4px 8px)') },
+        { name: '약산성 바디워시', note: '냉탕 후 당김이 덜해요', swatch: sw('linear-gradient(90deg,#8CC8F5,#5DA9E8)') },
+        { name: '고보습 바디크림', note: '탈의실에서 바로 바르기', swatch: sw('linear-gradient(90deg,#FFFFFF,#E6E1D7)') }
+      ]
+    };
+  }
+}
+SCREENS["YearEnd"] = class extends DCLogic {
+  renderVals() { return {}; }
+}
+SCREENS["OwnerHome"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { st: '정상 영업' }; }
+  renderVals() {
+    const help = { '정상 영업': '모든 시설 정상 운영 중으로 표시돼요', '냉탕 점검': '상세 페이지에 "오늘 냉탕 점검 중" 배너가 떠요', '임시 휴무': '오늘은 추천과 지도에서 휴무로 표시돼요' };
+    return {
+      status: ['정상 영업','냉탕 점검','임시 휴무'].map(n => ({ name: n, on: this.state.st === n, off: this.state.st !== n, pick: () => this.setState({ st: n }) })),
+      statusHelp: help[this.state.st]
+    };
+  }
+}
+SCREENS["OwnerEdit"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { off: ['월'], fac: ['수건 제공','바디워시','카드 결제','드라이기 무료','냉탕','열탕','건식 사우나','세신'] }; }
+  renderVals() {
+    const s = this.state;
+    const tog = (k, v) => () => this.setState({ [k]: s[k].includes(v) ? s[k].filter(x => x !== v) : s[k].concat(v) });
+    return {
+      hours: [
+        { id: 'h1', day: '평일', open: '06:00', close: '21:00', closeLabel: '평일 마감' },
+        { id: 'h2', day: '주말', open: '06:30', close: '20:00', closeLabel: '주말 마감' }
+      ],
+      days: ['월','화','수','목','금','토','일'].map(n => ({ name: n, on: s.off.includes(n), off: !s.off.includes(n), pick: tog('off', n) })),
+      fac: ['수건 제공','샴푸·린스','바디워시','드라이기 무료','카드 결제','냉탕','열탕','건식 사우나','세신','수면실'].map(n => ({ name: n, on: s.fac.includes(n), off: !s.fac.includes(n), pick: tog('fac', n) }))
+    };
+  }
+}
+SCREENS["OwnerCoupon"] = class extends DCLogic {
+  constructor(p){ super(p); this.state = { n: '5장', code: '4821' }; }
+  renderVals() {
+    return {
+      counts: ['5장','7장','10장'].map(n => ({ name: n, on: this.state.n === n, off: this.state.n !== n, pick: () => this.setState({ n }) })),
+      code: this.state.code,
+      regen: () => this.setState({ code: String(1000 + Math.floor(Math.random() * 9000)) }),
+      uses: [
+        { who: '냉탕요정 · 바나나우유', when: '오늘 15:48' },
+        { who: '세신러버 · 바나나우유', when: '12.04 08:12' },
+        { who: '새벽목욕 · 바나나우유', when: '12.01 06:40' }
+      ]
+    };
+  }
+}
+const SVG = 'http://www.w3.org/2000/svg';
+const phone = document.getElementById('phone'), box = document.getElementById('box'), sheet = document.getElementById('sheet');
+const inst = {};
+let cur = null, pending = false, composing = false;
+schedule = () => { if (pending || composing) return; pending = true; requestAnimationFrame(() => { pending = false; draw(); }); };
+const lit = (p) => {
+  if (p === 'true') return true; if (p === 'false') return false; if (p === 'null') return null;
+  if (/^-?\d+(\.\d+)?$/.test(p)) return Number(p);
+  const q = p.match(/^['"](.*)['"]$/); if (q) return q[1];
+  return undefined;
+};
+const get = (ctx, p) => {
+  p = p.trim(); const l = lit(p); if (l !== undefined) return l;
+  let v = ctx; for (const k of p.split('.')) { if (v == null) return undefined; v = v[k]; } return v;
+};
+const whole = /^\{\{\s*([^{}]+?)\s*\}\}$/;
+const val = (s, ctx) => {
+  const m = s.match(whole); if (m) return get(ctx, m[1]);
+  return s.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_, p) => { const v = get(ctx, p); return v == null ? '' : String(v); });
+};
+function render(node, ctx, parent) {
+  if (node.nodeType === 3) { parent.appendChild(document.createTextNode(val(node.nodeValue, ctx))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-for') {
+    const list = val(node.getAttribute('list') || '', ctx) || [];
+    const as = node.getAttribute('as') || 'item';
+    list.forEach((item, i) => { const c = Object.assign({}, ctx, { [as]: item, $index: i }); for (const ch of node.childNodes) render(ch, c, parent); });
+    return;
+  }
+  if (tag === 'sc-if') {
+    if (val(node.getAttribute('value') || '', ctx)) for (const ch of node.childNodes) render(ch, ctx, parent);
+    return;
+  }
+  const el = node.namespaceURI === SVG ? document.createElementNS(SVG, tag) : document.createElement(tag);
+  for (const a of node.attributes) {
+    const n = a.name;
+    if (n.startsWith('hint-')) continue;
+    if (/^on[a-z]+$/i.test(n)) {
+      const fn = val(a.value, ctx);
+      let ev = n.slice(2).toLowerCase();
+      if (ev === 'change' && (tag === 'input' || tag === 'textarea')) ev = 'input';
+      if (typeof fn === 'function') el.addEventListener(ev, (e) => fn(e));
+      continue;
+    }
+    const v = val(a.value, ctx);
+    if (v == null || v === false) continue;
+    el.setAttribute(n, v === true ? '' : String(v));
+    if (n === 'value' && (tag === 'input' || tag === 'textarea')) el.value = String(v);
+  }
+  for (const ch of node.childNodes) render(ch, ctx, el);
+  parent.appendChild(el);
+}
+function draw() {
+  if (!cur) return;
+  const i = inst[cur] || (inst[cur] = new SCREENS[cur]({}));
+  let vals = {};
+  try { vals = i.renderVals() || {}; } catch (e) { console.error(e); }
+  const act = document.activeElement;
+  const keep = act && act.id && phone.contains(act) && 'selectionStart' in act ? { id: act.id, at: act.selectionStart } : null;
+  const scrolls = [...phone.querySelectorAll('*')].filter(x => x.scrollTop || x.scrollLeft).map(x => [x.style.cssText, x.scrollTop, x.scrollLeft]);
+  const wrap = document.createElement('div');
+  wrap.className = 's-' + cur;
+  for (const ch of document.getElementById('t-' + cur).content.childNodes) render(ch, vals, wrap);
+  const same = phone.firstChild && phone.firstChild.className === wrap.className;
+  phone.replaceChildren(wrap);
+  if (same) for (const [css, t, l] of scrolls) { const x = [...wrap.querySelectorAll('*')].find(y => y.style.cssText === css); if (x) { x.scrollTop = t; x.scrollLeft = l; } }
+  if (keep) { const x = document.getElementById(keep.id); if (x) { x.focus(); try { x.setSelectionRange(keep.at, keep.at); } catch (e) {} } }
+}
+function go() {
+  const n = decodeURIComponent(location.hash.slice(1));
+  const next = SCREENS[n] ? n : 'Main';
+  if (next !== cur) { cur = next; draw(); }
+  for (const m of document.querySelectorAll('.mi')) m.classList.toggle('cur', m.getAttribute('href') === '#' + cur);
+  sheet.classList.remove('on');
+}
+function fit() {
+  const w = window.innerWidth, h = window.innerHeight, desk = w > 600;
+  let s = Math.min((w - (desk ? 80 : 0)) / 390, (h - (desk ? 80 : 0)) / 844);
+  if (desk) s = Math.min(s, 1);
+  phone.style.transform = 'scale(' + s + ')';
+  box.style.width = (390 * s) + 'px';
+  box.style.height = (844 * s) + 'px';
+}
+document.getElementById('tab').addEventListener('click', () => sheet.classList.add('on'));
+document.getElementById('close').addEventListener('click', () => sheet.classList.remove('on'));
+sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.classList.remove('on'); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.classList.remove('on'); });
+window.addEventListener('hashchange', go);
+document.addEventListener('compositionstart', () => { composing = true; });
+document.addEventListener('compositionend', (e) => { composing = false; if (e.target && e.target.id) e.target.dispatchEvent(new Event('input', { bubbles: true })); schedule(); });
+window.addEventListener('resize', fit);
+fetch('baths.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => { window.BATHDATA = d; schedule(); })
+  .catch(() => { window.BATHDATA_ERROR = true; schedule(); });
+fit(); go();
+}
+</script>
+</body>
+</html>

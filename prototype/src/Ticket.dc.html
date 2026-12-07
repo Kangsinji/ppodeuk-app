@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>디지털 입장권 발급</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center">
+
+  <div style="position:absolute;left:30px;top:110px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF 0 20%,rgba(166,214,245,.6) 60%,rgba(111,184,240,.4) 100%)"></div>
+  <div style="position:absolute;left:338px;top:80px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF 0 20%,rgba(166,214,245,.6) 60%,rgba(111,184,240,.4) 100%)"></div>
+  <div style="position:absolute;left:320px;top:560px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF 0 20%,rgba(166,214,245,.6) 60%,rgba(111,184,240,.4) 100%)"></div>
+
+  <div style="padding:64px 24px 0;text-align:center">
+    <div style="font-size:13px;font-weight:700;color:#2E8F74">방문 인증 완료</div>
+    <h1 style="margin:6px 0 0;font-size:26px;line-height:1.3;font-weight:900;letter-spacing:-0.8px">오늘의 입장권이<br>발급됐어요</h1>
+  </div>
+
+  <div style="position:relative;width:300px;margin-top:28px;transform:rotate(-3deg);filter:drop-shadow(0 18px 28px rgba(46,143,116,.22))">
+    <div style="background:#BFE9DD;border-radius:22px 22px 0 0;padding:20px 22px 18px;position:relative;overflow:hidden">
+      <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.4) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.4) 2px,transparent 2px);background-size:20px 20px"></div>
+      <div style="position:relative;display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;color:#1F5E4E">입욕권</div>
+          <div style="font-size:22px;font-weight:900;margin-top:4px;letter-spacing:-0.5px">을지로 청수탕</div>
+          <div style="font-size:12px;color:#1F4A3F;margin-top:2px">서울 중구 을지로3가</div>
+        </div>
+        <div style="width:58px;height:58px;border-radius:50%;border:2px dashed #1F5E4E;display:flex;align-items:center;justify-content:center;transform:rotate(12deg)">
+          <div style="font-size:11px;font-weight:900;color:#1F5E4E;text-align:center;line-height:1.15">청수탕<br>5번째</div>
+        </div>
+      </div>
+      <div style="position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px">
+        <div><div style="font-size:11px;color:#1F4A3F">날짜</div><div style="font-size:14px;font-weight:700">2026.12.06 (일)</div></div>
+        <div><div style="font-size:11px;color:#1F4A3F">입장</div><div style="font-size:14px;font-weight:700">14:32</div></div>
+        <div><div style="font-size:11px;color:#1F4A3F">인증</div><div style="font-size:14px;font-weight:700">위치 인증</div></div>
+        <div><div style="font-size:11px;color:#1F4A3F">No.</div><div style="font-size:14px;font-weight:700">0042</div></div>
+      </div>
+    </div>
+    <div style="position:relative;height:0;border-top:2px dashed #8FCDBB">
+      <div style="position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:#F7F6F3"></div>
+      <div style="position:absolute;right:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:#F7F6F3"></div>
+    </div>
+    <div style="background:#fff;border-radius:0 0 22px 22px;padding:16px 22px 18px;display:flex;align-items:center;gap:14px">
+      <div style="flex:1;height:38px;background:repeating-linear-gradient(90deg,#111 0 2px,transparent 2px 5px,#111 5px 6px,transparent 6px 9px,#111 9px 12px,transparent 12px 14px)"></div>
+      <div style="position:relative;width:52px;height:48px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,#A6EEDA 0%,#4FC2A5 82%);box-shadow:inset -6px -8px 14px rgba(0,0,0,.10)">
+        <div style="position:absolute;left:15px;top:20px;width:9px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+        <div style="position:absolute;left:29px;top:20px;width:9px;height:3px;border-radius:3px;background:#1A1A1A"></div>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin:28px 32px 0;font-size:14px;line-height:1.6;color:#3A3A3A;text-align:center">오늘 기록은 아카이브에 입장권 표지로 남아요.<br>청수탕 입장권 5장째, 쿠폰이 열렸어요!</p>
+
+  <div style="margin-top:auto;width:100%;box-sizing:border-box;padding:12px 24px 28px;display:flex;flex-direction:column;gap:6px">
+    <a href="Record.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">기분 남기고 기록 마치기</a>
+    <a href="Calendar.dc.html" style="display:flex;align-items:center;justify-content:center;height:48px;font-size:14px;color:#5E5E5E">이대로 저장할게요</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

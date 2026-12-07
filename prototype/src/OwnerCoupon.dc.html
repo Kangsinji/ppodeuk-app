@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>쿠폰 설정과 사용 확인</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="padding:24px 24px 0">
+    <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.7px">입장권 쿠폰</h1>
+    <p style="margin:4px 0 0;font-size:13px;color:#5E5E5E">앱 입장권이 모이면 손님에게 쿠폰이 열려요. 결제는 지금처럼 카운터에서.</p>
+  </div>
+
+  <div style="margin:16px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">입장권 몇 장 모이면 줄까요?</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px">
+      <sc-for list="{{counts}}" as="c" hint-placeholder-count="3">
+        <sc-if value="{{c.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{c.pick}}" style="height:40px;border:0;border-radius:12px;background:#111;color:#fff;font-size:14px;font-weight:700">{{c.name}}</button>
+        </sc-if>
+        <sc-if value="{{c.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{c.pick}}" style="height:40px;border:0;border-radius:12px;background:#F1EFEA;color:#2D2D2D;font-size:14px">{{c.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+    <label style="display:block;font-size:13px;font-weight:700;margin-top:12px">혜택
+      <input value="바나나우유 1개" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;height:42px;border:0;border-radius:10px;background:#F1EFEA;padding:0 12px;font-size:15px;font-weight:400;color:#111">
+    </label>
+    <div style="font-size:12px;color:#5E5E5E;margin-top:8px">유효기간 2027.03.31 · 지금 모으는 손님 52명</div>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:16px;border-radius:20px;background:#111;color:#fff">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-size:13px;font-weight:700">매장 확인 코드</div>
+      <button onClick="{{regen}}" style="height:30px;padding:0 10px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:12px">새 코드 만들기</button>
+    </div>
+    <div style="font-size:36px;font-weight:900;letter-spacing:14px;margin-top:6px">{{code}}</div>
+    <div style="font-size:12px;color:#B8B8B8;margin-top:2px">손님 화면에 이 코드를 눌러주면 쿠폰이 사용돼요</div>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">최근 사용 내역</div>
+    <div style="display:flex;flex-direction:column;margin-top:4px">
+      <sc-for list="{{uses}}" as="u" hint-placeholder-count="3">
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F1EFEA;font-size:13px">
+          <span>{{u.who}}</span><span style="color:#5E5E5E">{{u.when}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <nav style="position:absolute;left:0;right:0;bottom:0;padding:8px 12px 22px;background:#fff;border-top:1px solid #ECEAE5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))">
+    <a href="OwnerHome.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"></path></svg>홈</a>
+    <a href="OwnerEdit.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>가게 정보</a>
+    <a href="OwnerCoupon.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="#111" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"></path></svg>쿠폰</a>
+    <a href="OwnerHome.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>후기</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { n: '5장', code: '4821' }; }
+  renderVals() {
+    return {
+      counts: ['5장','7장','10장'].map(n => ({ name: n, on: this.state.n === n, off: this.state.n !== n, pick: () => this.setState({ n }) })),
+      code: this.state.code,
+      regen: () => this.setState({ code: String(1000 + Math.floor(Math.random() * 9000)) }),
+      uses: [
+        { who: '냉탕요정 · 바나나우유', when: '오늘 15:48' },
+        { who: '세신러버 · 바나나우유', when: '12.04 08:12' },
+        { who: '새벽목욕 · 바나나우유', when: '12.01 06:40' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

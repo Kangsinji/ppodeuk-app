@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>목욕 매거진</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="padding:24px 24px 0;display:flex;justify-content:space-between;align-items:center">
+    <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.7px">목욕 매거진</h1>
+    <button aria-label="글쓰기" style="width:44px;height:44px;border-radius:50%;border:0;background:#111;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="m13.5 6.5 4 4"></path></svg></button>
+  </div>
+
+  <div style="display:flex;gap:6px;padding:14px 24px 0;overflow-x:auto">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <sc-if value="{{t.on}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{t.pick}}" style="flex:none;height:36px;padding:0 14px;border-radius:999px;border:0;background:#111;color:#fff;font-size:13px;font-weight:500">{{t.name}}</button>
+      </sc-if>
+      <sc-if value="{{t.off}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{t.pick}}" style="flex:none;height:36px;padding:0 14px;border-radius:999px;border:0;background:#EBE9E4;color:#2D2D2D;font-size:13px;font-weight:500">{{t.name}}</button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <a href="Article.dc.html" style="display:block;margin:16px 24px 0;border-radius:28px;background:#fff;overflow:hidden">
+    <div style="position:relative;height:196px;background:#FFF1F7">
+      <div style="position:absolute;left:16px;top:16px;height:26px;padding:0 10px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">이번 주 커버 · 목욕바구니</div>
+      <div style="position:absolute;left:100px;top:50px;width:30px;height:72px;border-radius:10px 10px 6px 6px;background:linear-gradient(90deg,#8CC8F5,#5DA9E8);transform:rotate(-8deg)"></div>
+      <div style="position:absolute;left:138px;top:38px;width:26px;height:86px;border-radius:12px 12px 6px 6px;background:linear-gradient(90deg,#FFFFFF,#E6E1D7)"></div>
+      <div style="position:absolute;left:172px;top:58px;width:52px;height:62px;border-radius:14px;background:repeating-linear-gradient(0deg,#7EE2C4 0 4px,#5CCBA9 4px 8px);transform:rotate(10deg)"></div>
+      <div style="position:absolute;left:232px;top:62px;width:28px;height:58px;border-radius:12px 12px 8px 8px;background:linear-gradient(90deg,#FFE58A,#F4C430)"></div>
+      <div style="position:absolute;left:76px;top:96px;width:208px;height:88px;border-radius:14px 14px 32px 32px;background-color:#F48BC0;background-image:linear-gradient(rgba(255,255,255,.35) 3px,transparent 3px),linear-gradient(90deg,rgba(255,255,255,.35) 3px,transparent 3px);background-size:16px 16px;box-shadow:inset -10px -12px 20px rgba(0,0,0,.10)"></div>
+    </div>
+    <div style="padding:14px 16px 16px">
+      <div style="font-size:17px;font-weight:900;letter-spacing:-0.3px">겨울 냉탕러의 목욕바구니, 7가지 필수템</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#5E5E5E">
+        <div style="width:22px;height:20px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 45% 40%,#FFE58A 0%,#F4C430 85%)"></div>
+        <span style="color:#111;font-weight:700">세신러버</span><span>공개 기록 86개</span><span>조회 1.2만</span>
+      </div>
+    </div>
+  </a>
+
+  <div style="padding:12px 24px 0;display:flex;flex-direction:column;gap:8px">
+    <sc-for list="{{posts}}" as="p" hint-placeholder-count="2">
+      <a href="Article.dc.html" style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;background:#fff">
+        <div style="{{p.thumb}}"></div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;font-weight:700;color:#2E8F74">{{p.series}}</div>
+          <div style="font-size:14px;font-weight:700;margin-top:2px;line-height:1.35">{{p.title}}</div>
+          <div style="font-size:11px;color:#5E5E5E;margin-top:3px">{{p.meta}}</div>
+        </div>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:12px 14px;border-radius:18px;background:#CFF3E6;display:flex;align-items:center;gap:10px">
+    <div style="flex:1;font-size:12px;line-height:1.45;color:#1F2A27"><b style="font-size:13px">에디터가 되어보세요</b><br>공개 기록 10개 이상이면 글을 쓰고 제휴 수익을 나눠 받아요</div>
+    <span style="height:32px;padding:0 12px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">신청</span>
+  </div>
+
+  <nav style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(0,0,0,.10)">
+    <a href="Home.dc.html" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg>탐색</a>
+    <a href="Calendar.dc.html" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>아카이브</a>
+    <a href="RecordStart.dc.html" aria-label="기록하기" style="width:52px;height:52px;margin:-2px 2px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    <a href="Community.dc.html" style="width:56px;height:48px;border-radius:999px;background:#EBE9E4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M9 9h6M9 13h6"></path></svg>매거진</a>
+    <a href="Profile.dc.html" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>마이</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab: '전체' }; }
+  renderVals() {
+    const thumb = (c) => 'flex:none;width:64px;height:64px;border-radius:14px;background-color:' + c + ';background-image:linear-gradient(rgba(255,255,255,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.5) 2px,transparent 2px);background-size:14px 14px';
+    return {
+      tabs: ['전체','목욕바구니','홈배스','목욕탕 산책','사라지는 목욕탕'].map(n => ({ name: n, on: this.state.tab === n, off: this.state.tab !== n, pick: () => this.setState({ tab: n }) })),
+      posts: [
+        { series: '홈배스', title: '욕조 없는 원룸, 간이 욕조 3종 써봤어요', meta: '반신욕장인 · 조회 1.8만', thumb: 'flex:none;width:64px;height:64px;border-radius:14px;background:radial-gradient(circle at 50% 120%,#FFC9A8 0%,#FFE6D6 70%)' },
+        { series: '목욕탕 산책', title: '을지로 노포 목욕탕 3곳, 냉탕 온도 비교', meta: '냉탕요정 · 조회 8,412', thumb: thumb('#BFE9DD') },
+              ]
+    };
+  }
+}
+</script>
+</body>
+</html>

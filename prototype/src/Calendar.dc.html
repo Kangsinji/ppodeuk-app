@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아카이브 캘린더</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="padding:16px 20px 0;display:flex;justify-content:space-between;align-items:center">
+    <h1 style="margin:0;font-size:22px;font-weight:900;letter-spacing:-0.6px">나의 아카이브</h1>
+    <div style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#EBE9E4">
+      <a href="TicketBook.dc.html" style="height:32px;padding:0 12px;border-radius:999px;font-size:12px;color:#5E5E5E;display:flex;align-items:center">목록</a>
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">캘린더</span>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 20px 0">
+    <button aria-label="이전 달" style="height:36px;border:0;background:transparent;font-size:13px;color:#5E5E5E;padding:0 4px">2026.10</button>
+    <div style="font-size:22px;font-weight:900;letter-spacing:-0.4px">2026.11</div>
+    <button aria-label="다음 달" style="height:36px;border:0;background:transparent;font-size:13px;color:#5E5E5E;padding:0 4px">2026.12</button>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 20px 0">
+    <div style="font-size:13px;color:#2D2D2D">이번 달 <b>목욕 12번</b> · 목욕탕 3 · 반신욕 8 · 집 목욕 1</div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px 0">
+    <div style="display:flex;gap:4px">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+        <sc-if value="{{f.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{f.pick}}" style="height:32px;padding:0 8px;border-radius:999px;border:0;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px"><span style="{{f.dot}}"></span>{{f.name}}</button>
+        </sc-if>
+        <sc-if value="{{f.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{f.pick}}" style="height:32px;padding:0 8px;border-radius:999px;border:0;background:#EBE9E4;color:#2D2D2D;font-size:12px;display:flex;align-items:center;gap:5px"><span style="{{f.dot}}"></span>{{f.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+    <div style="display:flex;padding:3px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #E7E4DE">
+      <sc-for list="{{covers}}" as="c" hint-placeholder-count="2">
+        <sc-if value="{{c.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{c.pick}}" style="height:28px;padding:0 7px;border-radius:999px;border:0;background:#111;color:#fff;font-size:11px;font-weight:700">{{c.name}}</button>
+        </sc-if>
+        <sc-if value="{{c.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{c.pick}}" style="height:28px;padding:0 7px;border-radius:999px;border:0;background:transparent;color:#5E5E5E;font-size:11px">{{c.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:14px 16px 0;text-align:center;font-size:12px;font-weight:700">
+    <span style="color:#B8412A">일</span><span style="color:#5E5E5E">월</span><span style="color:#5E5E5E">화</span><span style="color:#5E5E5E">수</span><span style="color:#5E5E5E">목</span><span style="color:#5E5E5E">금</span><span style="color:#2F6FAE">토</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px 16px 0">
+    <sc-for list="{{cells}}" as="d" hint-placeholder-count="35">
+      <sc-if value="{{d.plain}}" hint-placeholder-val="{{true}}">
+        <div style="height:58px;display:flex;align-items:center;justify-content:center;font-size:14px;color:{{d.numColor}}">{{d.day}}</div>
+      </sc-if>
+      <sc-if value="{{d.rec}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{d.pick}}" aria-label="{{d.label}}" style="{{d.cover}}">
+          <span style="position:absolute;left:5px;top:3px;font-size:10px;font-weight:700;color:{{d.numInk}}">{{d.day}}</span>
+          <sc-if value="{{d.showBlob}}" hint-placeholder-val="{{true}}">
+            <span style="{{d.blob}}">
+              <span style="position:absolute;left:8px;top:11px;width:5px;height:{{d.eye}};border-radius:4px;background:#1A1A1A"></span>
+              <span style="position:absolute;left:17px;top:11px;width:5px;height:{{d.eye}};border-radius:4px;background:#1A1A1A"></span>
+            </span>
+          </sc-if>
+          <span style="{{d.badge}}"></span>
+          <sc-if value="{{d.isTicket}}" hint-placeholder-val="{{false}}">
+            <span style="position:absolute;left:-5px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:#F7F6F3"></span>
+            <span style="position:absolute;right:-5px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:#F7F6F3"></span>
+          </sc-if>
+        </button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <div style="margin:12px 16px 0;padding:12px 14px;border-radius:20px;background:#fff;display:flex;gap:12px;align-items:center">
+    <div style="{{sel.thumb}}"></div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{sel.tagBg}}">{{sel.cat}}</span>
+        <span style="font-size:11px;color:#5E5E5E">11월 {{sel.day}}일 · {{sel.moodLabel}}</span>
+      </div>
+      <div style="font-size:15px;font-weight:700;margin-top:4px">{{sel.title}}</div>
+      <div style="font-size:12px;color:#5E5E5E;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{sel.note}}</div>
+    </div>
+  </div>
+
+  <nav style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(0,0,0,.10)">
+    <a href="Home.dc.html" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg>탐색</a>
+    <a href="Calendar.dc.html" style="width:56px;height:48px;border-radius:999px;background:#EBE9E4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>아카이브</a>
+    <a href="RecordStart.dc.html" aria-label="기록하기" style="width:52px;height:52px;margin:-2px 2px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    <a href="Community.dc.html" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M9 9h6M9 13h6"></path></svg>매거진</a>
+    <a href="Profile.dc.html" style="width:56px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:500;color:#111"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>마이</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { sel: 30, filter: '전체', cover: '기분' }; }
+  renderVals() {
+    const s = this.state;
+    const CAT = {
+      bath: { name: '목욕탕 · 입장권', tile: 'background-color:#BFE9DD;background-image:linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px);background-size:10px 10px', photo: 'background:linear-gradient(165deg,#B9E6F2 0%,#5FB3CF 55%,#2F7E99 100%)', dot: '#2E8F74', tag: '#CFF3E6' },
+      half: { name: '반신욕', tile: 'background:radial-gradient(circle at 50% 120%,#FFC9A8 0%,#FFE6D6 70%)', photo: 'background:radial-gradient(circle at 72% 26%,#FFE7B8 0 12%,#E7A877 40%,#8E5B43 100%)', dot: '#E0804F', tag: '#FFE6D6' },
+      home: { name: '집 목욕', tile: 'background:#E7DDF7', photo: 'background:linear-gradient(180deg,#F4ECE6 0%,#CFBCAF 100%)', dot: '#8B6FC9', tag: '#EEE6FA' }
+    };
+    const moodCol = [['#E3E0DA','#B9B4AA'],['#CDE6FA','#7FB6E6'],['#FFF0B8','#F4C430'],['#FFC9E4','#EE5FAE'],['#A6EEDA','#4FC2A5']];
+    const moodLabel = ['별로','그냥','괜찮음','개운','최고'];
+    const recs = {
+      2:  ['half', 4, '반신욕 25분 · 40℃', '라벤더 입욕제, 재즈 플레이리스트'],
+      4:  ['half', 3, '반신욕 20분 · 39℃', '마사지바로 종아리 풀기'],
+      7:  ['home', 2, '바디 스크럽 데이', '소금 스크럽 → 바디오일'],
+      9:  ['bath', 3, '을지로 청수탕', '엄마랑 같이. 바나나우유 필수'],
+      11: ['half', 4, '반신욕 30분 · 40℃', '유자 입욕제, 책 한 챕터'],
+      14: ['half', 1, '반신욕 15분 · 38℃', '피곤해서 짧게'],
+      18: ['half', 3, '반신욕 20분 · 40℃', '마사지 오일 새로 개시'],
+      22: ['bath', 4, '온담 사우나', '건식 사우나 90도, 수면실 조용함'],
+      23: ['half', 2, '반신욕 15분 · 39℃', '물이 금방 식음'],
+      25: ['half', 4, '간이 욕조 첫 개시', '접이식 욕조 생각보다 넉넉함'],
+      28: ['half', 3, '반신욕 25분 · 40℃', '캔들 켜고 조용히'],
+      30: ['bath', 4, '을지로 청수탕', '열탕 42도 → 냉탕 3세트']
+    };
+    const fKey = { '전체': null, '목욕탕': 'bath', '반신욕': 'half', '집 목욕': 'home' };
+    const photo = s.cover === '사진';
+    const cells = [];
+    for (let i = 0; i < 35; i++) {
+      const day = i + 1;
+      if (day > 30) { cells.push({ plain: true, rec: false, day: '', numColor: '#5E5E5E' }); continue; }
+      const dow = i % 7;
+      const r = recs[day];
+      const show = r && (!fKey[s.filter] || fKey[s.filter] === r[0]);
+      const numColor = dow === 0 ? '#B8412A' : dow === 6 ? '#2F6FAE' : '#3A3A3A';
+      if (!show) { cells.push({ plain: true, rec: false, day, numColor }); continue; }
+      const c = CAT[r[0]], m = r[1], selected = s.sel === day;
+      cells.push({
+        plain: false, rec: true, day, isTicket: r[0] === 'bath', label: '11월 ' + day + '일 ' + c.name,
+        cover: 'position:relative;height:58px;width:100%;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;' + (photo ? c.photo : c.tile) + (selected ? ';box-shadow:0 0 0 2.5px #111' : ''),
+        numInk: photo ? '#fff' : 'rgba(17,17,17,.65)',
+        showBlob: !photo,
+        blob: 'position:absolute;left:50%;top:50%;margin:-11px 0 0 -15px;width:30px;height:28px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 45% 40%,' + moodCol[m][0] + ' 0%,' + moodCol[m][1] + ' 85%);box-shadow:inset -3px -4px 7px rgba(0,0,0,.10)',
+        eye: m >= 3 ? '2.5px' : '7px',
+        badge: 'position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-radius:50%;background:' + c.dot + ';box-shadow:0 0 0 1.5px rgba(255,255,255,.9)',
+        pick: () => this.setState({ sel: day })
+      });
+    }
+    const sr = recs[s.sel], sc = CAT[sr[0]];
+    return {
+      cells,
+      filters: ['전체','목욕탕','반신욕','집 목욕'].map(n => ({ name: n, on: s.filter === n, off: s.filter !== n, pick: () => this.setState({ filter: n }),
+        dot: fKey[n] ? 'width:7px;height:7px;border-radius:50%;background:' + CAT[fKey[n]].dot : 'display:none' })),
+      covers: ['기분','사진'].map(n => ({ name: n, on: s.cover === n, off: s.cover !== n, pick: () => this.setState({ cover: n }) })),
+      sel: { day: s.sel, cat: sc.name, tagBg: sc.tag, title: sr[2], note: sr[3], moodLabel: moodLabel[sr[1]],
+        thumb: 'flex:none;width:52px;height:60px;border-radius:12px;' + (photo ? sc.photo : sc.tile) }
+    };
+  }
+}
+</script>
+</body>
+</html>

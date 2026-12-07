@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>입장권 쿠폰 사용</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="Calendar.dc.html" aria-label="뒤로" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <div style="font-size:16px;font-weight:700">을지로 청수탕 입장권</div>
+  </div>
+
+  <div style="margin:16px 24px 0;padding:18px;border-radius:24px;background:#fff">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div style="font-size:14px;font-weight:700">청수탕 입장권 5장 모으면</div>
+      <div style="font-size:12px;color:#5E5E5E">2027.03.31까지</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px">
+      <sc-for list="{{stamps}}" as="s" hint-placeholder-count="5">
+        <div style="aspect-ratio:1;border-radius:50%;background:#BFE9DD;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #2E8F74;box-sizing:border-box">
+          <div style="font-size:10px;font-weight:700;color:#1F5E4E;line-height:1.1;text-align:center">{{s.date}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <sc-if value="{{notUsed}}" hint-placeholder-val="{{true}}">
+    <div style="margin:12px 24px 0;padding:18px;border-radius:24px;background:#111;color:#fff;display:flex;align-items:center;gap:14px">
+      <div style="width:44px;height:60px;border-radius:10px 10px 8px 8px;background:linear-gradient(90deg,#FFE58A,#F4C430);flex:none"></div>
+      <div style="flex:1">
+        <div style="font-size:12px;color:#B8B8B8">사장님이 준비한 쿠폰</div>
+        <div style="font-size:18px;font-weight:900;margin-top:2px">바나나우유 1개</div>
+      </div>
+    </div>
+    <div style="padding:18px 24px 0;text-align:center">
+      <div style="font-size:15px;font-weight:700">카운터에서 이 화면을 보여주세요</div>
+      <div style="font-size:12px;color:#5E5E5E;margin-top:4px">사장님이 매장 확인 코드 4자리를 눌러주면 사용돼요</div>
+      <div style="display:flex;justify-content:center;gap:12px;margin-top:14px">
+        <sc-for list="{{dots}}" as="d" hint-placeholder-count="4">
+          <div style="{{d.style}}"></div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="margin-top:auto;padding:0 40px 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+      <sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+        <button onClick="{{k.press}}" aria-label="{{k.label}}" style="height:52px;border:0;border-radius:16px;background:{{k.bg}};font-size:20px;font-weight:700;color:#111">{{k.label}}</button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{used}}" hint-placeholder-val="{{false}}">
+    <div style="margin:12px 24px 0;padding:28px 18px;border-radius:24px;background:#CFF3E6;text-align:center">
+      <div style="width:56px;height:56px;margin:0 auto;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></div>
+      <div style="font-size:20px;font-weight:900;margin-top:12px">쿠폰 사용 완료</div>
+      <div style="font-size:13px;color:#2D2D2D;margin-top:4px">바나나우유 1개 · 12.06 15:48</div>
+      <div style="font-size:12px;color:#3A3A3A;margin-top:10px">입장권은 아카이브에 그대로, 쿠폰 카운트만 새로 시작해요</div>
+    </div>
+    <div style="margin-top:auto;padding:0 24px 28px">
+      <a href="Calendar.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">아카이브로</a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { pin: '', used: false }; }
+  renderVals() {
+    const pin = this.state.pin;
+    const press = (v) => () => {
+      if (v === 'del') return this.setState({ pin: pin.slice(0, -1) });
+      if (v === '') return;
+      const next = (pin + v).slice(0, 4);
+      this.setState({ pin: next, used: next.length === 4 });
+    };
+    const labels = ['1','2','3','4','5','6','7','8','9','','0','del'];
+    return {
+      stamps: ['09.14','10.12','11.09','11.30','12.06'].map(d => ({ date: d })),
+      dots: [0,1,2,3].map(i => ({ style: 'width:16px;height:16px;border-radius:50%;' + (i < pin.length ? 'background:#111' : 'border:2px solid #CFCBC3;box-sizing:border-box') })),
+      keys: labels.map(l => ({ label: l === 'del' ? '←' : l, bg: l === '' ? 'transparent' : '#fff', press: press(l) })),
+      used: this.state.used,
+      notUsed: !this.state.used
+    };
+  }
+}
+</script>
+</body>
+</html>
