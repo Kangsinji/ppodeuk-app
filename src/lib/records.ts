@@ -26,6 +26,7 @@ export type RecordRow = {
 };
 
 export type NewRecord = Omit<RecordRow, 'id' | 'created_at' | 'recorded_on'> & { recorded_on?: string };
+type RecordChanges = Partial<Pick<RecordRow, 'mood' | 'memo' | 'title' | 'keywords' | 'items' | 'water_temp' | 'minutes'>>;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 // 폰 기준 오늘 날짜 (서버 시간대와 상관없이)
@@ -53,18 +54,22 @@ async function readLocalRecords(user: User | null): Promise<RecordRow[]> {
   return [...rows, ...guestRows];
 }
 
+function queueLocalWrite(task: () => Promise<void>): Promise<void> {
+  const write = pendingLocalWrite.then(task);
+  pendingLocalWrite = write.catch(() => {});
+  return write;
+}
+
 async function saveLocalRecord(values: NewRecord & { recorded_on: string }, key: string): Promise<RecordRow> {
   const row = {
     ...values,
     id: `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
     created_at: new Date().toISOString(),
   };
-  const write = pendingLocalWrite.then(async () => {
+  await queueLocalWrite(async () => {
     const rows = await readStoredRecords(key);
     await AsyncStorage.setItem(key, JSON.stringify([row, ...rows]));
   });
-  pendingLocalWrite = write.catch(() => {});
-  await write;
   return row;
 }
 
@@ -92,6 +97,46 @@ export async function saveRecord(record: NewRecord): Promise<RecordRow> {
   if (result.error?.code === 'PGRST205') return saveLocalRecord(values, accountStorageKey(userId));
   if (result.error) throw new Error(result.error.message);
   return result.data as RecordRow;
+}
+
+function changeLocalRecord(user: User | null, id: string, changes?: RecordChanges): Promise<void> {
+  return queueLocalWrite(async () => {
+    const keys = user ? [accountStorageKey(user.id)] : [];
+    if (!user || user.is_anonymous) keys.push(LOCAL_KEY);
+    for (const key of keys) {
+      const rows = await readStoredRecords(key);
+      const index = rows.findIndex((row) => row.id === id);
+      if (index === -1) continue;
+      if (changes) rows[index] = { ...rows[index], ...changes };
+      else rows.splice(index, 1);
+      await AsyncStorage.setItem(key, JSON.stringify(rows));
+      return;
+    }
+    throw new Error('이 기록을 찾을 수 없어요.');
+  });
+}
+
+export async function updateRecord(record: RecordRow, changes: RecordChanges): Promise<void> {
+  // Send only edited fields so changes to other fields made on another device are preserved.
+  const edited = Object.entries(changes).filter(([key, value]) =>
+    JSON.stringify(value) !== JSON.stringify(record[key as keyof RecordChanges]));
+  if (!edited.length) return;
+  const patch: RecordChanges = Object.fromEntries(edited);
+  const user = await currentAccount();
+  if (isLocalRecord(record.id)) return changeLocalRecord(user, record.id, patch);
+  if (!user) throw new Error('로그인한 뒤 다시 시도해 주세요.');
+  const { data, error } = await supabase.from('records').update(patch)
+    .eq('id', record.id).eq('user_id', user.id).select('id').maybeSingle();
+  if (error || !data) throw new Error(error?.message ?? '이 기록을 찾을 수 없어요.');
+}
+
+export async function deleteRecord(id: string): Promise<void> {
+  const user = await currentAccount();
+  if (isLocalRecord(id)) return changeLocalRecord(user, id);
+  if (!user) throw new Error('로그인한 뒤 다시 시도해 주세요.');
+  const { data, error } = await supabase.from('records').delete()
+    .eq('id', id).eq('user_id', user.id).select('id').maybeSingle();
+  if (error || !data) throw new Error(error?.message ?? '이 기록을 찾을 수 없어요.');
 }
 
 export async function fetchRecord(id: string): Promise<RecordRow | null> {

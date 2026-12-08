@@ -56,7 +56,7 @@ export default function Archive() {
           ) : null}
           {rows.slice(0, limit).map((t) => (
             <Pressable key={t.id} accessibilityRole="button"
-              onPress={() => go({ pathname: '/record-detail', params: { id: t.id } })} style={{ flexDirection: 'row', borderRadius: 18, overflow: 'hidden', backgroundColor: colors.white }}>
+              onPress={() => go({ pathname: '/record-detail', params: { id: t.id, from: 'archive' } })} style={{ flexDirection: 'row', borderRadius: 18, overflow: 'hidden', backgroundColor: colors.white }}>
               <View style={{ width: 68, backgroundColor: CAT_INFO[t.category].tile, alignItems: 'center', justifyContent: 'center' }}>
                 <T w="b" size={11} color="#1F2A27">{Number(t.recorded_on.slice(5, 7))}월</T>
                 <T w="x" size={24} style={{ lineHeight: 28 }}>{t.recorded_on.slice(8, 10)}</T>
