@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { useLocalSearchParams } from 'expo-router';
 import { PillButton, RoundButton, Row, T, Tile, go } from '@/components/ui';
 import { getBathCount, getCuratedBaths, searchBaths } from '@/services/bathService';
 import { bathDetailHref, formatStation, won } from '@/services/bathDisplay';
@@ -27,6 +28,7 @@ function Pill({ label, on, onPress, mint }: { label: string; on: boolean; onPres
 
 // 02-B 전국 목욕탕 검색
 export default function Search() {
+  const { mode, date } = useLocalSearchParams<{ mode?: string; date?: string }>();
   const [q, setQ] = useState('');
   const [region, setRegion] = useState('전국');
   const [type, setType] = useState<number | null>(null);
@@ -66,6 +68,14 @@ export default function Search() {
   const results = [...(result.data?.baths ?? []), ...(current?.rows ?? [])];
   const total = result.data?.total ?? 0;
   const pending = result.loading || q !== keyword;
+
+  const openBath = (source: 'public' | 'curated', bath: { id: string; name: string }) => {
+    if (mode === 'record') {
+      go({ pathname: '/record', params: { bath: bath.name, bathId: source === 'public' ? bath.id : undefined, date } });
+    } else {
+      go(bathDetailHref(source, bath.id));
+    }
+  };
 
   async function more() {
     if (!result.data || pending || current?.busy || results.length >= total) return;
@@ -132,7 +142,7 @@ export default function Search() {
           <T w="b" size={14} style={{ paddingHorizontal: 16, marginTop: 20 }}>에디터가 직접 조사한 곳</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
             {(curated.data ?? []).map((c, i) => (
-              <Pressable key={c.id} onPress={() => go(bathDetailHref('curated', c.id))} style={{ width: 168, borderRadius: 20, backgroundColor: colors.white, overflow: 'hidden' }}>
+              <Pressable key={c.id} accessibilityRole="button" onPress={() => openBath('curated', c)} style={{ width: 168, borderRadius: 20, backgroundColor: colors.white, overflow: 'hidden' }}>
                 <Tile color={TINT[i % TINT.length]} cell={12} style={{ height: 72 }}>
                   <View style={{ position: 'absolute', left: 10, top: 10, height: 22, paddingHorizontal: 8, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }}>
                     <T w="b" size={11} color={colors.white}>{(c.category ?? '목욕탕').replace(/\s*\(.*\)/, '')}</T>
@@ -185,7 +195,7 @@ export default function Search() {
                 <Pressable onPress={() => setByName(!byName)}><T size={12} color="#3A3A3A" style={{ textDecorationLine: 'underline' }}>{byName ? '이름순' : '오래된 순'}</T></Pressable>
               </Row>
               {curHits.map((c) => (
-                <Pressable key={c.id} onPress={() => go(bathDetailHref('curated', c.id))} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: colors.ink }}>
+                <Pressable key={c.id} accessibilityRole="button" onPress={() => openBath('curated', c)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: colors.ink }}>
                   <View style={{ flex: 1 }}>
                     <T w="b" size={11} color="#7EE2C4">에디터 조사</T>
                     <T w="b" size={15} color={colors.white}>{c.name}</T>
@@ -210,7 +220,7 @@ export default function Search() {
           )}
           renderItem={({ item: b }) => {
             return (
-              <Pressable onPress={() => go(bathDetailHref('public', b.id))} style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 20, backgroundColor: colors.white }}>
+              <Pressable accessibilityRole="button" onPress={() => openBath('public', b)} style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 20, backgroundColor: colors.white }}>
                 <Tile color={TINT[0]} cell={10} radius={14} style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
                   <T w="b" size={10} color="#1F2A27" style={{ textAlign: 'center', lineHeight: 12 }}>{b.licensed_year ? String(b.licensed_year) + '\n개업' : '연도 미확인'}</T>
                 </Tile>

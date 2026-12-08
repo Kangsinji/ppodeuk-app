@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { MoodPicker, Segmented } from '@/components/MoodPicker';
 import { Chip, Page, PillButton, Row, T, TopBar } from '@/components/ui';
 import { colors } from '@/theme';
-import { saveRecord, updateRecord, type RecordRow } from '@/lib/records';
+import { parseRecordDate, saveRecord, todayLabel, updateRecord, type RecordRow } from '@/lib/records';
 
 type HomeCategory = '반신욕' | '집 목욕';
 
@@ -33,11 +33,13 @@ function Stepper({ label, value, unit, onMinus, onPlus }: { label: string; value
   );
 }
 
-export function HomeRecordForm({ initialCategory = '반신욕', edit }: {
+export function HomeRecordForm({ initialCategory = '반신욕', date, edit }: {
   initialCategory?: HomeCategory;
+  date?: string;
   edit?: { record: RecordRow; onFinish: (updated: boolean) => void };
 }) {
   const record = edit?.record;
+  const selectedDate = parseRecordDate(date);
   const [cat, setCat] = useState<HomeCategory>(record ? (record.category === 'home' ? '집 목욕' : '반신욕') : initialCategory);
   const hasWater = !!record && (record.water_temp !== null || record.minutes !== null);
   const [mood, setMood] = useState(record?.mood ?? 3);
@@ -78,7 +80,7 @@ export function HomeRecordForm({ initialCategory = '반신욕', edit }: {
       } else {
         const row = await saveRecord({
           ...changes, category: half ? 'half' : 'home', title, bath_name: null,
-          keywords: [], water_temp: waterTemp, minutes, is_public: false,
+          keywords: [], water_temp: waterTemp, minutes, is_public: false, recorded_on: selectedDate ? date : undefined,
         });
         router.replace({ pathname: '/record-detail', params: { id: row.id, saved: '1' } });
       }
@@ -91,7 +93,8 @@ export function HomeRecordForm({ initialCategory = '반신욕', edit }: {
   };
   return (
     <Page>
-      <TopBar icon="x" title={record ? `${cat} 기록 수정` : '오늘의 목욕 기록'} sub={record?.recorded_on ?? sub}
+      <TopBar icon="x" title={record ? `${cat} 기록 수정` : selectedDate ? '목욕 기록' : '오늘의 목욕 기록'}
+        sub={record?.recorded_on ?? (selectedDate ? todayLabel(selectedDate) : sub)}
         onBack={edit ? () => { if (!savingRef.current) edit.onFinish(false); } : undefined} />
       {!edit ? (
         <View style={{ paddingHorizontal: 24, marginTop: 14 }}>

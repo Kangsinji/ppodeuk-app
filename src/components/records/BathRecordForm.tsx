@@ -4,16 +4,18 @@ import { router } from 'expo-router';
 import { MoodPicker } from '@/components/MoodPicker';
 import { Chip, Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
 import { colors } from '@/theme';
-import { saveRecord, todayLabel, updateRecord, type RecordRow } from '@/lib/records';
+import { parseRecordDate, saveRecord, todayLabel, updateRecord, type RecordRow } from '@/lib/records';
 
 const KW = ['냉탕 진심', '레트로 감성', '세신 맛집', '혼목 편한', '조용한', '물이 깨끗한', '재방문 각'];
 
-export function BathRecordForm({ bath, bathId, edit }: {
+export function BathRecordForm({ bath, bathId, date, edit }: {
   bath?: string;
   bathId?: string;
+  date?: string;
   edit?: { record: RecordRow; onFinish: (updated: boolean) => void };
 }) {
   const record = edit?.record;
+  const selectedDate = parseRecordDate(date);
   const bathName = record ? record.bath_name || record.title : bath;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -29,7 +31,7 @@ export function BathRecordForm({ bath, bathId, edit }: {
         <TopBar title="목욕탕 기록" />
         <View style={{ padding: 24, gap: 16 }}>
           <T>다녀온 목욕탕을 먼저 찾아주세요.</T>
-          <PillButton label="목욕탕 검색" onPress={() => go('/search')} />
+          <PillButton label="목욕탕 검색" onPress={() => go({ pathname: '/search', params: { mode: 'record', date } })} />
         </View>
       </Page>
     );
@@ -47,7 +49,7 @@ export function BathRecordForm({ bath, bathId, edit }: {
       } else if (bathName) {
         const row = await saveRecord({
           ...changes, category: 'bath', title: bathName, bath_name: bathName, bath_id: bathId,
-          items: [], water_temp: null, minutes: null, is_public: false,
+          items: [], water_temp: null, minutes: null, is_public: false, recorded_on: selectedDate ? date : undefined,
         });
         router.replace({ pathname: '/record-detail', params: { id: row.id, saved: '1' } });
       }
@@ -60,14 +62,14 @@ export function BathRecordForm({ bath, bathId, edit }: {
   };
   return (
     <Page>
-      <TopBar icon="x" title={edit ? '목욕 기록 수정' : '오늘의 목욕 기록'}
-        sub={[bathName, record?.recorded_on ?? todayLabel()].filter(Boolean).join(' · ')}
+      <TopBar icon="x" title={edit ? '목욕 기록 수정' : selectedDate ? '목욕 기록' : '오늘의 목욕 기록'}
+        sub={[bathName, record?.recorded_on ?? todayLabel(selectedDate)].filter(Boolean).join(' · ')}
         onBack={edit ? () => { if (!savingRef.current) edit.onFinish(false); } : undefined} />
       <T size={12} color={colors.sub} style={{ paddingHorizontal: 24, marginTop: 8 }}>
         내 아카이브에 저장해요.
       </T>
       <View style={{ paddingHorizontal: 24, marginTop: 18 }}>
-        <T w="b" size={14}>오늘 목욕, 얼마나 개운했나요? <T w="b" size={11} color={colors.mintInk}>필수</T></T>
+        <T w="b" size={14}>목욕 후 얼마나 개운했나요? <T w="b" size={11} color={colors.mintInk}>필수</T></T>
         <MoodPicker value={mood} onChange={setMood} />
       </View>
 
