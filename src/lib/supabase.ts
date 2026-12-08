@@ -39,6 +39,7 @@ async function getOrCreateUser(): Promise<string> {
   if (sessionError) throw sessionError;
   if (data.session?.user) return data.session.user.id;
   const { data: anon, error } = await supabase.auth.signInAnonymously();
-  if (error || !anon.user) throw new Error(`익명 로그인 실패: ${error?.message ?? '알 수 없는 오류'}`);
+  if (error) throw error;
+  if (!anon.user) throw new Error('익명 로그인에 실패했어요.');
   return anon.user.id;
 }

@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Blob } from '@/components/Blob';
 import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
-import { Card, PillButton, Row, Screen, T, Tag, go } from '@/components/ui';
+import { Card, PillButton, Row, Screen, T, go } from '@/components/ui';
 import { accountError, currentAccount, pendingEmail, signOut } from '@/lib/account';
 import { supabaseReady } from '@/lib/supabase';
 import { colors } from '@/theme';
@@ -75,17 +75,8 @@ export default function Profile() {
           <Feather name="chevron-right" size={18} color={colors.white} />
         </Pressable>
 
-        <View style={{ paddingHorizontal: 24, marginTop: 18 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T w="b" size={15}>나의 목욕바구니 예시</T>
-            <T size={12} color={colors.sub}>준비물 예시</T>
-          </Row>
-          <Row gap={6} wrap style={{ marginTop: 8 }}>
-            {['초록 때타월', '바디로션', '머리끈', '라벤더 입욕제'].map((n) => <Tag key={n} label={n} bg="#FFF1F7" />)}
-          </Row>
-        </View>
-
         <View style={{ marginHorizontal: 24, marginTop: 16, gap: 8 }}>
+          <PillButton kind="outline" label="내 목욕바구니" onPress={() => go('/checklist')} />
           <PillButton kind="outline" label="내 아카이브 보기" onPress={() => go('/calendar')} />
           <PillButton kind="outline" label="취향 수정" onPress={() => go({ pathname: '/onboarding', params: { edit: '1' } })} />
         </View>
