@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { MoodFace } from '@/components/Blob';
 import { Card, Page, PillButton, Row, T, Tag, TopBar, go } from '@/components/ui';
 import { CAT_INFO } from '@/data/records';
-import { fetchRecord, useRecordQuery } from '@/lib/records';
+import { fetchRecord, isLocalRecord, useRecordQuery } from '@/lib/records';
 import { bathDetailHref } from '@/services/bathDisplay';
 import { colors, moods } from '@/theme';
 
@@ -32,6 +32,7 @@ export default function RecordDetail() {
         {record ? (
           <>
             {saved === '1' ? <T w="b" color={colors.mintInk}>아카이브에 저장했어요</T> : null}
+            {isLocalRecord(record.id) ? <T size={12} color={colors.sub}>이 기기에 저장한 기록이에요.</T> : null}
             <Card style={{ padding: 20, gap: 12 }}>
               <Row gap={10}>
                 <MoodFace size={48} mood={record.mood} />

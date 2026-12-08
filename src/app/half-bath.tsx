@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { MoodPicker, Segmented } from '@/components/MoodPicker';
 import { Chip, Page, PillButton, Row, T, TopBar } from '@/components/ui';
 import { colors } from '@/theme';
-import { recordsAreLocal, saveRecord } from '@/lib/records';
+import { saveRecord } from '@/lib/records';
 
 function Stepper({ label, value, unit, onMinus, onPlus }: { label: string; value: number; unit: string; onMinus: () => void; onPlus: () => void }) {
   const btn = (icon: 'minus' | 'plus', fn: () => void, a: string) => (
@@ -103,7 +103,7 @@ export default function HalfBath() {
       </Row>
 
       <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingTop: 20, alignItems: 'center', gap: 10 }}>
-        <T size={12} color={colors.sub}>{recordsAreLocal ? '이 기기에 나만 볼 수 있게 저장해요.' : '내 아카이브에 나만 볼 수 있게 저장해요.'}</T>
+        <T size={12} color={colors.sub}>내 아카이브에 저장해요.</T>
         <PillButton disabled={saving} label={saving ? '저장하는 중…' : '아카이브에 저장'} onPress={onSave} style={{ alignSelf: 'stretch' }} />
       </View>
     </Page>

@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { MoodPicker } from '@/components/MoodPicker';
 import { Chip, Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
 import { colors } from '@/theme';
-import { recordsAreLocal, saveRecord, todayLabel } from '@/lib/records';
+import { saveRecord, todayLabel } from '@/lib/records';
 
 const KW = ['냉탕 진심', '레트로 감성', '세신 맛집', '혼목 편한', '조용한', '물이 깨끗한', '재방문 각'];
 
@@ -49,7 +49,7 @@ export default function Record() {
     <Page>
       <TopBar icon="x" title="오늘의 목욕 기록" sub={`${bath} · ${todayLabel()}`} />
       <T size={12} color={colors.sub} style={{ paddingHorizontal: 24, marginTop: 8 }}>
-        {recordsAreLocal ? '이 기기에 나만 볼 수 있게 저장해요.' : '내 아카이브에 나만 볼 수 있게 저장해요.'}
+        내 아카이브에 저장해요.
       </T>
       <View style={{ paddingHorizontal: 24, marginTop: 18 }}>
         <T w="b" size={14}>오늘 목욕, 얼마나 개운했나요? <T w="b" size={11} color={colors.mintInk}>필수</T></T>
