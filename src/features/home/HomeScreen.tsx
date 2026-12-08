@@ -15,6 +15,7 @@ import { loadPreferences } from '../../lib/preferences';
 import { bathDetailHref, won } from '../../services/bathDisplay';
 import { getCuratedBaths } from '../../services/bathService';
 import { colors, radius } from '../../theme/tokens';
+import { rankCuratedBaths } from './bathRecommendations';
 import { covers, exploreCategory } from './homeExamples';
 
 const categories = ['전체', '대중목욕탕', '사우나', '온천·스파'] as const;
@@ -34,9 +35,13 @@ export default function HomeScreen() {
     return () => { active = false; };
   }, []));
   const curated = useAsyncData(getCuratedBaths);
-  const recommendations = curated.data?.slice(0, 3) ?? [];
-  const visibleBaths = category === '전체' ? curated.data?.slice(3) ?? [] :
-    curated.data?.filter((bath) => exploreCategory(bath.category) === category) ?? [];
+  const { ranked, hasBathPreferences } = rankCuratedBaths(curated.data ?? [], preferences ?? []);
+  const matchedBaths = ranked.filter((item) => item.matched.length > 0);
+  const recommendations = (matchedBaths.length ? matchedBaths : ranked).slice(0, covers.length);
+  const featuredIds = new Set(recommendations.map(({ bath }) => bath.id));
+  const visibleBaths = category === '전체'
+    ? ranked.filter(({ bath }) => !featuredIds.has(bath.id))
+    : ranked.filter(({ bath }) => exploreCategory(bath.category) === category);
   const cardWidth = Math.max(1, Math.min(236, width - 48));
 
   return (
@@ -80,24 +85,31 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.recommendationHeading}>
-            <Text accessibilityRole="header" style={styles.sectionTitle}>에디터가 직접 조사한 곳</Text>
-
+            <Text accessibilityRole="header" style={styles.sectionTitle}>
+              {matchedBaths.length ? '내 취향 추천' : '에디터가 직접 조사한 곳'}
+            </Text>
+            {matchedBaths.length ? <Text style={styles.secondary}>조사 정보에서 확인된 취향 기준</Text> : null}
           </View>
+          {hasBathPreferences && !matchedBaths.length && curated.data?.length ? (
+            <Text style={styles.dataFeedback}>선택한 취향과 일치하는 조사 시설을 아직 찾지 못했어요.</Text>
+          ) : null}
           {curated.loading ? <Text style={styles.dataFeedback}>시설 정보를 불러오는 중이에요.</Text> : null}
           {curated.error ? (
             <View style={styles.dataFeedback}><Button title="시설 정보 다시 불러오기" variant="outline" onPress={curated.retry} /></View>
           ) : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel} snapToInterval={cardWidth + 12} decelerationRate="fast">
-            {recommendations.map((bath, index) => (
+            {recommendations.map(({ bath, matched, percent }, index) => (
               <Pressable key={bath.id} accessibilityRole="button" style={[styles.card, { width: cardWidth }]} onPress={() => router.navigate(bathDetailHref('curated', bath.id))}>
                 <TilePattern color={covers[index].tile} style={styles.cardArt}>
-                  <View style={styles.match}><Text style={styles.whiteLabel}>에디터 조사</Text></View>
+                  <View style={styles.match}>
+                    <Text style={styles.whiteLabel}>{matched.length ? `취향 일치 ${percent}%` : '에디터 조사'}</Text>
+                  </View>
                   <View style={styles.cardCharacter}><BathCharacter color={covers[index].character} size={100} /></View>
                 </TilePattern>
                 <View style={styles.cardBody}>
                   <Text style={styles.cardName}>{bath.name}</Text>
-                  <Text style={styles.secondary}>{[bath.area, won(bath.min_price)].filter(Boolean).join(' ? ')}</Text>
-                  <Text style={styles.tags}>{bath.mood || bath.category}</Text>
+                  <Text style={styles.secondary}>{[bath.area, won(bath.min_price)].filter(Boolean).join(' · ')}</Text>
+                  <Text style={styles.tags}>{matched.length ? matched.join(' · ') : bath.mood || bath.category}</Text>
                 </View>
               </Pressable>
             ))}
@@ -123,14 +135,17 @@ export default function HomeScreen() {
               ))}
             </View>
             <View style={styles.results}>
-              {visibleBaths.map((bath) => (
+              {visibleBaths.map(({ bath, percent }) => (
                 <Pressable key={bath.id} accessibilityRole="button" style={styles.result} onPress={() => router.navigate(bathDetailHref('curated', bath.id))}>
                   <TilePattern color="#CDE6FA" tileSize={14} style={styles.thumbnail} />
                   <View style={styles.flex}>
                     <Text style={styles.resultTitle}>{bath.name}</Text>
                     <Text style={styles.secondary}>{[bath.area, bath.category].filter(Boolean).join(' · ')}</Text>
                   </View>
-                  <Text style={styles.rating}>{won(bath.min_price)}</Text>
+                  <View style={styles.resultMeta}>
+                    {percent !== null ? <Text style={styles.matchLabel}>취향 일치 {percent}%</Text> : null}
+                    <Text style={styles.rating}>{won(bath.min_price)}</Text>
+                  </View>
                 </Pressable>
               ))}
               {curated.data && visibleBaths.length === 0 && <Text style={styles.empty}>이 업종의 조사 시설이 없어요.</Text>}
@@ -195,6 +210,8 @@ const styles = StyleSheet.create({
   thumbnail: { width: 56, height: 56, borderRadius: 16 },
   resultTitle: { color: colors.text, fontSize: 15, fontWeight: '700', marginBottom: 2 },
   rating: { color: colors.text, fontSize: 12, fontWeight: '700' },
+  resultMeta: { alignItems: 'flex-end', gap: 3 },
+  matchLabel: { color: colors.accent, fontSize: 12, fontWeight: '700' },
   dataFeedback: { marginHorizontal: 24, color: colors.textSecondary },
   empty: { color: colors.textSecondary, paddingVertical: 16 },
   modalBackdrop: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: 'rgba(0,0,0,0.35)' },

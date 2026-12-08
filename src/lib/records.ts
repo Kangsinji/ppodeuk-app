@@ -31,6 +31,12 @@ type RecordChanges = Partial<Pick<RecordRow, 'mood' | 'memo' | 'title' | 'keywor
 const pad = (n: number) => String(n).padStart(2, '0');
 // 폰 기준 오늘 날짜 (서버 시간대와 상관없이)
 export const todayStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export function parseRecordDate(value: string | undefined): Date | undefined {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(`${value}T12:00:00`);
+  return todayStr(date) === value ? date : undefined;
+}
+
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 export const todayLabel = (d = new Date()) => `${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${WEEK[d.getDay()]})`;
 

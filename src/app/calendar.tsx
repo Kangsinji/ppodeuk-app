@@ -5,7 +5,7 @@ import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
 import { MoodFace } from '@/components/Blob';
 import { Card, PillButton, Row, Screen, T, Tile, go } from '@/components/ui';
 import { CAT_INFO, Cat } from '@/data/records';
-import { fetchMonth, RecordRow, useRecordQuery } from '@/lib/records';
+import { fetchMonth, parseRecordDate, RecordRow, todayStr, useRecordQuery } from '@/lib/records';
 import { colors, moods } from '@/theme';
 
 const FILTERS: { name: string; key: Cat | null }[] = [
@@ -21,10 +21,10 @@ export default function Calendar() {
 
 function CalendarMonth({ date }: { date?: string }) {
   const now = new Date();
-  const validDate = date && /^\d{4}-(0[1-9]|1[0-2])-([0-2][0-9]|3[01])$/.test(date);
-  const [y, m, day] = validDate ? date.split('-').map(Number) : [now.getFullYear(), now.getMonth() + 1, null];
-  const [ym, setYm] = useState({ y, m });
-  const [sel, setSel] = useState(day);
+  const initialDate = parseRecordDate(date);
+  const initialMonth = initialDate ?? now;
+  const [ym, setYm] = useState({ y: initialMonth.getFullYear(), m: initialMonth.getMonth() + 1 });
+  const [sel, setSel] = useState(initialDate?.getDate() ?? null);
   const [filter, setFilter] = useState<Cat | null>(null);
   const load = useCallback(() => fetchMonth(ym.y, ym.m), [ym.y, ym.m]);
   const { data, loading, error, retry } = useRecordQuery(load);
@@ -39,8 +39,9 @@ function CalendarMonth({ date }: { date?: string }) {
     byDay.set(day, records);
   }
   const days = [...byDay.keys()];
-  const selDay = sel != null && byDay.has(sel) ? sel : days.length ? Math.max(...days) : null;
-  const selected = selDay == null ? [] : byDay.get(selDay) ?? [];
+  const previewDay = sel ?? (days.length ? Math.max(...days) : null);
+  const selected = previewDay === null ? [] : byDay.get(previewDay) ?? [];
+  const selectedDate = sel === null ? undefined : todayStr(new Date(ym.y, ym.m - 1, sel));
 
   const firstDow = new Date(ym.y, ym.m - 1, 1).getDay();
   const lastDay = new Date(ym.y, ym.m, 0).getDate();
@@ -95,18 +96,23 @@ function CalendarMonth({ date }: { date?: string }) {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, marginTop: 6 }}>
           {cells.map((d, i) => {
+            if (d < 1 || d > lastDay) return <View key={i} style={{ width: `${100 / 7}%`, height: 62 }} />;
             const dayRecords = byDay.get(d);
             const r = dayRecords?.[0];
             const dow = i % 7;
+            const active = sel === d;
+            const dateLabel = `${ym.m}월 ${d}일 ${dayRecords?.length ?? 0}개 기록`;
+            const selectionStyle = { height: 58, borderRadius: 12, borderWidth: active ? 2.5 : 0, borderColor: colors.ink };
             return (
               <View key={i} style={{ width: `${100 / 7}%`, padding: 2 }}>
                 {!r ? (
-                  <View style={{ height: 58, alignItems: 'center', justifyContent: 'center' }}>
-                    <T size={14} color={dow === 0 ? '#B8412A' : dow === 6 ? '#2F6FAE' : '#3A3A3A'}>{d >= 1 && d <= lastDay ? d : ''}</T>
-                  </View>
+                  <Pressable onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: active }}
+                    accessibilityLabel={dateLabel} style={[selectionStyle, { alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.white : undefined }]}>
+                    <T size={14} color={dow === 0 ? '#B8412A' : dow === 6 ? '#2F6FAE' : '#3A3A3A'}>{d}</T>
+                  </Pressable>
                 ) : (
-                  <Pressable onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: selDay === d }} accessibilityLabel={`${ym.m}월 ${d}일 ${dayRecords?.length ?? 0}개 기록`}
-                    style={{ height: 58, borderRadius: 12, borderWidth: selDay === d ? 2.5 : 0, borderColor: colors.ink }}>
+                  <Pressable onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: active }}
+                    accessibilityLabel={dateLabel} style={selectionStyle}>
                     {r.category === 'bath' ? (
                       <Tile color={CAT_INFO.bath.tile} cell={10} radius={10} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><MoodFace mood={r.mood} size={30} /></Tile>
                     ) : (
@@ -129,9 +135,13 @@ function CalendarMonth({ date }: { date?: string }) {
           })}
         </View>
 
-        {selected.length ? (
+        {previewDay !== null ? (
           <View style={{ marginHorizontal: 16, marginTop: 12, gap: 8 }}>
-            <T w="b" size={13}>{ym.m}월 {selDay}일 · {selected.length}개 기록</T>
+            <T w="b" size={13}>{ym.m}월 {previewDay}일{!loading && !error ? ` · ${selected.length}개 기록` : ''}</T>
+            {selectedDate ? (
+              <PillButton label="이 날짜에 기록하기" kind="outline"
+                onPress={() => go({ pathname: '/record-start', params: { date: selectedDate } })} />
+            ) : null}
             {selected.map((record) => (
               <Card key={record.id} onPress={() => go({ pathname: '/record-detail', params: { id: record.id } })}>
                 <T size={11} color={colors.sub}>{CAT_INFO[record.category].name} · {moods[record.mood]?.label}</T>
@@ -142,9 +152,8 @@ function CalendarMonth({ date }: { date?: string }) {
           </View>
         ) : !loading && !error ? (
           <View style={{ marginHorizontal: 16, marginTop: 12, padding: 16, borderRadius: 20, backgroundColor: colors.white, gap: 6 }}>
-            <T size={13} color={colors.sub}>{filter && rows.length ? '이 유형의 기록이 없어요' : '아직 이 달의 기록이 없어요'}</T>
-            <PillButton label={filter && rows.length ? '전체 기록 보기' : '목욕 기록하기'} kind="outline"
-              onPress={() => filter && rows.length ? setFilter(null) : go('/record-start')} />
+            <T size={13} color={colors.sub}>{filter && rows.length ? '이 유형의 기록이 없어요' : '날짜를 선택해 목욕 기록을 남겨보세요.'}</T>
+            {filter && rows.length ? <PillButton label="전체 기록 보기" kind="outline" onPress={() => setFilter(null)} /> : null}
           </View>
         ) : null}
       </Screen>
