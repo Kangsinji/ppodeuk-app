@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { MoodFace } from '@/components/Blob';
 import { BathRecordForm } from '@/components/records/BathRecordForm';
 import { HomeRecordForm } from '@/components/records/HomeRecordForm';
+import { RecordPhoto } from '@/components/records/RecordPhoto';
 import { Card, Page, PillButton, Row, T, Tag, TopBar, go } from '@/components/ui';
 import { CAT_INFO } from '@/data/records';
 import { deleteRecord, fetchRecord, isLocalRecord, useRecordQuery } from '@/lib/records';
@@ -33,7 +34,7 @@ function RecordDetails({ id, wasSaved, fromList }: { id?: string; wasSaved: bool
     setDeleting(true);
     setDeleteError(false);
     try {
-      await deleteRecord(record.id);
+      await deleteRecord(record.id, record.photo_path);
       router.dismissTo(fromList ? '/archive' : { pathname: '/calendar', params: { date: record.recorded_on } });
     } catch {
       setDeleteError(true);
@@ -101,6 +102,7 @@ function RecordDetails({ id, wasSaved, fromList }: { id?: string; wasSaved: bool
               ) : null}
               <T color={record.memo ? colors.ink : colors.sub}>{record.memo || '메모 없음'}</T>
             </Card>
+            {mode === 'view' ? <RecordPhoto record={record} onSaved={retry} /> : null}
             {mode === 'confirm-delete' ? (
               <Card style={{ padding: 16, gap: 10 }}>
                 <T w="b">이 기록을 삭제할까요?</T>

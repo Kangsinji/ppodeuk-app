@@ -7,7 +7,8 @@ import { Image } from 'expo-image';
 import { Card, Chip, Page, PillButton, Row, T, Tag, TopBar } from '@/components/ui';
 import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
-import { isExhibitionVisitId } from '@/lib/exhibition';
+import { isExhibitionVisitId, trackGuestReviewPhoto } from '@/lib/exhibition';
+import { trackExperienceWrite } from '@/lib/experienceWrites';
 import { bathDetailHref } from '@/services/bathDisplay';
 import { getReviewPlace, getVerifiedReviewVisitDate, getVisitReviewStatus, isVisitUuid, reviewPlace, submitVisitReview, uploadVisitReviewPhoto, type ReviewPlace } from '@/services/visitReviewService';
 import { colors, fonts } from '@/theme';
@@ -100,6 +101,7 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, quality: 0.7 });
       if (!result.canceled) {
         if (!result.assets[0]?.base64) throw new Error('선택한 사진을 읽지 못했어요.');
+        await trackExperienceWrite(() => trackGuestReviewPhoto(result.assets[0].uri));
         setPhoto(result.assets[0]);
         uploaded.current = undefined;
       }
@@ -116,11 +118,13 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
     setStage(photo?.base64 && !exhibition && !uploaded.current ? 'photo' : 'save');
     setMessage('');
     try {
-      if (photo?.base64 && !exhibition && !uploaded.current) {
-        uploaded.current = await uploadVisitReviewPhoto(visitId, photo.base64);
-        setStage('save');
-      }
-      await submitVisitReview(place, visitId, summary, experience, { path: uploaded.current, base64: photo?.base64 ?? undefined });
+      await trackExperienceWrite(async () => {
+        if (photo?.base64 && !exhibition && !uploaded.current) {
+          uploaded.current = await uploadVisitReviewPhoto(visitId, photo.base64);
+          setStage('save');
+        }
+        await submitVisitReview(place, visitId, summary, experience, { path: uploaded.current, base64: photo?.base64 ?? undefined });
+      });
       setSaved(true);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '후기를 등록하지 못했어요. 다시 시도해 주세요.');
@@ -187,7 +191,7 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
             </Field>
             <Field label="사진 1장">
               <T size={13} color={colors.sub}>외관이나 촬영이 허용된 공간의 사진만 올려 주세요. 탕·탈의실 안이나 다른 사람이 나온 사진은 올리지 마세요.</T>
-              {photo ? <Image source={photo.uri} accessibilityLabel="선택한 후기 사진" contentFit="cover" style={styles.preview} /> : null}
+              {photo ? <Image source={photo.uri} accessibilityLabel="선택한 후기 사진" contentFit="cover" cachePolicy="none" style={styles.preview} /> : null}
               <Row wrap>
                 <PillButton kind="outline" label={photo ? '사진 바꾸기' : '사진 고르기'} disabled={busy} onPress={() => void choosePhoto()} />
                 {photo ? <PillButton kind="ghost" label="사진 제거" disabled={busy} onPress={() => {

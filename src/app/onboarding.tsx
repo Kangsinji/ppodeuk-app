@@ -25,7 +25,8 @@ export default function Onboarding() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const hasSavedPreferences = useRef(false);
+  const [isMember, setIsMember] = useState(false);
+  const originalPreferences = useRef<string[] | null>(null);
   const owner = useRef<string | null>(null);
   const writing = useRef(false);
 
@@ -40,7 +41,8 @@ export default function Onboarding() {
         const values = await loadPreferences(account);
         if (!active) return;
         owner.current = account?.id ?? null;
-        hasSavedPreferences.current = values !== null;
+        setIsMember(!!account && !account.is_anonymous);
+        originalPreferences.current = values;
         setSel(values ?? []);
         setLoaded(true);
       })
@@ -63,7 +65,9 @@ export default function Onboarding() {
     setSaving(true);
     setError('');
     try {
-      await savePreferences(values, owner.current);
+      const original = originalPreferences.current;
+      const unchanged = original && original.length === values.length && values.every((value) => original.includes(value));
+      if (!unchanged) await savePreferences(values, owner.current);
       openDestination();
     } catch {
       setError('취향을 저장하지 못했어요. 다시 시도해 주세요.');
@@ -83,11 +87,8 @@ export default function Onboarding() {
               else router.replace('/');
             }} />
           </View>
-          {!afterAuth ? <Pressable accessibilityRole="button" disabled={!loaded || saving} onPress={() => {
-            if (writing.current) return;
-            if (hasSavedPreferences.current || error) openDestination();
-            else void finish([]);
-          }} style={{ paddingVertical: 12 }}>
+          {!afterAuth || isMember ? <Pressable accessibilityRole="button" disabled={!loaded || saving}
+            onPress={() => void finish(originalPreferences.current ?? [])} style={{ paddingVertical: 12 }}>
             <T size={14} color={colors.sub}>건너뛰기</T>
           </Pressable> : null}
         </Row>

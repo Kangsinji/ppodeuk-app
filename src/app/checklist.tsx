@@ -1,9 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { PillButton, Row, Screen, T, TopBar, Tag } from '@/components/ui';
 import { BasketEditor } from '@/components/BasketEditor';
-import { loadBasket } from '@/lib/basket';
+import { loadPackingList, savePackingChecks } from '@/lib/basket';
 import { colors } from '@/theme';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
@@ -22,17 +22,29 @@ function PackingList({ bath, demo, onRetry }: { bath?: string; demo: boolean; on
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [done, setDone] = useState<string[]>(demo ? ['때타월'] : []);
+  const [memberId, setMemberId] = useState<string | null>(null);
+  const [ownerId, setOwnerId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [unsavedChecks, setUnsavedChecks] = useState<string[] | null>(null);
+  const pending = useRef(false);
   useFocusEffect(useCallback(() => {
     let active = true;
     setError(false);
-    void loadBasket().then(
-      (items) => { if (active) setBasket(items); },
+    void loadPackingList().then(
+      ({ items, checked, ownerId, memberId }) => {
+        if (!active) return;
+        setBasket(items);
+        setMemberId(memberId);
+        setOwnerId(ownerId);
+        if (memberId && !demo) setDone(checked.filter((item) => items.includes(item)));
+      },
       () => { if (active) setError(true); },
     );
     return () => { active = false; };
-  }, []));
+  }, [demo]));
 
   const close = () => {
+    if (pending.current) return;
     if (router.canGoBack()) router.back();
     else router.replace('/profile');
   };
@@ -49,7 +61,7 @@ function PackingList({ bath, demo, onRetry }: { bath?: string; demo: boolean; on
   }
   if (editing) {
     return (
-      <BasketEditor initialItems={basket} onCancel={() => setEditing(false)} onSave={(items) => {
+      <BasketEditor initialItems={basket} ownerId={ownerId} onCancel={() => setEditing(false)} onSave={(items) => {
         setBasket(items);
         setDone((checked) => checked.filter((item) => items.includes(item) || (demo && item === DEMO_CASH)));
         setEditing(false);
@@ -59,7 +71,26 @@ function PackingList({ bath, demo, onRetry }: { bath?: string; demo: boolean; on
   const items = demo ? [...new Set([...basket, DEMO_CASH])] : basket;
   const bathName = demo ? '을지로 청수탕' : bath;
   const checkedCount = items.filter((item) => done.includes(item)).length;
-  const toggle = (n: string) => setDone((d) => (d.includes(n) ? d.filter((x) => x !== n) : [...d, n]));
+  const persistChecks = async (next: string[]) => {
+    if (pending.current) return;
+    if (!memberId || demo) {
+      setDone(next);
+      return;
+    }
+    pending.current = true;
+    setSaving(true);
+    try {
+      await savePackingChecks(memberId, next);
+      setDone(next);
+      setUnsavedChecks(null);
+    } catch {
+      setUnsavedChecks(next);
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  };
+  const toggle = (n: string) => void persistChecks(done.includes(n) ? done.filter((x) => x !== n) : [...done, n]);
   return (
     <Screen>
       <TopBar title={bathName ? '바구니 챙기기' : '내 목욕바구니'} onBack={close} />
@@ -81,7 +112,7 @@ function PackingList({ bath, demo, onRetry }: { bath?: string; demo: boolean; on
         {items.map((item) => {
           const on = done.includes(item);
           return (
-            <Pressable key={item} onPress={() => toggle(item)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+            <Pressable key={item} disabled={saving || !!unsavedChecks} onPress={() => toggle(item)} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: saving || !!unsavedChecks }}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.white }}>
               <View style={{ width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : colors.white, borderWidth: on ? 0 : 2, borderColor: '#CFCBC3' }}>
                 {on ? <Feather name="check" size={14} color={colors.white} /> : null}
@@ -104,7 +135,12 @@ function PackingList({ bath, demo, onRetry }: { bath?: string; demo: boolean; on
         </Row>
       </View> : null}
       <View style={{ paddingHorizontal: 24, marginTop: 24, gap: 8 }}>
-        <PillButton kind="outline" label="바구니 편집" onPress={() => setEditing(true)} />
+        {unsavedChecks ? <>
+          <T color={colors.warnInk}>챙긴 준비물을 저장하지 못했어요.</T>
+          <PillButton label={saving ? '저장 중…' : '다시 저장'} disabled={saving} onPress={() => void persistChecks(unsavedChecks)} />
+          <PillButton kind="ghost" label="변경 취소" disabled={saving} onPress={() => setUnsavedChecks(null)} />
+        </> : null}
+        <PillButton kind="outline" label="바구니 편집" disabled={saving || !!unsavedChecks} onPress={() => setEditing(true)} />
         {bathName && items.length > 0 ? <PillButton label="다 챙겼어요" onPress={close} /> : null}
       </View>
     </Screen>

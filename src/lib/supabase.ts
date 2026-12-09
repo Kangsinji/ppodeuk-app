@@ -2,7 +2,7 @@ import 'react-native-url-polyfill/auto';
 import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
-import { onExhibitionModeChange } from './exhibitionStorage';
+import { exhibitionMode, onExhibitionModeChange } from './exhibitionStorage';
 
 // 주소와 키는 프로젝트 맨 위 폴더의 .env.local 파일에서 읽어요
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
@@ -21,8 +21,8 @@ const createSessionClient = (exhibition: boolean) => createClient(supabaseReady 
 });
 
 const standardClient = createSessionClient(false);
-let exhibitionClient: typeof standardClient | undefined;
-export let supabase = standardClient;
+let exhibitionClient = exhibitionMode ? createSessionClient(true) : undefined;
+export let supabase = exhibitionClient ?? standardClient;
 
 onExhibitionModeChange((enabled) => {
   const previous = supabase;

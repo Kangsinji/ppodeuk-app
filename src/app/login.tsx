@@ -4,8 +4,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import type { User } from '@supabase/supabase-js';
 import { Card, Chip, Page, PillButton, Row, T, TopBar } from '@/components/ui';
 import { accountError, currentAccount, finishEmailLink, pendingEmail, requestEmailLink, resendConfirmation, signIn, signUp, startGuestSession } from '@/lib/account';
-import { exhibitionMode, setExhibitionMode } from '@/lib/exhibitionStorage';
-import { resetExhibition } from '@/lib/exhibition';
+import { exhibitionMode, rememberExhibitionMode } from '@/lib/exhibitionStorage';
+import { beginGuestReset } from '@/lib/guestReset';
+import { needsPreferenceOnboarding } from '@/lib/preferences';
 import { supabaseReady } from '@/lib/supabase';
 import { colors, fonts } from '@/theme';
 
@@ -15,6 +16,8 @@ type Account = { user: User | null; pending?: string };
 export default function Login() {
   const { from, mode: initialMode } = useLocalSearchParams<{ from?: string; mode?: string }>();
   const fromWelcome = from === 'welcome';
+  const fromProfile = from === 'profile';
+  const showMemberForm = !exhibitionMode || fromProfile;
   const [mode, setMode] = useState<Mode>(initialMode === 'link' ? 'link' : 'sign-in');
   const [account, setAccount] = useState<Account | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -29,9 +32,13 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [guestBusy, setGuestBusy] = useState(false);
   const submitting = useRef(false);
-  const finish = useCallback(() => {
+  const openOnboarding = useCallback(() => {
     router.replace({ pathname: '/onboarding', params: { from: 'auth' } });
   }, []);
+  const resolveMemberDestination = () => {
+    setAccount(null);
+    setAttempt((value) => value + 1);
+  };
 
   useEffect(() => {
     let active = true;
@@ -39,15 +46,24 @@ export default function Login() {
       const user = await currentAccount();
       const pending = await pendingEmail(user);
       if (!active) return;
+      if (user && !user.is_anonymous && !pending) {
+        const needsOnboarding = await needsPreferenceOnboarding(user);
+        if (!active) return;
+        if (needsOnboarding) openOnboarding();
+        else {
+          if (router.canDismiss()) router.dismissAll();
+          router.replace('/home');
+        }
+        return;
+      }
       setAccount({ user, pending });
       if (pending) setMode('link');
-      else if (user && !user.is_anonymous) finish();
     }
     void load().catch(() => {
-      if (active) setError('계정 상태를 불러오지 못했어요.');
+      if (active) setError('계정 정보나 저장한 취향을 불러오지 못했어요.');
     });
     return () => { active = false; };
-  }, [attempt, finish]);
+  }, [attempt, openOnboarding]);
 
   const switchMode = (next: Mode) => {
     setError('');
@@ -61,8 +77,12 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      await resetExhibition();
-      setExhibitionMode(false);
+      const user = await currentAccount();
+      if (user?.is_anonymous) {
+        beginGuestReset(user.id);
+        return;
+      }
+      await rememberExhibitionMode(false);
       router.replace('/welcome');
     } catch (cause) {
       setError(accountError(cause));
@@ -80,7 +100,7 @@ export default function Login() {
     setNotice('');
     try {
       await startGuestSession();
-      finish();
+      openOnboarding();
     } catch (cause) {
       setError(accountError(cause));
     } finally {
@@ -114,9 +134,9 @@ export default function Login() {
     try {
       if (mode === 'sign-in') {
         await signIn(address, password);
-        finish();
+        resolveMemberDestination();
       } else if (mode === 'sign-up' && gender) {
-        if (await signUp(address, password, { nickname: displayName, gender })) finish();
+        if (await signUp(address, password, { nickname: displayName, gender })) resolveMemberDestination();
         else {
           setNickname('');
           setGender(null);
@@ -126,7 +146,7 @@ export default function Login() {
         }
       } else if (pendingAddress) {
         await finishEmailLink(address, password);
-        finish();
+        resolveMemberDestination();
       } else if (account.user?.is_anonymous) {
         await requestEmailLink(account.user, address);
         setAccount({ ...account, pending: address });
@@ -162,35 +182,33 @@ export default function Login() {
   };
   const label = mode === 'sign-in' ? '이메일로 로그인' : mode === 'sign-up' ? '가입하기'
     : linkedAddress ? '비밀번호 설정 · 연결 완료' : '이메일 확인 링크 보내기';
-  const title = exhibitionMode ? '졸업전시 체험' : mode === 'sign-in' ? '로그인' : mode === 'sign-up' ? '회원가입' : '게스트 기록에 이메일 연결';
+  const title = !showMemberForm ? '졸업전시 체험' : mode === 'sign-in' ? '로그인' : mode === 'sign-up' ? '회원가입' : '게스트 기록에 이메일 연결';
+  const resendButton = resendEmail ? <PillButton kind="ghost" disabled={busy} label="확인 링크 다시 보내기" onPress={() => void resend()} /> : null;
+  const goBack = () => {
+    if (submitting.current) return;
+    if (exhibitionMode && !fromProfile) void leaveExhibition();
+    else if (router.canGoBack()) router.back();
+    else router.replace(fromWelcome ? '/welcome' : '/profile');
+  };
   return (
     <Page>
-      <TopBar title={title} onBack={() => {
-        if (!submitting.current) {
-          if (exhibitionMode) void leaveExhibition();
-          else if (router.canGoBack()) router.back();
-          else router.replace(fromWelcome ? '/welcome' : '/profile');
-        }
-      }} />
+      <TopBar title={title} onBack={goBack} />
       <View style={{ padding: 24, gap: 14 }}>
         {error ? <T size={13} color={colors.warnInk} style={{ padding: 8 }}>{error}</T> : null}
         {notice ? <T size={13} color={colors.mintDeep} style={{ padding: 8 }}>{notice}</T> : null}
         {!supabaseReady ? (
           <>
             <T>이 실행 환경에서 계정 서버가 연결되지 않았어요.</T>
-            <PillButton label="돌아가기" onPress={() => {
-              if (exhibitionMode) void leaveExhibition();
-              else router.replace(fromWelcome ? '/welcome' : '/profile');
-            }} />
+            <PillButton label="돌아가기" onPress={goBack} />
           </>
         ) : !account ? (
           error ? <PillButton label="계정 상태 다시 확인" onPress={() => {
             setError('');
             setAttempt((value) => value + 1);
           }} /> : <ActivityIndicator accessibilityLabel="계정 확인 중" color={colors.ink} />
-        ) : !exhibitionMode ? (
+        ) : showMemberForm ? (
           <>
-            {!guest && !account.pending && mode !== 'link' ? (
+            {(fromProfile || fromWelcome || !guest) && !account.pending && mode !== 'link' ? (
               <Row gap={8}>
                 <Chip label="로그인" on={mode === 'sign-in'} onPress={() => { if (!submitting.current && mode !== 'sign-in') switchMode('sign-in'); }} />
                 <Chip label="회원가입" on={mode === 'sign-up'} onPress={() => { if (!submitting.current && mode !== 'sign-up') switchMode('sign-up'); }} />
@@ -229,8 +247,10 @@ export default function Login() {
                   placeholder={mode === 'sign-in' ? '비밀번호' : '8자 이상'} style={styles.input} />
               </>
             ) : null}
-            <PillButton label={busy ? '처리 중…' : label} disabled={busy} onPress={() => void submit()} />
-            {resendEmail ? <PillButton kind="ghost" disabled={busy} label="확인 링크 다시 보내기" onPress={() => void resend()} /> : null}
+            {fromProfile ? resendButton : (
+              <PillButton label={busy ? '처리 중…' : label} disabled={busy} onPress={() => void submit()} />
+            )}
+            {!fromProfile ? resendButton : null}
             {guest && linkedAddress ? <PillButton kind="ghost" disabled={busy} label="다른 이메일 사용" onPress={() => {
               setEmail('');
               setPassword('');
@@ -242,14 +262,15 @@ export default function Login() {
               setError('');
               setChangingEmail(false);
             }} /> : null}
-            {guest && !account.pending ? (
+            {!fromProfile && guest && !account.pending ? (
               mode === 'sign-in' ? (
                 <PillButton kind="outline" disabled={busy} label="게스트 기록에 이메일 연결" onPress={() => switchMode('link')} />
               ) : <PillButton kind="ghost" disabled={busy} label="로그인 화면으로" onPress={() => switchMode('sign-in')} />
             ) : null}
+            {fromProfile ? <PillButton label={busy ? '처리 중…' : label} disabled={busy} onPress={() => void submit()} /> : null}
           </>
         ) : null}
-        {supabaseReady && account && (!account.user || account.user.is_anonymous) ? (
+        {!fromProfile && supabaseReady && account && (!account.user || account.user.is_anonymous) ? (
           <View style={{ marginTop: 10, gap: 8 }}>
             {!exhibitionMode ? <Row gap={12}>
               <View style={styles.divider} />
@@ -261,7 +282,8 @@ export default function Login() {
             <T size={13} color={colors.sub} style={{ textAlign: 'center' }}>회원가입 없이 뽀득을 체험해 보세요</T>
           </View>
         ) : null}
-        {exhibitionMode ? <PillButton kind="ghost" label="일반 시작 화면으로 돌아가기" disabled={busy} onPress={() => void leaveExhibition()} /> : null}
+        {exhibitionMode && !fromProfile ? <PillButton kind="ghost" label={guest ? '전시 체험 종료' : '일반 시작 화면으로 돌아가기'}
+          disabled={busy} onPress={() => void leaveExhibition()} /> : null}
       </View>
     </Page>
   );

@@ -5,6 +5,7 @@ import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { exhibitionQrPayload, getExhibitionReviewStatus, getExhibitionVisit, isExhibitionVisitId, listExhibitionReviews, recordExhibitionVisit, saveExhibitionReview } from '@/lib/exhibition';
 import { visitDateInKorea, type ReviewExperience } from '@/data/reviewExperience';
 import { prepareReviewPhoto } from '@/lib/reviewPhoto';
+import { trackExperienceWrite } from '@/lib/experienceWrites';
 
 export type ReviewPlace = { source: 'public' | 'curated'; id: string };
 export type ReviewSort = 'latest' | 'helpful' | 'photos';
@@ -63,7 +64,6 @@ export async function verifyVisitQr(place: ReviewPlace, qr: string, purpose: 're
   const isExhibitionQr = payload === exhibitionQrPayload;
   if (exhibition && !isExhibitionQr) throw new Error('전시장에 인쇄된 뽀득 체험 QR을 스캔해 주세요.');
   if (isExhibitionQr) {
-    if (!exhibition && purpose !== 'review') throw new Error('전시 QR은 체험 후기 작성에 사용할 수 있어요.');
     const user = await currentAccount(client);
     if (client !== supabase || !user?.is_anonymous) throw new Error('전시 QR을 사용하려면 게스트로 시작해 주세요.');
     return recordExhibitionVisit(placeKey(place), user.id, purpose);
@@ -139,7 +139,11 @@ export async function uploadVisitReviewPhoto(visitId: string, base64: string) {
   return path;
 }
 
-export async function setReviewHelpful(id: string, selected: boolean) {
+export function setReviewHelpful(id: string, selected: boolean) {
+  return trackExperienceWrite(() => persistReviewHelpful(id, selected));
+}
+
+async function persistReviewHelpful(id: string, selected: boolean) {
   const client = supabase;
   if (exhibitionMode || !await currentAccount(client) || client !== supabase) {
     throw new Error('로그인한 뒤 도움이 돼요를 누를 수 있어요.');

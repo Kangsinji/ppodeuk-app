@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { User } from '@supabase/supabase-js';
 import { ensureUser, supabase, supabaseReady, waitForGuestSignIn } from './supabase';
 import { exhibitionMode } from './exhibitionStorage';
+import { setExperienceWritesBlocked, trackExperienceWrite, waitForExperienceWrites } from './experienceWrites';
 
 const LINK_KEY = 'ppodeuk.pending-email.v1';
 
@@ -16,6 +17,10 @@ export async function pendingEmail(user: User | null): Promise<string | undefine
   if (!user) return undefined;
   const stored = await AsyncStorage.getItem(`${LINK_KEY}.${user.id}`);
   return user.new_email || stored || undefined;
+}
+
+export async function clearPendingGuestEmail(userId: string) {
+  await AsyncStorage.removeItem(`${LINK_KEY}.${userId}`);
 }
 
 async function checkAccountSwitch() {
@@ -44,6 +49,43 @@ export function getSignupProfile(user: User) {
   const nickname = typeof profile?.nickname === 'string' ? profile.nickname.trim() : '';
   const gender = profile?.gender === 'male' ? '남' : profile?.gender === 'female' ? '여' : undefined;
   return { nickname, gender };
+}
+
+export function nicknameError(value: string): string | undefined {
+  const nickname = value.trim();
+  const length = Array.from(nickname).length;
+  if (length < 2 || length > 12) return '닉네임을 2~12자로 입력해 주세요.';
+  if (nickname.includes('@') || (nickname.match(/[0-9]/g)?.length ?? 0) >= 7
+    || /[0-9a-f]{8}-[0-9a-f]{4}/i.test(nickname) || /\p{Cc}/u.test(nickname)) {
+    return '공개 닉네임에는 이메일, 연락처, 사용자 ID를 사용할 수 없어요.';
+  }
+}
+
+export function updateNickname(userId: string, value: string): Promise<User> {
+  return trackExperienceWrite(() => persistNickname(userId, value));
+}
+
+async function persistNickname(userId: string, value: string): Promise<User> {
+  const validationError = nicknameError(value);
+  if (validationError) throw new Error(validationError);
+  const client = supabase;
+  const session = await currentAccount(client);
+  if (exhibitionMode || session?.id !== userId || session.is_anonymous) {
+    throw new Error('일반 회원으로 로그인한 뒤 닉네임을 수정해 주세요.');
+  }
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error;
+  if (client !== supabase || data.user?.id !== userId || data.user.is_anonymous) {
+    throw new Error('로그인 상태가 바뀌었어요. 다시 로그인해 주세요.');
+  }
+  const profile: unknown = data.user.user_metadata.ppodeuk_profile;
+  const existing = profile && typeof profile === 'object' && !Array.isArray(profile) ? profile : {};
+  const result = await client.auth.updateUser({
+    data: { ppodeuk_profile: { ...existing, nickname: value.trim() } },
+  });
+  if (result.error) throw result.error;
+  if (result.data.user?.id !== userId) throw new Error('수정된 계정을 확인하지 못했어요.');
+  return result.data.user;
 }
 
 export async function signUp(email: string, password: string, profile: SignupProfile) {
@@ -87,11 +129,26 @@ export async function resendConfirmation(email: string, type: 'signup' | 'email_
   if (error) throw error;
 }
 
-export async function signOut() {
-  const client = supabase;
+export async function signOut(client = supabase) {
   await waitForGuestSignIn(client);
   const { error } = await client.auth.signOut({ scope: 'local' });
   if (error) throw error;
+}
+
+export async function signOutMember(userId: string) {
+  const client = supabase;
+  setExperienceWritesBlocked(true);
+  try {
+    await waitForExperienceWrites();
+    const { data, error } = await client.auth.getUser();
+    if (error) throw error;
+    if (client !== supabase || data.user?.id !== userId || data.user.is_anonymous) {
+      throw new Error('로그인 상태가 변경됐어요.');
+    }
+    await signOut(client);
+  } finally {
+    setExperienceWritesBlocked(false);
+  }
 }
 
 export async function startGuestSession() {

@@ -7,6 +7,7 @@ import { PillButton, RoundButton, Row, T, Tile, go } from '@/components/ui';
 import { getBathCount, getCuratedBaths, searchBaths } from '@/services/bathService';
 import { bathDetailHref, formatStation, won } from '@/services/bathDisplay';
 import { useAsyncData } from '@/hooks/use-async-data';
+import { useAccountUser } from '@/hooks/use-account-user';
 import type { BathDetail } from '@/types/bath';
 import { colors, fonts } from '@/theme';
 
@@ -29,6 +30,7 @@ function Pill({ label, on, onPress, mint }: { label: string; on: boolean; onPres
 // 02-B 전국 목욕탕 검색
 export default function Search() {
   const { mode, date } = useLocalSearchParams<{ mode?: string; date?: string }>();
+  const user = useAccountUser();
   const [q, setQ] = useState('');
   const [region, setRegion] = useState('전국');
   const [type, setType] = useState<number | null>(null);
@@ -114,6 +116,7 @@ export default function Search() {
             </Pressable>
           ) : null}
         </Row>
+        {!mode && user && !user.is_anonymous ? <RoundButton icon="bookmark" label="즐겨찾기" onPress={() => go('/member-places')} /> : null}
       </Row>
 
       <View>

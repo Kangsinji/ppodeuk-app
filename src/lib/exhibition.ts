@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { currentAccount, signOut } from './account';
-import { clearExhibitionStorage, exhibitionMode, experienceKey } from './exhibitionStorage';
-import { waitForLocalRecordWrites } from './records';
+import { currentAccount } from './account';
+import { experienceKey } from './exhibitionStorage';
 import exhibitionQr from '@/data/exhibition-qr.json';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
@@ -10,6 +9,7 @@ import { prepareReviewPhoto } from './reviewPhoto';
 
 export const exhibitionQrPayload = exhibitionQr.payload;
 const reviewKey = (userId: string) => experienceKey(`reviews.${userId}`, true);
+const draftPhotoKey = (userId: string) => experienceKey(`draft-photos.${userId}`, true);
 type Visit = { id: string; place: string; userId: string; purpose: 'review' | 'record'; scannedAt: string };
 type Review = {
   id: string; place: string; body: string; created_at: string;
@@ -18,21 +18,18 @@ type Review = {
 const visits = new Map<string, Visit>();
 let sequence = 0;
 let pendingWrite = Promise.resolve();
-let resetting = false;
 
 export function isExhibitionVisitId(value: unknown): value is string {
   return typeof value === 'string' && /^exhibition-\d+-\d+$/.test(value);
 }
 
 export function recordExhibitionVisit(place: string, userId: string, purpose: Visit['purpose']) {
-  if (resetting || (!exhibitionMode && purpose !== 'review')) return null;
   const id = `exhibition-${Date.now()}-${++sequence}`;
   visits.set(id, { id, place, userId, purpose, scannedAt: new Date().toISOString() });
   return id;
 }
 
 export function getExhibitionVisit(id: string, userId: string, purpose: Visit['purpose'], place?: string) {
-  if (resetting || (!exhibitionMode && purpose !== 'review')) return null;
   const visit = visits.get(id);
   return visit && visit.userId === userId && visit.purpose === purpose
     && (place === undefined || visit.place === place) ? visit : null;
@@ -79,8 +76,9 @@ export function saveExhibitionReview(
   return write;
 }
 
-export async function listExhibitionReviews(place: string, userId: string, from: number, size: number, photosOnly = false) {
-  const reviews = (await readReviews(userId)).filter((review) => review.place === place);
+export async function listExhibitionReviews(place: string | undefined, userId: string, from: number, size: number, photosOnly = false) {
+  const stored = await readReviews(userId);
+  const reviews = place === undefined ? stored : stored.filter((review) => review.place === place);
   const filtered = photosOnly ? reviews.filter((review) => review.photoUrl) : reviews;
   return { reviews: filtered.slice(from, from + size), count: reviews.length, filtered_count: filtered.length };
 }
@@ -88,29 +86,39 @@ export async function listExhibitionReviews(place: string, userId: string, from:
 export async function clearGuestExperience(userId: string) {
   await pendingWrite;
   for (const [id, visit] of visits) if (visit.userId === userId) visits.delete(id);
-  await AsyncStorage.removeItem(reviewKey(userId));
-  removePhotoDirectory(userId);
-}
-
-function removePhotoDirectory(userId?: string) {
-  if (Platform.OS === 'web') return;
-  const directory = userId ? new Directory(Paths.document, 'ppodeuk-exhibition', userId)
-    : new Directory(Paths.document, 'ppodeuk-exhibition');
-  if (directory.exists) directory.delete();
-}
-
-export async function resetExhibition() {
-  if (!exhibitionMode || resetting) return;
-  resetting = true;
-  try {
-    const user = await currentAccount();
-    if (user && !user.is_anonymous) throw new Error('일반 회원 세션에서는 전시 체험을 초기화할 수 없어요.');
-    await signOut();
-    await Promise.all([pendingWrite, waitForLocalRecordWrites()]);
-    visits.clear();
-    await clearExhibitionStorage();
-    removePhotoDirectory();
-  } finally {
-    resetting = false;
+  if (Platform.OS !== 'web') {
+    const directory = new Directory(Paths.document, 'ppodeuk-exhibition', userId);
+    if (directory.exists) directory.delete();
+    const drafts = await readDraftPaths(userId);
+    for (const uri of drafts) {
+      const file = pickerCacheFile(uri);
+      if (file?.exists) file.delete();
+    }
   }
+  await AsyncStorage.multiRemove([reviewKey(userId), draftPhotoKey(userId)]);
+}
+
+function pickerCacheFile(uri: string) {
+  const directory = new Directory(Paths.cache, 'ImagePicker');
+  const prefix = directory.uri.replace(/\/$/, '') + '/';
+  if (!uri.startsWith(prefix)) return undefined;
+  const name = uri.slice(prefix.length);
+  return /^[a-z0-9_.-]+$/i.test(name) && name !== '.' && name !== '..' ? new File(directory, name) : undefined;
+}
+
+async function readDraftPaths(userId: string): Promise<string[]> {
+  const value = await AsyncStorage.getItem(draftPhotoKey(userId));
+  return value ? JSON.parse(value) as string[] : [];
+}
+
+export async function trackGuestReviewPhoto(uri: string) {
+  if (Platform.OS === 'web' || !pickerCacheFile(uri)) return;
+  const user = await currentAccount();
+  if (!user?.is_anonymous) return;
+  const write = pendingWrite.then(async () => {
+    const paths = await readDraftPaths(user.id);
+    await AsyncStorage.setItem(draftPhotoKey(user.id), JSON.stringify([...new Set([...paths, uri])]));
+  });
+  pendingWrite = write.catch(() => {});
+  await write;
 }
