@@ -22,6 +22,7 @@ Expo SDK 58, Expo Router, TypeScript로 만든 목욕탕 탐색 및 목욕 기�
 | 03 | 목욕탕 상세 | `src/app/bath-detail.tsx` |
 | 04 | 바구니 체크리스트 | `src/app/checklist.tsx` |
 | 05 | 방문 인증 | `src/app/verify.tsx` |
+| 05 | 영수증으로 방문 인증 | `src/app/verify-receipt.tsx` |
 | 06 | 기록 시작 | `src/app/record-start.tsx` |
 | 07 | 입장권 발급 | `src/app/ticket.tsx` |
 | 08 | 목욕탕 기록 | `src/app/record.tsx` |
@@ -62,6 +63,28 @@ Expo SDK 58, Expo Router, TypeScript로 만든 목욕탕 탐색 및 목욕 기�
 ## 목욕바구니
 
 마이의 내 목욕바구니와 목욕탕 상세의 바구니 챙기기는 이 기기에 저장한 준비물 목록을 함께 사용합니다. 챙겼는지 표시하는 체크는 방문 준비 중에만 유지됩니다.
+
+## 영수증 방문 인증
+
+방문 인증 화면에서 **영수증 촬영**을 고르면 `/verify-receipt`에서 영수증을 찍거나 앨범에서 고릅니다. 결제 날짜와 상관없이 그 목욕탕 영수증이면 인증되고, 통과하면 QR 인증과 같은 방문 인증 ID로 후기 작성(`/review-write`)으로 이어집니다. QR 인증 코드와 기존 테이블·함수는 바꾸지 않습니다.
+
+- 흐름: 앱 → 비공개 버킷 `receipt-photos/{사용자 ID}/…jpg` 업로드 → Edge Function `verify-receipt` → CLOVA OCR General → 목욕탕 정보와 비교 → `visit_verifications` 행 생성
+- **CLOVA OCR Secret Key와 Invoke URL은 Supabase Edge Function Secret에만 저장합니다.** `.env.local`의 `EXPO_PUBLIC_…` 값은 앱에 그대로 포함되므로 절대 넣지 않습니다.
+- 통과 조건(하나라도 맞으면 통과): 전화번호 일치 / 도로명+건물번호 또는 동+지번 일치 / 이름+시군구 일치 / 이름+지역번호 없는 전화번호 일치
+- 같은 영수증(승인번호+결제일+금액)과 같은 사진은 한 번만 승인합니다.
+- 후기 방문일은 영수증 결제일입니다. 날짜를 읽지 못하면 인증한 날입니다.
+- 시도 횟수: 사용자당 1시간 5회·하루 10회, 전체 하루 `RECEIPT_DAILY_LIMIT`회(설정한 경우)
+- OCR 전체 글자는 저장하지 않습니다. 영수증 사진 보관 기간은 아직 정하지 않았습니다.
+- 전시 모드에서는 영수증 인증을 쓰지 않습니다.
+
+### 영수증 인증 설정 (Supabase 프로젝트 관리자)
+
+1. 대시보드 **SQL Editor**에서 `supabase/migrations/008_receipt_verifications.sql`을 실행합니다. 001~007이 먼저 적용돼 있어야 합니다.
+2. Edge Function Secret을 등록합니다. 대시보드 **Edge Functions → Secrets**에서 `CLOVA_OCR_SECRET`, `CLOVA_OCR_INVOKE_URL`(CLOVA 콘솔의 General 도메인 Invoke URL 전체), 선택으로 `RECEIPT_DAILY_LIMIT`을 추가합니다. CLI를 쓰면 `npx supabase secrets set NAME=값`입니다.
+3. 함수를 배포합니다: `npx supabase login` → `npx supabase link --project-ref <프로젝트 ref>` → `npx supabase functions deploy verify-receipt`
+4. 분석 로직 테스트: `node --test supabase/functions/verify-receipt/receipt_test.ts` (Deno가 있으면 `deno test supabase/functions/verify-receipt/`)
+
+로컬에서 함수를 실행할 때는 `supabase/functions/.env.example`을 같은 폴더의 `.env`로 복사해 값을 넣습니다. 이 파일은 git에 올라가지 않습니다.
 
 ## 예시 및 개발 중
 
