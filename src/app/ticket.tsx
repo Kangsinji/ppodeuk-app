@@ -56,7 +56,7 @@ export default function Ticket() {
   return (
     <Page>
       <View style={{ paddingTop: 48, alignItems: 'center' }}>
-        <T w="b" size={13} color={colors.mintInk}>{visit ? '전시 QR 인증 완료' : '입장권 화면 예시'}</T>
+        <T w="b" size={13} color={colors.mintInk}>{visit ? visit.method === 'location' ? '전시 위치 확인 완료' : '전시 QR 인증 완료' : '입장권 화면 예시'}</T>
         <T w="x" size={26} style={{ textAlign: 'center', marginTop: 6 }}>오늘의 입장권</T>
       </View>
       <View style={{ alignItems: 'center', marginTop: 28 }}>

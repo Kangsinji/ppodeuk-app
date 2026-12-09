@@ -83,13 +83,13 @@ export async function verifyVisitQr(place: ReviewPlace, qr: string, purpose: 're
   return isVisitUuid(data) ? data : null;
 }
 
-export async function startGuestLocationReview(place: ReviewPlace) {
+export async function startGuestLocationVisit(place: ReviewPlace, purpose: 'review' | 'record') {
   const client = supabase;
   const user = await currentAccount(client);
   if (client !== supabase || !user?.is_anonymous) {
     throw new Error('위치로 확인한 후기는 게스트로 작성할 수 있어요.');
   }
-  return recordExhibitionVisit(placeKey(place), user.id, 'review', 'location');
+  return recordExhibitionVisit(placeKey(place), user.id, purpose, 'location');
 }
 
 export async function getVisitReviewStatus(place: ReviewPlace, visitId: string) {

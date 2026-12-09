@@ -7,7 +7,7 @@ import { Blob } from '@/components/Blob';
 import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
 import { Card, PillButton, Row, Screen, T, go } from '@/components/ui';
 import { accountError, currentAccount, getSignupProfile, pendingEmail, signOut } from '@/lib/account';
-import { exhibitionMode, setExhibitionMode } from '@/lib/exhibitionStorage';
+import { exhibitionMode, selectExhibitionMode } from '@/lib/exhibitionStorage';
 import { clearGuestExperience, resetExhibition } from '@/lib/exhibition';
 import { colors } from '@/theme';
 
@@ -38,7 +38,7 @@ export default function Profile() {
     try {
       if (exhibitionMode) {
         await resetExhibition();
-        setExhibitionMode(false);
+        await selectExhibitionMode(false);
         if (router.canDismiss()) router.dismissAll();
         router.replace('/welcome');
         return;
@@ -52,6 +52,21 @@ export default function Profile() {
       setBusy(false);
     }
   };
+  async function switchExperience(enabled: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await selectExhibitionMode(enabled);
+      if (router.canDismiss()) router.dismissAll();
+      router.replace(enabled ? { pathname: '/login', params: { from: 'welcome' } } : '/');
+    } catch {
+      setError('이용 모드를 바꾸지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function confirmGuestLogout() {
     Alert.alert(exhibitionMode ? '전시 체험 초기화' : '게스트 로그아웃',
       exhibitionMode ? '이 기기의 전시 후기, 기록, 취향, 입장권과 게스트 세션을 초기화할까요?'
@@ -81,6 +96,8 @@ export default function Profile() {
           ) : account && (!exhibitionMode || !guest) ? (
             <PillButton kind="outline" label={exhibitionMode ? '게스트로 시작하기' : '로그인 · 회원가입'} onPress={() => go('/login')} />
           ) : null}
+          <PillButton kind="outline" disabled={busy} label={exhibitionMode ? '일반 모드로 돌아가기' : '전시 체험 모드 시작'}
+            onPress={() => void switchExperience(!exhibitionMode)} />
           {guest || exhibitionMode ? (
             <PillButton kind="outline" disabled={busy || !account} label={busy ? '처리 중…' : exhibitionMode ? '체험 초기화 · 게스트 로그아웃' : '게스트 로그아웃'}
               onPress={confirmGuestLogout} />
@@ -105,6 +122,8 @@ export default function Profile() {
           <Pressable onPress={() => go('/owner')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 16, backgroundColor: colors.white }}>
             <T w="m" size={14}>사장님 모드로 보기</T><Feather name="chevron-right" size={18} color={colors.sub} />
           </Pressable>
+          {__DEV__ ? <PillButton kind="outline" label="온보딩 다시 보기 (개발용)"
+            onPress={() => go({ pathname: '/welcome', params: { preview: '1' } })} /> : null}
           <Pressable onPress={() => go('/screens')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 16, backgroundColor: colors.white }}>
             <T w="m" size={14}>전체 화면 목록 (개발용)</T><Feather name="chevron-right" size={18} color={colors.sub} />
           </Pressable>

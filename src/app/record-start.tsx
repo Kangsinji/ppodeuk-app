@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Blob } from '@/components/Blob';
 import { Page, PillButton, RoundButton, T, Tile, go } from '@/components/ui';
+import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { parseRecordDate, recordDateError, todayLabel } from '@/lib/records';
 import { colors } from '@/theme';
 
@@ -32,7 +33,7 @@ export default function RecordStart() {
       </View>
 
       <View style={{ paddingHorizontal: 24, paddingTop: 20, gap: 12 }}>
-        <PillButton kind="outline" label="QR 방문 인증으로 목욕탕 기록하기"
+        <PillButton kind="outline" label={exhibitionMode ? '전시 방문 인증으로 목욕탕 기록하기' : 'QR 방문 인증으로 목욕탕 기록하기'}
           onPress={() => go({ pathname: '/search', params: { ...dateParams, mode: 'verify-record' } })} />
         <Pressable accessibilityRole="button" accessibilityLabel="목욕탕 기록"
           onPress={() => go({ pathname: '/search', params: { ...dateParams, mode: 'record' } })}>

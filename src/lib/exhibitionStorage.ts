@@ -2,12 +2,22 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export let exhibitionMode = false;
 const modeListeners = new Set<(enabled: boolean) => void>();
+const modeKey = 'ppodeuk.exhibition-mode.v1';
 const prefix = 'ppodeuk.exhibition.v1.';
 
-export function setExhibitionMode(enabled: boolean) {
+function setExhibitionMode(enabled: boolean) {
   if (exhibitionMode === enabled) return;
   exhibitionMode = enabled;
   for (const listener of modeListeners) listener(enabled);
+}
+
+export async function selectExhibitionMode(enabled: boolean) {
+  await AsyncStorage.setItem(modeKey, enabled ? '1' : '0');
+  setExhibitionMode(enabled);
+}
+
+export async function restoreExhibitionMode() {
+  setExhibitionMode(await AsyncStorage.getItem(modeKey) === '1');
 }
 
 export function onExhibitionModeChange(listener: (enabled: boolean) => void) {

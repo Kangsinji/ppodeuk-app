@@ -4,8 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import type { User } from '@supabase/supabase-js';
 import { Card, Chip, Page, PillButton, Row, T, TopBar } from '@/components/ui';
 import { accountError, currentAccount, finishEmailLink, pendingEmail, requestEmailLink, resendConfirmation, signIn, signUp, startGuestSession } from '@/lib/account';
-import { exhibitionMode, setExhibitionMode } from '@/lib/exhibitionStorage';
-import { resetExhibition } from '@/lib/exhibition';
+import { exhibitionMode, selectExhibitionMode } from '@/lib/exhibitionStorage';
 import { supabaseReady } from '@/lib/supabase';
 import { colors, fonts } from '@/theme';
 
@@ -14,7 +13,8 @@ type Account = { user: User | null; pending?: string };
 
 export default function Login() {
   const { from, mode: initialMode } = useLocalSearchParams<{ from?: string; mode?: string }>();
-  const fromWelcome = from === 'welcome';
+  const preview = __DEV__ && from === 'preview';
+  const fromWelcome = from === 'welcome' || preview;
   const [mode, setMode] = useState<Mode>(initialMode === 'link' ? 'link' : 'sign-in');
   const [account, setAccount] = useState<Account | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -41,13 +41,13 @@ export default function Login() {
       if (!active) return;
       setAccount({ user, pending });
       if (pending) setMode('link');
-      else if (user && !user.is_anonymous) finish();
+      else if (user && !user.is_anonymous && !preview) finish();
     }
     void load().catch(() => {
       if (active) setError('계정 상태를 불러오지 못했어요.');
     });
     return () => { active = false; };
-  }, [attempt, finish]);
+  }, [attempt, finish, preview]);
 
   const switchMode = (next: Mode) => {
     setError('');
@@ -61,8 +61,7 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      await resetExhibition();
-      setExhibitionMode(false);
+      await selectExhibitionMode(false);
       router.replace('/welcome');
     } catch (cause) {
       setError(accountError(cause));
@@ -188,6 +187,8 @@ export default function Login() {
             setError('');
             setAttempt((value) => value + 1);
           }} /> : <ActivityIndicator accessibilityLabel="계정 확인 중" color={colors.ink} />
+        ) : preview && account.user && !account.user.is_anonymous && !account.pending ? (
+          <PillButton label="현재 계정으로 계속" onPress={finish} />
         ) : !exhibitionMode ? (
           <>
             {!guest && !account.pending && mode !== 'link' ? (

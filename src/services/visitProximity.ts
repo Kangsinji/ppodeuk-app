@@ -17,6 +17,16 @@ export function isVisitPoint(coords: { latitude: number | null; longitude: numbe
     (latitude !== 0 || longitude !== 0);
 }
 
+export function getExhibitionVisitPoint() {
+  const lat = process.env.EXPO_PUBLIC_EXHIBITION_LATITUDE?.trim();
+  const lon = process.env.EXPO_PUBLIC_EXHIBITION_LONGITUDE?.trim();
+  // Official CAU Art & Technology campus map, Davinci Campus building 810.
+  if (!lat && !lon) return { latitude: 37.0010925, longitude: 127.2290059 };
+  if (!lat || !lon) return undefined;
+  const point = { latitude: Number(lat), longitude: Number(lon) };
+  return isVisitPoint(point) ? point : undefined;
+}
+
 export const VISIT_RADIUS_METERS = 150;
 const MAX_ACCURACY_METERS = 75;
 const radians = (degrees: number) => degrees * Math.PI / 180;

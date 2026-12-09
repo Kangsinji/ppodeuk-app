@@ -5,11 +5,12 @@ import * as Location from 'expo-location';
 import BathCharacter from '@/components/graphics/BathCharacter';
 import { Card, Page, PillButton, T, TopBar, go } from '@/components/ui';
 import { useAsyncData } from '@/hooks/use-async-data';
+import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { loadLocationVisit, saveLocationVisit } from '@/lib/locationVisits';
 import { getBathById, getCuratedBathById } from '@/services/bathService';
-import { checkVisitProximity, getCuratedVisitPoint, isVisitPoint, VISIT_RADIUS_METERS } from '@/services/visitProximity';
+import { checkVisitProximity, getCuratedVisitPoint, getExhibitionVisitPoint, isVisitPoint, VISIT_RADIUS_METERS } from '@/services/visitProximity';
 import { useAccountUser } from '@/hooks/use-account-user';
-import { getCuratedReviewBathId, reviewPlace, startGuestLocationReview } from '@/services/visitReviewService';
+import { getCuratedReviewBathId, reviewPlace, startGuestLocationVisit } from '@/services/visitReviewService';
 import { colors } from '@/theme';
 
 async function currentPosition() {
@@ -31,30 +32,32 @@ async function currentPosition() {
 }
 
 export default function VerifyLocationRoute() {
-  const { id, curatedId, test, purpose } = useLocalSearchParams<{ id?: string; curatedId?: string; test?: string; purpose?: string }>();
+  const { id, curatedId, test, purpose, date } = useLocalSearchParams<{ id?: string; curatedId?: string; test?: string; purpose?: string; date?: string }>();
   const testMode = __DEV__ && test === '1' && !id && !curatedId;
+  const flow = !testMode && (purpose === 'review' || (exhibitionMode && purpose === 'record')) ? purpose : undefined;
   return <VerifyLocation key={testMode ? 'test' : `${id ?? ''}:${curatedId ?? ''}:${purpose ?? ''}`}
-    bathId={id} curatedId={curatedId} reviewFlow={purpose === 'review' && !testMode} testMode={testMode} />;
+    bathId={id} curatedId={curatedId} flow={flow} date={date} testMode={testMode} />;
 }
 
-function VerifyLocation({ bathId, curatedId, reviewFlow, testMode }: {
-  bathId?: string; curatedId?: string; reviewFlow: boolean; testMode: boolean;
+function VerifyLocation({ bathId, curatedId, flow, date, testMode }: {
+  bathId?: string; curatedId?: string; flow?: 'review' | 'record'; date?: string; testMode: boolean;
 }) {
   const user = useAccountUser();
+  const booth = exhibitionMode && !testMode;
   const visitId = curatedId ? `curated:${curatedId}` : bathId;
   const load = useCallback(async () => {
     if (!visitId) return null;
-    const curatedPoint = curatedId ? getCuratedVisitPoint(curatedId) : undefined;
-    const publicId = curatedId ? (curatedPoint ? undefined : await getCuratedReviewBathId(curatedId)) : bathId;
+    const curatedPoint = !booth && curatedId ? getCuratedVisitPoint(curatedId) : undefined;
+    const publicId = curatedId ? (booth || curatedPoint ? undefined : await getCuratedReviewBathId(curatedId)) : bathId;
     const [bath, curated, visit] = await Promise.all([
       publicId ? getBathById(publicId) : null,
       curatedId ? getCuratedBathById(curatedId) : null,
       loadLocationVisit(visitId),
     ]);
     const name = curatedId ? curated?.name : bath?.name;
-    const venue = name ? curatedPoint ?? (bath && isVisitPoint(bath) ? bath : undefined) : undefined;
+    const venue = name ? (booth ? getExhibitionVisitPoint() : curatedPoint ?? (bath && isVisitPoint(bath) ? bath : undefined)) : undefined;
     return { name, venue, visit };
-  }, [bathId, curatedId, visitId]);
+  }, [bathId, booth, curatedId, visitId]);
   const { data, loading, error, retry } = useAsyncData(load);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -97,7 +100,7 @@ function VerifyLocation({ bathId, curatedId, reviewFlow, testMode }: {
       if (position.mocked || Date.now() - position.timestamp > 30_000 || result === 'inaccurate') {
         setStatus('위치를 정확히 확인하기 어려워요. 정밀 위치를 켜거나 창가에서 다시 시도해 주세요.');
       } else if (result === 'outside') {
-        setStatus('목욕탕 근처에서 다시 시도해 주세요.');
+        setStatus(booth ? '체험 목욕탕 입구 주변에서 다시 시도하거나 QR을 찍어 주세요.' : '목욕탕 근처에서 다시 시도해 주세요.');
       } else if (testMode) {
         setTestPassed(true);
       } else if (venue && visitId) {
@@ -116,14 +119,18 @@ function VerifyLocation({ bathId, curatedId, reviewFlow, testMode }: {
     }
   };
 
-  async function writeReview() {
+  async function continueExperience() {
     const place = curatedId ? reviewPlace(undefined, curatedId) : reviewPlace(bathId, undefined);
-    if (!verifiedAt || !place || startingReview.current) return;
+    if (!verifiedAt || !flow || !place || startingReview.current) return;
     startingReview.current = true;
     try {
-      const reviewId = await startGuestLocationReview(place);
-      if (!reviewId || !active.current) return;
-      router.replace({ pathname: '/review-write', params: { purpose: 'review', visitId: reviewId,
+      const experienceId = await startGuestLocationVisit(place, flow);
+      if (!experienceId || !active.current) return;
+      if (flow === 'record') {
+        router.replace({ pathname: '/ticket', params: { bath: data?.name ?? '', visitId: experienceId, ...(bathId && !curatedId ? { bathId } : {}), ...(date ? { date } : {}) } });
+        return;
+      }
+      router.replace({ pathname: '/review-write', params: { purpose: 'review', visitId: experienceId,
         ...(curatedId ? { curatedId } : bathId ? { bathId } : {}) } });
     } catch (error) {
       if (active.current) setStatus(error instanceof Error ? error.message : '후기 화면을 열지 못했어요.');
@@ -138,7 +145,7 @@ function VerifyLocation({ bathId, curatedId, reviewFlow, testMode }: {
   };
   return (
     <Page>
-      <TopBar title={testMode ? '개발용 위치 확인' : '위치로 방문 인증'} onBack={close} />
+      <TopBar title={testMode ? '개발용 위치 확인' : booth ? '전시 위치 인증' : '위치로 방문 인증'} onBack={close} />
       <View style={{ padding: 24, gap: 16 }}>
         <View style={{ alignItems: 'center', paddingVertical: 12 }}>
           <BathCharacter color="mint" size={106} towel />
@@ -147,7 +154,9 @@ function VerifyLocation({ bathId, curatedId, reviewFlow, testMode }: {
         {testMode ? (
           <T color={colors.sub}>현재 위치를 테스트 장소로 사용해요. 방문 기록은 저장되지 않아요.</T>
         ) : venue ? (
-          <T color={colors.sub}>목욕탕에서 {VISIT_RADIUS_METERS}m 안에 있을 때 확인할 수 있어요. 방문 확인 결과는 이 기기에 저장돼요.</T>
+          <T color={colors.sub}>{booth
+            ? '중앙대 다빈치캠퍼스 810관 6층의 체험 목욕탕 입구에서 위치를 확인해 보세요.'
+            : `목욕탕에서 ${VISIT_RADIUS_METERS}m 안에 있을 때 확인할 수 있어요. 방문 확인 결과는 이 기기에 저장돼요.`}</T>
         ) : null}
         {!testMode && loading ? <T color={colors.sub}>목욕탕 위치를 불러오는 중이에요.</T> : null}
         {!testMode && error ? (
@@ -157,11 +166,11 @@ function VerifyLocation({ bathId, curatedId, reviewFlow, testMode }: {
           </>
         ) : null}
         {!testMode && !loading && !error && !venue ? (
-          <T color={colors.warnInk}>위치 정보가 등록된 목욕탕에서 인증을 시작해 주세요.</T>
+          <T color={colors.warnInk}>{booth ? '전시 위치가 아직 설정되지 않았어요. 입구에 있는 전시 QR을 이용해 주세요.' : '위치 정보가 등록된 목욕탕에서 인증을 시작해 주세요.'}</T>
         ) : null}
         {confirmedAt || testPassed ? (
           <Card style={{ gap: 4, backgroundColor: colors.mintBg }}>
-            <T w="b" color={colors.mintDeep}>{testPassed ? '휴대폰 위치를 확인했어요!' : '위치 방문 확인 완료'}</T>
+            <T w="b" color={colors.mintDeep}>{testPassed ? '휴대폰 위치를 확인했어요!' : booth ? '전시 위치 확인 완료' : '위치 방문 확인 완료'}</T>
             {confirmedAt ? <T size={12} color={colors.mintDeep}>{new Date(confirmedAt).toLocaleString('ko-KR')}</T> : null}
           </Card>
         ) : null}
@@ -175,10 +184,14 @@ function VerifyLocation({ bathId, curatedId, reviewFlow, testMode }: {
             label={busy ? '위치 확인 중…' : status || confirmedAt || testPassed ? '다시 위치 확인' : '현재 위치 확인'}
             onPress={() => void check()} />
         ) : null}
-        {reviewFlow && verifiedAt && user?.is_anonymous ? (
-          <PillButton kind="outline" label="이 기기에 후기 남기기" onPress={() => void writeReview()} />
+        {flow && verifiedAt && user?.is_anonymous ? (
+          <PillButton kind="outline" label={flow === 'record' ? '전시 체험권 보기' : '이 기기에 후기 남기기'} onPress={() => void continueExperience()} />
         ) : null}
-        {reviewFlow && !user?.is_anonymous ? <T color={colors.sub}>위치로 확인한 후기는 게스트로 작성할 수 있어요.</T> : null}
+        {booth && flow ? <PillButton kind="outline" label="QR 인증으로 돌아가기" onPress={() => {
+          router.replace({ pathname: '/verify', params: { purpose: flow,
+            ...(bathId ? { bathId } : {}), ...(curatedId ? { curatedId } : {}), ...(date ? { date } : {}) } });
+        }} /> : null}
+        {flow === 'review' && !user?.is_anonymous ? <T color={colors.sub}>위치로 확인한 후기는 게스트로 작성할 수 있어요.</T> : null}
         {settings ? <PillButton kind="outline" label="설정 열기" onPress={() => {
           void Linking.openSettings().catch(() => setStatus('휴대폰 설정에서 위치 권한을 확인해 주세요.'));
         }} /> : null}

@@ -6,6 +6,7 @@ import { BathReviews } from '@/components/reviews/BathReviews';
 import { getBathById, getBathMapUrl, getCuratedBathById } from '@/services/bathService';
 import { formatStation } from '@/services/bathDisplay';
 import { isVisitPoint } from '@/services/visitProximity';
+import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { useAsyncData } from '@/hooks/use-async-data';
 import legacyIds from '@/data/legacy-bath-ids.json';
 import { colors } from '@/theme';
@@ -63,7 +64,7 @@ export default function BathDetail() {
           .catch(() => Alert.alert('지도를 열지 못했어요', '잠시 후 다시 시도해 주세요.'));
       }} />
       <PillButton kind="ghost" label="바구니 챙기기" onPress={() => go({ pathname: '/checklist', params: { bath: name } })} />
-      {bath && isVisitPoint(bath) ? (
+      {!exhibitionMode && bath && isVisitPoint(bath) ? (
         <PillButton kind="outline" icon="map-pin" label="위치로 방문 인증"
           onPress={() => go({ pathname: '/verify-location', params: { id: bath.id } })} />
       ) : null}
