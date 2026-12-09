@@ -1,8 +1,14 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Linking, Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Blob } from '@/components/Blob';
 import { Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
+import { useAsyncData } from '@/hooks/use-async-data';
+import { exhibitionMode } from '@/lib/exhibitionStorage';
+import { exhibitionQrPayload } from '@/lib/exhibition';
+import { getCuratedReviewBathId, getReviewPlace, reviewPlace, verifyVisitQr } from '@/services/visitReviewService';
 import { colors } from '@/theme';
 
 const METHODS = [
@@ -13,39 +19,153 @@ const METHODS = [
 
 // 05 방문 인증
 export default function Verify() {
+  const { purpose, bathId, curatedId, date } = useLocalSearchParams<{ purpose?: string; bathId?: string; curatedId?: string; date?: string }>();
+  const flow = purpose === 'review' || purpose === 'record' ? purpose : undefined;
+  const publicId = typeof bathId === 'string' && bathId ? bathId : undefined;
+  const editorialId = typeof curatedId === 'string' && curatedId ? curatedId : undefined;
+  return <VisitVerification key={`${flow ?? 'demo'}:${publicId ?? ''}:${editorialId ?? ''}`}
+    purpose={flow} bathId={publicId} curatedId={editorialId} date={typeof date === 'string' ? date : undefined} />;
+}
+
+function VisitVerification({ purpose, bathId, curatedId, date }: {
+  purpose?: 'review' | 'record'; bathId?: string; curatedId?: string; date?: string;
+}) {
   const [m, setM] = useState('qr');
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
+  const [scanning, setScanning] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [message, setMessage] = useState('');
+  const scene = useRef(0);
+  const scannerOpen = useRef(false);
+  const requestInFlight = useRef(false);
+  const loadBath = useCallback(async () => {
+    if (!purpose) return null;
+    const linkedId = !bathId && curatedId ? await getCuratedReviewBathId(curatedId) : undefined;
+    const place = reviewPlace(bathId ?? linkedId, curatedId);
+    if (!place) return null;
+    const bath = await getReviewPlace(place);
+    return bath ? { place, bath } : null;
+  }, [bathId, curatedId, purpose]);
+  const { data: destination, loading, error, retry } = useAsyncData(loadBath);
+
+  useFocusEffect(useCallback(() => () => {
+    scene.current += 1;
+    closeScanner();
+  }, []));
+
+  function closeScanner() {
+    scannerOpen.current = false;
+    setScanning(false);
+  }
+
+  async function openScanner() {
+    const currentScene = scene.current;
+    setMessage('');
+    try {
+      const currentPermission = await getPermission();
+      if (currentPermission.granted || (currentPermission.canAskAgain && (await requestPermission()).granted)) {
+        if (currentScene === scene.current) {
+          scannerOpen.current = true;
+          setScanning(true);
+        }
+      } else if (currentScene === scene.current) {
+        setMessage('QR을 스캔하려면 카메라 접근을 허용해 주세요.');
+      }
+    } catch {
+      if (currentScene === scene.current) setMessage('카메라를 열지 못했어요. 권한을 확인하고 다시 시도해 주세요.');
+    }
+  }
+
+  async function scanQr({ data }: BarcodeScanningResult) {
+    if (!scannerOpen.current || !destination || !purpose || requestInFlight.current) return;
+    const { bath } = destination;
+    const place = curatedId && data.trim() === exhibitionQrPayload
+      ? { source: 'curated' as const, id: curatedId } : destination.place;
+    const currentScene = scene.current;
+    requestInFlight.current = true;
+    closeScanner();
+    setVerifying(true);
+    try {
+      const visitId = await verifyVisitQr(place, data, purpose);
+      if (currentScene !== scene.current) return;
+      if (!visitId) {
+        setMessage('다른 목욕탕의 QR이거나 만료·사용된 QR이에요. 이 시설의 새 QR을 받아 주세요.');
+        return;
+      }
+      const publicParams = place.source === 'public' ? { bathId: place.id } : {};
+      if (purpose === 'review') {
+        const reviewCuratedId = place.source === 'curated' ? place.id : curatedId;
+        router.replace({ pathname: '/review-write', params: {
+          purpose, visitId, ...publicParams, ...(reviewCuratedId ? { curatedId: reviewCuratedId } : {}),
+        } });
+      } else {
+        const params = { bath: bath.name, ...publicParams, ...(date ? { date } : {}) };
+        if (exhibitionMode) router.replace({ pathname: '/ticket', params: { ...params, visitId } });
+        else router.replace({ pathname: '/record', params });
+      }
+    } catch (error) {
+      if (currentScene === scene.current) {
+        setMessage(error instanceof Error ? error.message : '방문 인증을 확인하지 못했어요. 다시 스캔해 주세요.');
+      }
+    } finally {
+      requestInFlight.current = false;
+      setVerifying(false);
+    }
+  }
+
+  if (purpose && !destination) {
+    return (
+      <Page>
+        <TopBar title="방문 인증" />
+        <View style={{ padding: 24, gap: 12 }}>
+          <T>{loading ? '목욕탕 정보를 불러오는 중이에요.' : error ? '목욕탕 정보를 불러오지 못했어요.' : '인증할 목욕탕을 먼저 선택해 주세요.'}</T>
+          {error ? <PillButton kind="outline" label="다시 시도" onPress={retry} /> : null}
+        </View>
+      </Page>
+    );
+  }
+
   return (
     <Page>
-      <TopBar title="방문 인증 예시" />
+      <TopBar title={purpose ? exhibitionMode ? '전시 방문 인증' : '방문 인증' : '방문 인증 예시'} />
       <View style={{ paddingHorizontal: 24, paddingTop: 18 }}>
-        <T w="x" size={24}>{'을지로 청수탕에\n다녀오셨군요!'}</T>
-        <T size={14} color={colors.sub} style={{ marginTop: 6 }}>인증하면 오늘 기록이 입장권이 돼요</T>
+        <T w="x" size={24}>{`${destination?.bath.name ?? '을지로 청수탕'}에\n다녀오셨군요!`}</T>
+        <T size={14} color={colors.sub} style={{ marginTop: 6 }}>{purpose === 'review' ? '방문을 인증하면 후기를 쓸 수 있어요.'
+          : purpose ? '방문을 인증하고 목욕 기록을 남겨 보세요.' : '인증하면 오늘 기록이 입장권이 돼요'}</T>
       </View>
 
-      <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
+      {scanning ? (
+        <View style={{ height: 240, margin: 24, borderRadius: 18, overflow: 'hidden' }}>
+          <CameraView style={{ flex: 1 }} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={scanQr}
+            onMountError={() => { closeScanner(); setMessage('카메라를 시작하지 못했어요. 다시 시도해 주세요.'); }} />
+          <View pointerEvents="none" style={{ position: 'absolute', top: 36, bottom: 36, left: '20%', right: '20%',
+            borderWidth: 2, borderColor: colors.white, borderRadius: 16 }} />
+        </View>
+      ) : <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: 'rgba(111,184,240,0.10)' }} />
         <View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(111,184,240,0.16)' }} />
         <View style={{ position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(111,184,240,0.24)' }} />
         <Blob size={78} color="blue" />
-        <Row gap={6} style={{ position: 'absolute', bottom: 6, height: 32, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.ink }}>
+        {!purpose ? <Row gap={6} style={{ position: 'absolute', bottom: 6, height: 32, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.ink }}>
           <Feather name="check" size={13} color="#7EE2C4" />
           <T w="m" size={13} color={colors.white}>위치 확인 문구 예시</T>
-        </Row>
-      </View>
+        </Row> : null}
+      </View>}
 
       <View style={{ paddingHorizontal: 24, paddingTop: 16, gap: 8 }}>
         <T w="b" size={13} color="#3A3A3A">인증 방법</T>
         {METHODS.map((x) => {
           const on = m === x.id;
+          const unavailable = Boolean(purpose && x.id !== 'qr');
           return (
-            <Pressable key={x.id} onPress={() => setM(x.id)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+            <Pressable key={x.id} onPress={() => setM(x.id)} disabled={unavailable} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: unavailable }}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: on ? colors.ink : 'transparent' }}>
               <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : colors.white, borderWidth: on ? 0 : 2, borderColor: '#CFCBC3' }}>
                 {on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.white }} /> : null}
               </View>
               <View style={{ flex: 1 }}>
                 <T w="b" size={15}>{x.name}</T>
-                <T size={12} color={colors.sub}>{x.desc}</T>
+                <T size={12} color={colors.sub}>{unavailable ? '아직 이용할 수 없어요.' : purpose && exhibitionMode ? '전시장에 인쇄된 뽀득 QR을 스캔해 주세요.' : x.desc}</T>
               </View>
               <T w="b" size={11}>{x.badge}</T>
             </Pressable>
@@ -53,10 +173,22 @@ export default function Verify() {
         })}
       </View>
 
-      <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingBottom: 12 }}>
+      {purpose ? (
+        <View style={{ marginTop: 'auto', padding: 24, gap: 10 }}>
+          {message ? <View accessibilityLiveRegion="polite"><T color={colors.warnInk}>{message}</T></View> : null}
+          {permission && !permission.granted && !permission.canAskAgain ? (
+            <PillButton kind="outline" label="카메라 설정 열기" onPress={() => {
+              void Linking.openSettings().catch(() => setMessage('설정 앱에서 카메라 권한을 허용해 주세요.'));
+            }} />
+          ) : null}
+          {scanning ? <PillButton kind="outline" label="스캔 취소" onPress={closeScanner} /> : (
+            <PillButton label={verifying ? '방문을 확인하는 중…' : '방문 인증 QR 스캔'} disabled={verifying} onPress={openScanner} />
+          )}
+        </View>
+      ) : <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingBottom: 12 }}>
         <T size={12} color={colors.sub} style={{ textAlign: 'center', marginBottom: 10 }}>방문 후 24시간 안에 인증할 수 있어요</T>
         <PillButton label="입장권 예시 보기" onPress={() => go('/ticket')} />
-      </View>
+      </View>}
     </Page>
   );
 }

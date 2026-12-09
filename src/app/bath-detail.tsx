@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Alert, Linking, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
+import { BathReviews } from '@/components/reviews/BathReviews';
 import { getBathById, getBathMapUrl, getCuratedBathById } from '@/services/bathService';
 import { formatStation } from '@/services/bathDisplay';
 import { useAsyncData } from '@/hooks/use-async-data';
@@ -54,9 +55,8 @@ export default function BathDetail() {
       </Page>
     );
   }
-  const actions = (name: string, address: string, bathId?: string) => (
+  const actions = (name: string, address: string) => (
     <View style={{ marginTop: 16, gap: 8 }}>
-      <PillButton label="다녀왔어요 · 기록하기" onPress={() => go({ pathname: '/record', params: { bath: name, ...(bathId ? { bathId } : {}) } })} />
       <PillButton kind="outline" label="지도에서 보기" onPress={() => {
         void Linking.openURL(getBathMapUrl(name, address))
           .catch(() => Alert.alert('지도를 열지 못했어요', '잠시 후 다시 시도해 주세요.'));
@@ -97,8 +97,9 @@ export default function BathDetail() {
             <T w="b" size={13} color={colors.warnInk}>아직 확인 전이에요</T>
             <T size={12} color={colors.warnInk} style={{ marginTop: 4 }}>냉탕, 세신, 비치품, 운영 시간, 휴무, 요금은 방문 전에 확인해 주세요.</T>
           </View>
-          {actions(b.name, b.address || b.road_address || [b.province, b.district].filter(Boolean).join(' '), b.id)}
+          {actions(b.name, b.address || b.road_address || [b.province, b.district].filter(Boolean).join(' '))}
           <T size={11} color={colors.sub} style={{ marginTop: 12 }}>출처: {b.source || '목욕장업 인허가 공공데이터'}</T>
+          <BathReviews key={b.id} bathId={b.id} />
         </View>
       </Page>
     );
@@ -125,6 +126,7 @@ export default function BathDetail() {
         </View>
         {actions(c.name, c.address || '')}
         <T size={11} color={colors.sub} style={{ marginTop: 12 }}>조사일 {c.survey_date} · 신뢰도 {c.trust} · 방문 전 전화로 확인을 권해요</T>
+        <BathReviews key={c.id} curatedId={c.id} />
       </View>
     </Page>
   );

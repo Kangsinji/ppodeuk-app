@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import type { User } from '@supabase/supabase-js';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Blob } from '@/components/Blob';
 import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
 import { Card, PillButton, Row, Screen, T, go } from '@/components/ui';
-import { accountError, currentAccount, pendingEmail, signOut } from '@/lib/account';
-import { supabaseReady } from '@/lib/supabase';
+import { accountError, currentAccount, getSignupProfile, pendingEmail, signOut } from '@/lib/account';
+import { exhibitionMode, setExhibitionMode } from '@/lib/exhibitionStorage';
+import { clearGuestExperience, resetExhibition } from '@/lib/exhibition';
 import { colors } from '@/theme';
 
 // 13 진심러 프로필 (마이)
@@ -28,19 +29,35 @@ export default function Profile() {
     return () => { active = false; };
   }, []));
 
-  const signedIn = account?.user && !account.user.is_anonymous && !account.pending;
+  const signedIn = account?.user && !account.user.is_anonymous && !account.pending ? account.user : null;
+  const signupProfile = signedIn ? getSignupProfile(signedIn) : null;
+  const guest = account?.user?.is_anonymous;
   const logout = async () => {
     setBusy(true);
     setError('');
     try {
+      if (exhibitionMode) {
+        await resetExhibition();
+        setExhibitionMode(false);
+        if (router.canDismiss()) router.dismissAll();
+        router.replace('/welcome');
+        return;
+      }
       await signOut();
       setAccount({ user: null });
+      if (account?.user?.is_anonymous) await clearGuestExperience(account.user.id);
     } catch (cause) {
       setError(accountError(cause));
     } finally {
       setBusy(false);
     }
   };
+  function confirmGuestLogout() {
+    Alert.alert(exhibitionMode ? '전시 체험 초기화' : '게스트 로그아웃',
+      exhibitionMode ? '이 기기의 전시 후기, 기록, 취향, 입장권과 게스트 세션을 초기화할까요?'
+        : '로그아웃하면 이 기기의 전시 후기와 사진을 지워요. 이 게스트 계정의 목욕 기록에 다시 접근하기 어려울 수 있어요.',
+      [{ text: '취소', style: 'cancel' }, { text: exhibitionMode ? '초기화' : '로그아웃', style: 'destructive', onPress: () => void logout() }]);
+  }
   return (
     <View style={{ flex: 1 }}>
       <Screen bottomPad={NAV_SPACE}>
@@ -48,22 +65,25 @@ export default function Profile() {
           <Blob size={76} color="blue" towel />
           <View style={{ flex: 1 }}>
             <T w="x" size={22}>마이</T>
-            <T size={13} color={colors.sub}>{signedIn ? account.user?.email : '내 목욕 기록과 설정'}</T>
+            {signupProfile?.nickname ? <T w="b" size={16}>{signupProfile.nickname}</T> : null}
+            <T size={13} color={colors.sub}>{exhibitionMode ? '졸업전시 체험' : signedIn?.email ?? '내 목욕 기록과 설정'}</T>
+            {signupProfile?.gender ? <T size={13} color={colors.sub}>성별 {signupProfile.gender}</T> : null}
           </View>
         </Row>
 
         <Card style={{ marginHorizontal: 24, marginTop: 16, gap: 8 }}>
           <T w="b">계정</T>
+          {guest ? <T size={13} color={colors.sub}>{exhibitionMode ? '전시 게스트로 이용 중' : '게스트로 로그인 중'}</T> : null}
           {error ? <T size={13} color={colors.warnInk}>{error}</T> : null}
           {!account && !error ? <T size={13} color={colors.sub}>계정 확인 중…</T> : null}
           {account && signedIn ? (
             <PillButton kind="outline" label={busy ? '처리 중…' : '이 기기에서 로그아웃'} disabled={busy} onPress={() => void logout()} />
-          ) : account ? (
-            <PillButton kind="outline" label={account.pending ? '이메일 연결 계속하기' : '로그인 · 회원가입'} onPress={() => go('/login')} />
+          ) : account && (!exhibitionMode || !guest) ? (
+            <PillButton kind="outline" label={exhibitionMode ? '게스트로 시작하기' : '로그인 · 회원가입'} onPress={() => go('/login')} />
           ) : null}
-          {account?.user?.is_anonymous && !account.pending && supabaseReady ? (
-            <PillButton kind="ghost" label="게스트 기록에 이메일 연결"
-              onPress={() => go({ pathname: '/login', params: { mode: 'link' } })} />
+          {guest || exhibitionMode ? (
+            <PillButton kind="outline" disabled={busy || !account} label={busy ? '처리 중…' : exhibitionMode ? '체험 초기화 · 게스트 로그아웃' : '게스트 로그아웃'}
+              onPress={confirmGuestLogout} />
           ) : null}
         </Card>
 
@@ -81,14 +101,14 @@ export default function Profile() {
           <PillButton kind="outline" label="취향 수정" onPress={() => go({ pathname: '/onboarding', params: { edit: '1' } })} />
         </View>
 
-        <View style={{ marginHorizontal: 24, marginTop: 16, gap: 6 }}>
+        {!exhibitionMode ? <View style={{ marginHorizontal: 24, marginTop: 16, gap: 6 }}>
           <Pressable onPress={() => go('/owner')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 16, backgroundColor: colors.white }}>
             <T w="m" size={14}>사장님 모드로 보기</T><Feather name="chevron-right" size={18} color={colors.sub} />
           </Pressable>
           <Pressable onPress={() => go('/screens')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 16, backgroundColor: colors.white }}>
             <T w="m" size={14}>전체 화면 목록 (개발용)</T><Feather name="chevron-right" size={18} color={colors.sub} />
           </Pressable>
-        </View>
+        </View> : null}
       </Screen>
       <BottomNav active="profile" />
     </View>

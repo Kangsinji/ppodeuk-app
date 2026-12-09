@@ -72,6 +72,8 @@ export default function Search() {
   const openBath = (source: 'public' | 'curated', bath: { id: string; name: string }) => {
     if (mode === 'record') {
       go({ pathname: '/record', params: { bath: bath.name, bathId: source === 'public' ? bath.id : undefined, date } });
+    } else if (mode === 'verify-record') {
+      go({ pathname: '/verify', params: { purpose: 'record', date, ...(source === 'public' ? { bathId: bath.id } : { curatedId: bath.id }) } });
     } else {
       go(bathDetailHref(source, bath.id));
     }

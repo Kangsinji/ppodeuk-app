@@ -5,6 +5,7 @@ import { isAuthError } from '@supabase/supabase-js';
 import type { User } from '@supabase/supabase-js';
 import { currentAccount } from './account';
 import { ensureUser, supabase, supabaseReady } from './supabase';
+import { exhibitionMode, experienceKey } from './exhibitionStorage';
 import type { Cat } from '@/data/records';
 
 // DB의 records 한 줄
@@ -41,6 +42,7 @@ const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 export const todayLabel = (d = new Date()) => `${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${WEEK[d.getDay()]})`;
 
 const LOCAL_KEY = 'ppodeuk.records.v1';
+const EXHIBITION_KEY = experienceKey(LOCAL_KEY, true);
 let pendingLocalWrite = Promise.resolve();
 
 export const isLocalRecord = (id: string) => id.startsWith('local-');
@@ -53,11 +55,7 @@ async function readStoredRecords(key: string): Promise<RecordRow[]> {
 }
 
 async function readLocalRecords(user: User | null): Promise<RecordRow[]> {
-  if (!user) return readStoredRecords(LOCAL_KEY);
-  const accountRows = readStoredRecords(accountStorageKey(user.id));
-  if (!user.is_anonymous) return accountRows;
-  const [rows, guestRows] = await Promise.all([accountRows, readStoredRecords(LOCAL_KEY)]);
-  return [...rows, ...guestRows];
+  return readStoredRecords(user ? accountStorageKey(user.id) : LOCAL_KEY);
 }
 
 function queueLocalWrite(task: () => Promise<void>): Promise<void> {
@@ -81,11 +79,13 @@ async function saveLocalRecord(values: NewRecord & { recorded_on: string }, key:
 
 export async function saveRecord(record: NewRecord): Promise<RecordRow> {
   const values = { ...record, recorded_on: record.recorded_on ?? todayStr() };
+  if (exhibitionMode) return saveLocalRecord({ ...values, is_public: false }, EXHIBITION_KEY);
   if (!supabaseReady) return saveLocalRecord(values, LOCAL_KEY);
+  const client = supabase;
 
   let userId: string;
   try {
-    userId = await ensureUser();
+    userId = await ensureUser(client);
   } catch (error) {
     if (isAuthError(error) && error.code === 'anonymous_provider_disabled') {
       return saveLocalRecord(values, LOCAL_KEY);
@@ -96,29 +96,23 @@ export async function saveRecord(record: NewRecord): Promise<RecordRow> {
   const { bath_id, ...recordValues } = values;
   const payload = { ...recordValues, user_id: userId };
   const insertValues = bath_id ? { ...payload, bath_id } : payload;
-  let result = await supabase.from('records').insert(insertValues).select().single();
+  let result = await client.from('records').insert(insertValues).select().single();
   if (bath_id && result.error?.code === 'PGRST204' && result.error.message.includes('bath_id')) {
-    result = await supabase.from('records').insert(payload).select().single();
+    result = await client.from('records').insert(payload).select().single();
   }
   if (result.error?.code === 'PGRST205') return saveLocalRecord(values, accountStorageKey(userId));
   if (result.error) throw new Error(result.error.message);
   return result.data as RecordRow;
 }
 
-function changeLocalRecord(user: User | null, id: string, changes?: RecordChanges): Promise<void> {
+function changeLocalRecord(key: string, id: string, changes?: RecordChanges): Promise<void> {
   return queueLocalWrite(async () => {
-    const keys = user ? [accountStorageKey(user.id)] : [];
-    if (!user || user.is_anonymous) keys.push(LOCAL_KEY);
-    for (const key of keys) {
-      const rows = await readStoredRecords(key);
-      const index = rows.findIndex((row) => row.id === id);
-      if (index === -1) continue;
-      if (changes) rows[index] = { ...rows[index], ...changes };
-      else rows.splice(index, 1);
-      await AsyncStorage.setItem(key, JSON.stringify(rows));
-      return;
-    }
-    throw new Error('이 기록을 찾을 수 없어요.');
+    const rows = await readStoredRecords(key);
+    const index = rows.findIndex((row) => row.id === id);
+    if (index === -1) throw new Error('이 기록을 찾을 수 없어요.');
+    if (changes) rows[index] = { ...rows[index], ...changes };
+    else rows.splice(index, 1);
+    await AsyncStorage.setItem(key, JSON.stringify(rows));
   });
 }
 
@@ -128,39 +122,47 @@ export async function updateRecord(record: RecordRow, changes: RecordChanges): P
     JSON.stringify(value) !== JSON.stringify(record[key as keyof RecordChanges]));
   if (!edited.length) return;
   const patch: RecordChanges = Object.fromEntries(edited);
-  const user = await currentAccount();
-  if (isLocalRecord(record.id)) return changeLocalRecord(user, record.id, patch);
+  if (exhibitionMode) return changeLocalRecord(EXHIBITION_KEY, record.id, patch);
+  const client = supabase;
+  const user = await currentAccount(client);
+  if (isLocalRecord(record.id)) return changeLocalRecord(user ? accountStorageKey(user.id) : LOCAL_KEY, record.id, patch);
   if (!user) throw new Error('로그인한 뒤 다시 시도해 주세요.');
-  const { data, error } = await supabase.from('records').update(patch)
+  const { data, error } = await client.from('records').update(patch)
     .eq('id', record.id).eq('user_id', user.id).select('id').maybeSingle();
   if (error || !data) throw new Error(error?.message ?? '이 기록을 찾을 수 없어요.');
 }
 
 export async function deleteRecord(id: string): Promise<void> {
-  const user = await currentAccount();
-  if (isLocalRecord(id)) return changeLocalRecord(user, id);
+  if (exhibitionMode) return changeLocalRecord(EXHIBITION_KEY, id);
+  const client = supabase;
+  const user = await currentAccount(client);
+  if (isLocalRecord(id)) return changeLocalRecord(user ? accountStorageKey(user.id) : LOCAL_KEY, id);
   if (!user) throw new Error('로그인한 뒤 다시 시도해 주세요.');
-  const { data, error } = await supabase.from('records').delete()
+  const { data, error } = await client.from('records').delete()
     .eq('id', id).eq('user_id', user.id).select('id').maybeSingle();
   if (error || !data) throw new Error(error?.message ?? '이 기록을 찾을 수 없어요.');
 }
 
 export async function fetchRecord(id: string): Promise<RecordRow | null> {
-  const user = await currentAccount();
+  if (exhibitionMode) return (await readStoredRecords(EXHIBITION_KEY)).find((row) => row.id === id) ?? null;
+  const client = supabase;
+  const user = await currentAccount(client);
   if (isLocalRecord(id)) return (await readLocalRecords(user)).find((row) => row.id === id) ?? null;
   if (!user) return null;
-  const { data, error } = await supabase.from('records').select('*').eq('user_id', user.id).eq('id', id).maybeSingle();
+  const { data, error } = await client.from('records').select('*').eq('user_id', user.id).eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
   return data as RecordRow | null;
 }
 
 async function fetchRange(from: string, to: string): Promise<RecordRow[]> {
-  const user = await currentAccount();
-  const local = (await readLocalRecords(user))
+  const exhibition = exhibitionMode;
+  const client = supabase;
+  const user = exhibition ? null : await currentAccount(client);
+  const local = (await (exhibition ? readStoredRecords(EXHIBITION_KEY) : readLocalRecords(user)))
     .filter((row) => row.recorded_on >= from && row.recorded_on < to);
   if (!user) return local.sort(newestFirst);
 
-  const { data, error } = await supabase
+  const { data, error } = await client
     .from('records')
     .select('*')
     .eq('user_id', user.id)
@@ -170,6 +172,10 @@ async function fetchRange(from: string, to: string): Promise<RecordRow[]> {
     .order('created_at', { ascending: false });
   if (error && error.code !== 'PGRST205') throw new Error(error.message);
   return [...local, ...((data ?? []) as RecordRow[])].sort(newestFirst);
+}
+
+export function waitForLocalRecordWrites() {
+  return pendingLocalWrite;
 }
 
 const newestFirst = (a: RecordRow, b: RecordRow) =>
