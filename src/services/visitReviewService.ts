@@ -5,6 +5,7 @@ import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { deleteExhibitionReview, getExhibitionReview, updateExhibitionReview, exhibitionQrPayload, getExhibitionReviewStatus, getExhibitionVisit, isExhibitionVisitId, listExhibitionReviews, recordExhibitionVisit, saveExhibitionReview } from '@/lib/exhibition';
 import { visitDateInKorea, type ReviewExperience } from '@/data/reviewExperience';
 import { prepareReviewPhoto } from '@/lib/reviewPhoto';
+import { trackExperienceWrite } from '@/lib/experienceWrites';
 
 export type ReviewPlace = { source: 'public' | 'curated'; id: string };
 export type ReviewSort = 'latest' | 'helpful' | 'photos';
@@ -55,7 +56,11 @@ function visitRequestError(stage: 'account' | 'verification', error: unknown) {
   return new Error('서버에서 방문 인증을 완료하지 못했어요. 연결을 확인하고 다시 스캔해 주세요.' + reference);
 }
 
-export async function verifyVisitQr(place: ReviewPlace, qr: string, purpose: 'review' | 'record') {
+export function verifyVisitQr(place: ReviewPlace, qr: string, purpose: 'review' | 'record') {
+  return trackExperienceWrite(() => redeemVisitQr(place, qr, purpose));
+}
+
+async function redeemVisitQr(place: ReviewPlace, qr: string, purpose: 'review' | 'record') {
   const exhibition = exhibitionMode;
   const client = supabase;
   const prefix = 'ppodeuk:visit-review:';
@@ -63,7 +68,6 @@ export async function verifyVisitQr(place: ReviewPlace, qr: string, purpose: 're
   const isExhibitionQr = payload === exhibitionQrPayload;
   if (exhibition && !isExhibitionQr) throw new Error('전시장에 인쇄된 뽀득 체험 QR을 스캔해 주세요.');
   if (isExhibitionQr) {
-    if (!exhibition && purpose !== 'review') throw new Error('전시 QR은 체험 후기 작성에 사용할 수 있어요.');
     const user = await currentAccount(client);
     if (client !== supabase || !user?.is_anonymous) throw new Error('전시 QR을 사용하려면 게스트로 시작해 주세요.');
     return recordExhibitionVisit(placeKey(place), user.id, purpose);
@@ -83,13 +87,15 @@ export async function verifyVisitQr(place: ReviewPlace, qr: string, purpose: 're
   return isVisitUuid(data) ? data : null;
 }
 
-export async function startGuestLocationVisit(place: ReviewPlace, purpose: 'review' | 'record') {
-  const client = supabase;
-  const user = await currentAccount(client);
-  if (client !== supabase || !user?.is_anonymous) {
-    throw new Error('위치로 확인한 후기는 게스트로 작성할 수 있어요.');
-  }
-  return recordExhibitionVisit(placeKey(place), user.id, purpose, 'location');
+export function startGuestLocationVisit(place: ReviewPlace, purpose: 'review' | 'record', expectedUserId: string) {
+  return trackExperienceWrite(async () => {
+    const client = supabase;
+    const user = await currentAccount(client);
+    if (client !== supabase || !user?.is_anonymous || user.id !== expectedUserId) {
+      throw new Error('위치를 확인한 게스트로 다시 시도해 주세요.');
+    }
+    return recordExhibitionVisit(placeKey(place), user.id, purpose, 'location');
+  });
 }
 
 export async function getVisitReviewStatus(place: ReviewPlace, visitId: string) {
@@ -135,10 +141,12 @@ export async function editOwnGuestReview(place: ReviewPlace, id: string, body: s
   return updateExhibitionReview(placeKey(place), id, user.id, reviewSummary(body), experience, photo);
 }
 
-export async function removeOwnGuestReview(place: ReviewPlace, id: string) {
-  const user = await currentAccount();
-  if (!user?.is_anonymous) throw new Error('후기를 작성한 게스트로 로그인해 주세요.');
-  return deleteExhibitionReview(placeKey(place), id, user.id);
+export function removeOwnGuestReview(place: ReviewPlace, id: string) {
+  return trackExperienceWrite(async () => {
+    const user = await currentAccount();
+    if (!user?.is_anonymous) throw new Error('후기를 작성한 게스트로 로그인해 주세요.');
+    return deleteExhibitionReview(placeKey(place), id, user.id);
+  });
 }
 
 export async function submitVisitReview(
@@ -170,7 +178,11 @@ export async function uploadVisitReviewPhoto(visitId: string, base64: string) {
   return path;
 }
 
-export async function setReviewHelpful(id: string, selected: boolean) {
+export function setReviewHelpful(id: string, selected: boolean) {
+  return trackExperienceWrite(() => persistReviewHelpful(id, selected));
+}
+
+async function persistReviewHelpful(id: string, selected: boolean) {
   const client = supabase;
   if (exhibitionMode || !await currentAccount(client) || client !== supabase) {
     throw new Error('로그인한 뒤 도움이 돼요를 누를 수 있어요.');

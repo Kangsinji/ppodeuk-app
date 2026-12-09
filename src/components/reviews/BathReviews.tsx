@@ -48,7 +48,7 @@ function ReviewCard({ review, onHelpful, busy, experienceOnly = false, onEdit, o
         </View>
       ) : null)}
       {review.photoUrl ? (
-        <Image source={review.photoUrl} accessibilityLabel="방문 후기 사진" contentFit="cover"
+        <Image source={review.photoUrl} accessibilityLabel="방문 후기 사진" contentFit="cover" cachePolicy={experienceOnly ? 'none' : 'disk'}
           style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: colors.soft }} />
       ) : review.photoUnavailable ? <T size={12} color={colors.sub}>사진을 불러오지 못했어요.</T> : null}
       {onEdit && onDelete ? confirming ? (

@@ -35,14 +35,16 @@ export default function VerifyLocationRoute() {
   const { id, curatedId, test, purpose, date } = useLocalSearchParams<{ id?: string; curatedId?: string; test?: string; purpose?: string; date?: string }>();
   const testMode = __DEV__ && test === '1' && !id && !curatedId;
   const flow = !testMode && (purpose === 'review' || (exhibitionMode && purpose === 'record')) ? purpose : undefined;
-  return <VerifyLocation key={testMode ? 'test' : `${id ?? ''}:${curatedId ?? ''}:${purpose ?? ''}`}
-    bathId={id} curatedId={curatedId} flow={flow} date={date} testMode={testMode} />;
+  const user = useAccountUser();
+  return <VerifyLocation key={JSON.stringify([testMode, id, curatedId, flow, user?.id])}
+    bathId={id} curatedId={curatedId} flow={flow} date={date} testMode={testMode} user={user} />;
 }
 
-function VerifyLocation({ bathId, curatedId, flow, date, testMode }: {
+function VerifyLocation({ bathId, curatedId, flow, date, testMode, user }: {
   bathId?: string; curatedId?: string; flow?: 'review' | 'record'; date?: string; testMode: boolean;
+  user: ReturnType<typeof useAccountUser>;
 }) {
-  const user = useAccountUser();
+  const userId = user?.id;
   const booth = exhibitionMode && !testMode;
   const visitId = curatedId ? `curated:${curatedId}` : bathId;
   const load = useCallback(async () => {
@@ -52,12 +54,12 @@ function VerifyLocation({ bathId, curatedId, flow, date, testMode }: {
     const [bath, curated, visit] = await Promise.all([
       publicId ? getBathById(publicId) : null,
       curatedId ? getCuratedBathById(curatedId) : null,
-      loadLocationVisit(visitId),
+      userId ? loadLocationVisit(userId, visitId) : null,
     ]);
     const name = curatedId ? curated?.name : bath?.name;
     const venue = name ? (booth ? getExhibitionVisitPoint() : curatedPoint ?? (bath && isVisitPoint(bath) ? bath : undefined)) : undefined;
     return { name, venue, visit };
-  }, [bathId, booth, curatedId, visitId]);
+  }, [bathId, booth, curatedId, userId, visitId]);
   const { data, loading, error, retry } = useAsyncData(load);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -103,9 +105,9 @@ function VerifyLocation({ bathId, curatedId, flow, date, testMode }: {
         setStatus(booth ? '체험 목욕탕 입구 주변에서 다시 시도하거나 QR을 찍어 주세요.' : '목욕탕 근처에서 다시 시도해 주세요.');
       } else if (testMode) {
         setTestPassed(true);
-      } else if (venue && visitId) {
+      } else if (venue && visitId && userId) {
         try {
-          const visit = await saveLocationVisit(visitId);
+          const visit = await saveLocationVisit(userId, visitId);
           if (active.current) setVerifiedAt(visit.verifiedAt);
         } catch {
           if (active.current) setStatus('방문 확인을 기기에 저장하지 못했어요. 다시 시도해 주세요.');
@@ -121,10 +123,10 @@ function VerifyLocation({ bathId, curatedId, flow, date, testMode }: {
 
   async function continueExperience() {
     const place = curatedId ? reviewPlace(undefined, curatedId) : reviewPlace(bathId, undefined);
-    if (!verifiedAt || !flow || !place || startingReview.current) return;
+    if (!verifiedAt || !flow || !place || !userId || startingReview.current) return;
     startingReview.current = true;
     try {
-      const experienceId = await startGuestLocationVisit(place, flow);
+      const experienceId = await startGuestLocationVisit(place, flow, userId);
       if (!experienceId || !active.current) return;
       if (flow === 'record') {
         router.replace({ pathname: '/ticket', params: { bath: data?.name ?? '', visitId: experienceId, ...(bathId && !curatedId ? { bathId } : {}), ...(date ? { date } : {}) } });
@@ -180,7 +182,7 @@ function VerifyLocation({ bathId, curatedId, flow, date, testMode }: {
           </View>
         ) : null}
         {testMode || venue ? (
-          <PillButton disabled={busy}
+        <PillButton disabled={busy || (!testMode && !userId)}
             label={busy ? '위치 확인 중…' : status || confirmedAt || testPassed ? '다시 위치 확인' : '현재 위치 확인'}
             onPress={() => void check()} />
         ) : null}

@@ -7,7 +7,8 @@ import { Image } from 'expo-image';
 import { Card, Chip, Page, PillButton, Row, T, Tag, TopBar } from '@/components/ui';
 import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
-import { getExhibitionVisit, isExhibitionVisitId } from '@/lib/exhibition';
+import { getExhibitionVisit, isExhibitionVisitId, trackGuestReviewPhoto } from '@/lib/exhibition';
+import { trackExperienceWrite } from '@/lib/experienceWrites';
 import { bathDetailHref } from '@/services/bathDisplay';
 import { editOwnGuestReview, getOwnGuestReview, getReviewPlace, getVerifiedReviewVisitDate, getVisitReviewStatus, isVisitUuid, reviewPlace, submitVisitReview, uploadVisitReviewPhoto, type ReviewPlace } from '@/services/visitReviewService';
 import { colors, fonts } from '@/theme';
@@ -109,6 +110,7 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, quality: 0.7 });
       if (!result.canceled) {
         if (!result.assets[0]?.base64) throw new Error('선택한 사진을 읽지 못했어요.');
+        await trackExperienceWrite(() => trackGuestReviewPhoto(result.assets[0].uri));
         setPhoto(result.assets[0]);
         uploaded.current = undefined;
       }
@@ -125,17 +127,19 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
     setStage(photo?.base64 && !exhibition && !uploaded.current ? 'photo' : 'save');
     setMessage('');
     try {
-      if (photo?.base64 && !exhibition && !uploaded.current) {
-        uploaded.current = await uploadVisitReviewPhoto(visitId, photo.base64);
-        setStage('save');
-      }
-      if (editing) {
-        await editOwnGuestReview(place, visitId, summary, experience, photo?.base64 ?? (removeOriginalPhoto ? null : undefined));
-        onBack();
-      } else {
+      await trackExperienceWrite(async () => {
+        if (editing) {
+          await editOwnGuestReview(place, visitId, summary, experience, photo?.base64 ?? (removeOriginalPhoto ? null : undefined));
+          return;
+        }
+        if (photo?.base64 && !exhibition && !uploaded.current) {
+          uploaded.current = await uploadVisitReviewPhoto(visitId, photo.base64);
+          setStage('save');
+        }
         await submitVisitReview(place, visitId, summary, experience, { path: uploaded.current, base64: photo?.base64 ?? undefined });
-        setSaved(true);
-      }
+      });
+      if (editing) onBack();
+      else setSaved(true);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '후기를 등록하지 못했어요. 다시 시도해 주세요.');
     } finally {
@@ -152,7 +156,8 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
           <Tag label={method === 'location' ? '위치 확인 · 이 기기에 저장' : exhibition ? '전시 체험 인증' : '방문 인증 완료'} />
           <T size={22} w="x">{bathName}</T>
           {region ? <T size={13} color={colors.sub}>{region}</T> : null}
-          {saved ? <T>{exhibition ? '이 기기에 전시 체험 후기를 저장했어요.' : '방문 후기를 등록했어요.'}</T> : null}
+          {saved ? <T>{method === 'location' ? '이 기기에 위치 확인 후기를 저장했어요.'
+            : exhibition ? '이 기기에 전시 체험 후기를 저장했어요.' : '방문 후기를 등록했어요.'}</T> : null}
         </Card>
         {saved ? <PillButton label="장소 상세페이지 돌아가기" onPress={onBack} /> : (
           <>
@@ -201,7 +206,7 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
             </Field>
             <Field label="사진 1장">
               <T size={13} color={colors.sub}>외관이나 촬영이 허용된 공간의 사진만 올려 주세요. 탕·탈의실 안이나 다른 사람이 나온 사진은 올리지 마세요.</T>
-              {photoUri ? <Image source={photoUri} accessibilityLabel="선택한 후기 사진" contentFit="cover" style={styles.preview} /> : null}
+              {photoUri ? <Image source={photoUri} accessibilityLabel="선택한 후기 사진" contentFit="cover" cachePolicy="none" style={styles.preview} /> : null}
               <Row wrap>
                 <PillButton kind="outline" label={photoUri ? '사진 바꾸기' : '사진 고르기'} disabled={busy} onPress={() => void choosePhoto()} />
                 {photoUri ? <PillButton kind="ghost" label="사진 제거" disabled={busy} onPress={() => {

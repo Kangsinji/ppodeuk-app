@@ -3,6 +3,7 @@ import { Alert, Linking, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
 import { BathReviews } from '@/components/reviews/BathReviews';
+import { BathFavorite } from '@/components/BathFavorite';
 import { getBathById, getBathMapUrl, getCuratedBathById } from '@/services/bathService';
 import { formatStation } from '@/services/bathDisplay';
 import { isVisitPoint } from '@/services/visitProximity';
@@ -57,13 +58,14 @@ export default function BathDetail() {
       </Page>
     );
   }
-  const actions = (name: string, address: string) => (
+  const actions = (name: string, address: string, id: string, source: 'public' | 'curated') => (
     <View style={{ marginTop: 16, gap: 8 }}>
       <PillButton kind="outline" label="지도에서 보기" onPress={() => {
         void Linking.openURL(getBathMapUrl(name, address))
           .catch(() => Alert.alert('지도를 열지 못했어요', '잠시 후 다시 시도해 주세요.'));
       }} />
       <PillButton kind="ghost" label="바구니 챙기기" onPress={() => go({ pathname: '/checklist', params: { bath: name } })} />
+      <BathFavorite key={`${source}:${id}`} id={id} source={source} />
       {!exhibitionMode && bath && isVisitPoint(bath) ? (
         <PillButton kind="outline" icon="map-pin" label="위치로 방문 인증"
           onPress={() => go({ pathname: '/verify-location', params: { id: bath.id } })} />
@@ -103,7 +105,7 @@ export default function BathDetail() {
             <T w="b" size={13} color={colors.warnInk}>아직 확인 전이에요</T>
             <T size={12} color={colors.warnInk} style={{ marginTop: 4 }}>냉탕, 세신, 비치품, 운영 시간, 휴무, 요금은 방문 전에 확인해 주세요.</T>
           </View>
-          {actions(b.name, b.address || b.road_address || [b.province, b.district].filter(Boolean).join(' '))}
+          {actions(b.name, b.address || b.road_address || [b.province, b.district].filter(Boolean).join(' '), b.id, 'public')}
           <T size={11} color={colors.sub} style={{ marginTop: 12 }}>출처: {b.source || '목욕장업 인허가 공공데이터'}</T>
           <BathReviews key={b.id} bathId={b.id} />
         </View>
@@ -130,7 +132,7 @@ export default function BathDetail() {
           <T w="b" size={13}>에디터 메모</T>
           <T size={13} color={colors.body} style={{ marginTop: 4, lineHeight: 21 }}>{c.note || '메모 없음'}</T>
         </View>
-        {actions(c.name, c.address || '')}
+        {actions(c.name, c.address || '', c.id, 'curated')}
         <T size={11} color={colors.sub} style={{ marginTop: 12 }}>조사일 {c.survey_date} · 신뢰도 {c.trust} · 방문 전 전화로 확인을 권해요</T>
         <BathReviews key={c.id} curatedId={c.id} />
       </View>

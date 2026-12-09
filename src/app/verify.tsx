@@ -7,7 +7,7 @@ import { Blob } from '@/components/Blob';
 import { Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
-import { exhibitionQrPayload } from '@/lib/exhibition';
+import { exhibitionQrPayload, isExhibitionVisitId } from '@/lib/exhibition';
 import { getCuratedReviewBathId, getReviewPlace, reviewPlace, verifyVisitQr } from '@/services/visitReviewService';
 import { getCuratedVisitPoint, getExhibitionVisitPoint, isVisitPoint } from '@/services/visitProximity';
 import { colors } from '@/theme';
@@ -118,7 +118,7 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
         } });
       } else {
         const params = { bath: bath.name, ...publicParams, ...(date ? { date } : {}) };
-        if (exhibitionMode) router.replace({ pathname: '/ticket', params: { ...params, visitId } });
+        if (isExhibitionVisitId(visitId)) router.replace({ pathname: '/ticket', params: { ...params, visitId } });
         else router.replace({ pathname: '/record', params });
       }
     } catch (error) {

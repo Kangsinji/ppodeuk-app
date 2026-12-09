@@ -4,8 +4,9 @@ import { PillButton, RoundButton, Row, Screen, T, TopBar } from '@/components/ui
 import { saveBasket } from '@/lib/basket';
 import { colors, fonts } from '@/theme';
 
-export function BasketEditor({ initialItems, onSave, onCancel }: {
+export function BasketEditor({ initialItems, ownerId, onSave, onCancel }: {
   initialItems: string[];
+  ownerId: string | null;
   onSave: (items: string[]) => void;
   onCancel: () => void;
 }) {
@@ -40,7 +41,7 @@ export function BasketEditor({ initialItems, onSave, onCancel }: {
     setSaving(true);
     setError('');
     try {
-      await saveBasket(next);
+      await saveBasket(next, ownerId);
       onSave(next);
     } catch {
       setError('준비물을 저장하지 못했어요. 다시 시도해 주세요.');

@@ -4,7 +4,6 @@ import { Blob } from '@/components/Blob';
 import { Page, PillButton, Row, T, Tile, go } from '@/components/ui';
 import { useAccountUser } from '@/hooks/use-account-user';
 import { getExhibitionVisit } from '@/lib/exhibition';
-import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { colors } from '@/theme';
 
 // 07 입장권 발급
@@ -50,7 +49,7 @@ function TicketCard({ exhibitionBath, scannedAt }: { exhibitionBath?: string; sc
 export default function Ticket() {
   const { visitId, bath, bathId, date } = useLocalSearchParams<{ visitId?: string; bath?: string; bathId?: string; date?: string }>();
   const user = useAccountUser();
-  const visit = exhibitionMode && user?.is_anonymous && typeof visitId === 'string'
+  const visit = user?.is_anonymous && typeof visitId === 'string'
     ? getExhibitionVisit(visitId, user.id, 'record') : null;
   const exhibitionBath = visit && typeof bath === 'string' ? bath : undefined;
   return (

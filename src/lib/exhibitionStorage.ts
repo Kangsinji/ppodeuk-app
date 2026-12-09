@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export let exhibitionMode = false;
+export let exhibitionMode = process.env.EXPO_PUBLIC_EXHIBITION_MODE === 'true';
 const modeListeners = new Set<(enabled: boolean) => void>();
-const modeKey = 'ppodeuk.exhibition-mode.v1';
 const prefix = 'ppodeuk.exhibition.v1.';
+const modeKey = 'ppodeuk.exhibition-mode.v1';
 
-function setExhibitionMode(enabled: boolean) {
+export function setExhibitionMode(enabled: boolean) {
   if (exhibitionMode === enabled) return;
   exhibitionMode = enabled;
   for (const listener of modeListeners) listener(enabled);
@@ -16,19 +16,16 @@ export async function selectExhibitionMode(enabled: boolean) {
   setExhibitionMode(enabled);
 }
 
-export async function restoreExhibitionMode() {
-  setExhibitionMode(await AsyncStorage.getItem(modeKey) === '1');
-}
-
 export function onExhibitionModeChange(listener: (enabled: boolean) => void) {
   modeListeners.add(listener);
 }
 
-export function experienceKey(key: string, exhibition = exhibitionMode) {
-  return exhibition ? prefix + key : key;
+export async function restoreExhibitionMode() {
+  const stored = await AsyncStorage.getItem(modeKey);
+  if (stored === 'true' || stored === '1') setExhibitionMode(true);
+  else if (stored === 'false' || stored === '0') setExhibitionMode(false);
 }
 
-export async function clearExhibitionStorage() {
-  const keys = (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith(prefix));
-  if (keys.length) await AsyncStorage.multiRemove(keys);
+export function experienceKey(key: string, exhibition = exhibitionMode) {
+  return exhibition ? prefix + key : key;
 }
