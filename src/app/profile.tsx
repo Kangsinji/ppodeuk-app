@@ -16,12 +16,10 @@ export default function Profile() {
   const [account, setAccount] = useState<{ user: User | null; pending?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [confirmNext, setConfirmNext] = useState(false);
   useFocusEffect(useCallback(() => {
     let active = true;
     setAccount(null);
     setError('');
-    setConfirmNext(false);
     async function load() {
       const user = await currentAccount();
       const pending = await pendingEmail(user);
@@ -40,7 +38,9 @@ export default function Profile() {
     try {
       if (exhibitionMode) {
         await resetExhibition();
-        router.dismissTo('/');
+        await selectExhibitionMode(false);
+        if (router.canDismiss()) router.dismissAll();
+        router.replace('/welcome');
         return;
       }
       await signOut();
@@ -58,7 +58,8 @@ export default function Profile() {
     setError('');
     try {
       await selectExhibitionMode(enabled);
-      router.dismissTo('/');
+      if (router.canDismiss()) router.dismissAll();
+      router.replace(enabled ? { pathname: '/login', params: { from: 'welcome' } } : '/');
     } catch {
       setError('이용 모드를 바꾸지 못했어요. 다시 시도해 주세요.');
     } finally {
@@ -67,9 +68,10 @@ export default function Profile() {
   }
 
   function confirmGuestLogout() {
-    Alert.alert('게스트 로그아웃',
-      '로그아웃하면 이 기기의 전시 후기와 사진을 지워요. 이 게스트 계정의 목욕 기록에 다시 접근하기 어려울 수 있어요.',
-      [{ text: '취소', style: 'cancel' }, { text: '로그아웃', style: 'destructive', onPress: () => void logout() }]);
+    Alert.alert(exhibitionMode ? '전시 체험 초기화' : '게스트 로그아웃',
+      exhibitionMode ? '이 기기의 전시 후기, 기록, 취향, 입장권과 게스트 세션을 초기화할까요?'
+        : '로그아웃하면 이 기기의 전시 후기와 사진을 지워요. 이 게스트 계정의 목욕 기록에 다시 접근하기 어려울 수 있어요.',
+      [{ text: '취소', style: 'cancel' }, { text: exhibitionMode ? '초기화' : '로그아웃', style: 'destructive', onPress: () => void logout() }]);
   }
   return (
     <View style={{ flex: 1 }}>
@@ -96,18 +98,9 @@ export default function Profile() {
           ) : null}
           <PillButton kind="outline" disabled={busy} label={exhibitionMode ? '일반 모드로 돌아가기' : '전시 체험 모드 시작'}
             onPress={() => void switchExperience(!exhibitionMode)} />
-          {exhibitionMode ? confirmNext ? (
-            <>
-              <T size={13}>이전 관람객의 전시 후기·기록·취향을 이 기기에서 지우고 첫 화면으로 돌아갈까요?</T>
-              <Row wrap>
-                <PillButton kind="outline" label="취소" disabled={busy} onPress={() => setConfirmNext(false)} />
-                <PillButton label={busy ? '처리 중…' : '새 체험 시작'} disabled={busy} onPress={() => void logout()} />
-              </Row>
-            </>
-          ) : (
-            <PillButton kind="outline" label="다음 관람객 시작" disabled={busy || !account} onPress={() => setConfirmNext(true)} />
-          ) : guest ? (
-            <PillButton kind="outline" label={busy ? '처리 중…' : '게스트 로그아웃'} disabled={busy} onPress={confirmGuestLogout} />
+          {guest || exhibitionMode ? (
+            <PillButton kind="outline" disabled={busy || !account} label={busy ? '처리 중…' : exhibitionMode ? '체험 초기화 · 게스트 로그아웃' : '게스트 로그아웃'}
+              onPress={confirmGuestLogout} />
           ) : null}
         </Card>
 
@@ -130,7 +123,7 @@ export default function Profile() {
             <T w="m" size={14}>사장님 모드로 보기</T><Feather name="chevron-right" size={18} color={colors.sub} />
           </Pressable>
           {__DEV__ ? <PillButton kind="outline" label="온보딩 다시 보기 (개발용)"
-            onPress={() => router.dismissTo('/')} /> : null}
+            onPress={() => go({ pathname: '/welcome', params: { preview: '1' } })} /> : null}
           <Pressable onPress={() => go('/screens')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 16, backgroundColor: colors.white }}>
             <T w="m" size={14}>전체 화면 목록 (개발용)</T><Feather name="chevron-right" size={18} color={colors.sub} />
           </Pressable>

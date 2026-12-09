@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { currentAccount, signOut } from './account';
-import { clearExhibitionStorage, exhibitionMode, guestExperienceReviewKey } from './exhibitionStorage';
+import { clearExhibitionStorage, exhibitionMode, experienceKey } from './exhibitionStorage';
 import { waitForLocalRecordWrites } from './records';
 import exhibitionQr from '@/data/exhibition-qr.json';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -9,6 +9,7 @@ import { visitDateInKorea, type ReviewExperience } from '@/data/reviewExperience
 import { prepareReviewPhoto } from './reviewPhoto';
 
 export const exhibitionQrPayload = exhibitionQr.payload;
+const reviewKey = (userId: string) => experienceKey(`reviews.${userId}`, true);
 type Visit = { id: string; place: string; userId: string; purpose: 'review' | 'record'; scannedAt: string; method: 'qr' | 'location' };
 type Review = {
   id: string; place: string; body: string; created_at: string;
@@ -38,7 +39,7 @@ export function getExhibitionVisit(id: string, userId: string, purpose: Visit['p
 }
 
 async function readReviews(userId: string): Promise<Review[]> {
-  const data = await AsyncStorage.getItem(guestExperienceReviewKey(userId));
+  const data = await AsyncStorage.getItem(reviewKey(userId));
   return data ? JSON.parse(data) as Review[] : [];
 }
 
@@ -96,7 +97,7 @@ export function saveExhibitionReview(
     const review = { id, place, body, created_at: new Date().toISOString(), method: visit.method,
       visit_date: visitDateInKorea(new Date(visit.scannedAt)), experience, photoUrl };
     try {
-      await AsyncStorage.setItem(guestExperienceReviewKey(userId), JSON.stringify([review, ...reviews]));
+      await AsyncStorage.setItem(reviewKey(userId), JSON.stringify([review, ...reviews]));
     } catch (error) {
       removeReviewPhoto(photoUrl);
       throw error;
@@ -116,7 +117,7 @@ export function updateExhibitionReview(
     const photoUrl = replacement ?? (photo === null ? undefined : previous.photoUrl);
     reviews[index] = { ...previous, body, experience, photoUrl };
     try {
-      await AsyncStorage.setItem(guestExperienceReviewKey(userId), JSON.stringify(reviews));
+      await AsyncStorage.setItem(reviewKey(userId), JSON.stringify(reviews));
     } catch (error) {
       removeReviewPhoto(replacement);
       throw error;
@@ -130,7 +131,7 @@ export function deleteExhibitionReview(place: string, id: string, userId: string
     const reviews = await readReviews(userId);
     const review = reviews.find((item) => item.id === id && item.place === place);
     if (!review) return;
-    await AsyncStorage.setItem(guestExperienceReviewKey(userId), JSON.stringify(reviews.filter((item) => item.id !== id)));
+    await AsyncStorage.setItem(reviewKey(userId), JSON.stringify(reviews.filter((item) => item.id !== id)));
     removeReviewPhoto(review.photoUrl);
   });
 }
@@ -144,13 +145,14 @@ export async function listExhibitionReviews(place: string, userId: string, from:
 export async function clearGuestExperience(userId: string) {
   await pendingWrite;
   for (const [id, visit] of visits) if (visit.userId === userId) visits.delete(id);
-  await AsyncStorage.removeItem(guestExperienceReviewKey(userId));
+  await AsyncStorage.removeItem(reviewKey(userId));
   removePhotoDirectory(userId);
 }
 
-function removePhotoDirectory(userId: string) {
+function removePhotoDirectory(userId?: string) {
   if (Platform.OS === 'web') return;
-  const directory = new Directory(Paths.document, 'ppodeuk-exhibition', userId);
+  const directory = userId ? new Directory(Paths.document, 'ppodeuk-exhibition', userId)
+    : new Directory(Paths.document, 'ppodeuk-exhibition');
   if (directory.exists) directory.delete();
 }
 
@@ -164,7 +166,7 @@ export async function resetExhibition() {
     await Promise.all([pendingWrite, waitForLocalRecordWrites()]);
     visits.clear();
     await clearExhibitionStorage();
-    if (user) await clearGuestExperience(user.id);
+    removePhotoDirectory();
   } finally {
     resetting = false;
   }

@@ -4,7 +4,6 @@ export let exhibitionMode = false;
 const modeListeners = new Set<(enabled: boolean) => void>();
 const modeKey = 'ppodeuk.exhibition-mode.v1';
 const prefix = 'ppodeuk.exhibition.v1.';
-const reviewPrefix = `${prefix}reviews.`;
 
 function setExhibitionMode(enabled: boolean) {
   if (exhibitionMode === enabled) return;
@@ -29,12 +28,7 @@ export function experienceKey(key: string, exhibition = exhibitionMode) {
   return exhibition ? prefix + key : key;
 }
 
-export function guestExperienceReviewKey(userId: string) {
-  return reviewPrefix + userId;
-}
-
 export async function clearExhibitionStorage() {
-  // Normal-mode guests can also save a review using the exhibition QR.
-  const keys = (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith(prefix) && !key.startsWith(reviewPrefix));
+  const keys = (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith(prefix));
   if (keys.length) await AsyncStorage.multiRemove(keys);
 }
