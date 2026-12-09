@@ -38,6 +38,12 @@ export function parseRecordDate(value: string | undefined): Date | undefined {
   return todayStr(date) === value ? date : undefined;
 }
 
+export function recordDateError(value?: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (!parseRecordDate(value)) return '기록할 날짜가 올바르지 않아요.';
+  if (value > todayStr()) return '미래 날짜에는 기록할 수 없어요.';
+}
+
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 export const todayLabel = (d = new Date()) => `${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${WEEK[d.getDay()]})`;
 
@@ -78,6 +84,8 @@ async function saveLocalRecord(values: NewRecord & { recorded_on: string }, key:
 }
 
 export async function saveRecord(record: NewRecord): Promise<RecordRow> {
+  const dateError = recordDateError(record.recorded_on);
+  if (dateError) throw new Error(dateError);
   const values = { ...record, recorded_on: record.recorded_on ?? todayStr() };
   if (exhibitionMode) return saveLocalRecord({ ...values, is_public: false }, EXHIBITION_KEY);
   if (!supabaseReady) return saveLocalRecord(values, LOCAL_KEY);

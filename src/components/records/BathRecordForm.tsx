@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { MoodPicker } from '@/components/MoodPicker';
 import { Chip, Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
 import { colors } from '@/theme';
-import { parseRecordDate, saveRecord, todayLabel, updateRecord, type RecordRow } from '@/lib/records';
+import { parseRecordDate, recordDateError, saveRecord, todayLabel, updateRecord, type RecordRow } from '@/lib/records';
 
 const KW = ['냉탕 진심', '레트로 감성', '세신 맛집', '혼목 편한', '조용한', '물이 깨끗한', '재방문 각'];
 
@@ -16,9 +16,10 @@ export function BathRecordForm({ bath, bathId, date, edit }: {
 }) {
   const record = edit?.record;
   const selectedDate = parseRecordDate(date);
+  const dateError = edit ? undefined : recordDateError(date);
   const bathName = record ? record.bath_name || record.title : bath;
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
   const savingRef = useRef(false);
   const [mood, setMood] = useState(record?.mood ?? 4);
   const [kw, setKw] = useState(record?.keywords ?? []);
@@ -40,7 +41,7 @@ export function BathRecordForm({ bath, bathId, date, edit }: {
     if (savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
-    setSaveError(false);
+    setSaveError(undefined);
     try {
       const changes = { mood, memo: memo.trim() || null, keywords: kw };
       if (edit) {
@@ -49,12 +50,12 @@ export function BathRecordForm({ bath, bathId, date, edit }: {
       } else if (bathName) {
         const row = await saveRecord({
           ...changes, category: 'bath', title: bathName, bath_name: bathName, bath_id: bathId,
-          items: [], water_temp: null, minutes: null, is_public: false, recorded_on: selectedDate ? date : undefined,
+          items: [], water_temp: null, minutes: null, is_public: false, recorded_on: date,
         });
         router.replace({ pathname: '/record-detail', params: { id: row.id, saved: '1' } });
       }
     } catch {
-      setSaveError(true);
+      setSaveError(recordDateError(date) ?? '저장하지 못했어요. 입력한 내용은 그대로 있어요.');
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -86,8 +87,8 @@ export function BathRecordForm({ bath, bathId, date, edit }: {
       </Row>
 
       <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingTop: 24 }}>
-        {saveError ? <T color={colors.warnInk}>저장하지 못했어요. 입력한 내용은 그대로 있어요.</T> : null}
-        <PillButton disabled={saving} label={saving ? '저장하는 중…' : edit ? '변경사항 저장' : '아카이브에 저장'} onPress={onSave} />
+        {dateError || saveError ? <T color={colors.warnInk}>{dateError ?? saveError}</T> : null}
+        <PillButton disabled={saving || !!dateError} label={saving ? '저장하는 중…' : edit ? '변경사항 저장' : '아카이브에 저장'} onPress={onSave} />
       </View>
     </Page>
   );

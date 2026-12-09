@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { Href } from 'expo-router';
-import { Screen, T, TopBar, go } from '@/components/ui';
+import { PillButton, Screen, T, TopBar, go } from '@/components/ui';
 import { colors } from '@/theme';
 
 // 개발·시연용 전체 화면 목록 (캔버스 화면 번호와 같아요)
@@ -16,6 +16,12 @@ export default function Screens() {
   return (
     <Screen>
       <TopBar title="전체 화면 목록" sub="개발·시연용" />
+      {__DEV__ ? (
+        <View style={{ paddingHorizontal: 24, marginTop: 18 }}>
+          <PillButton kind="outline" label="개발용 위치 확인"
+            onPress={() => go({ pathname: '/verify-location', params: { test: '1' } })} />
+        </View>
+      ) : null}
       {GROUPS.map(([g, items]) => (
         <View key={g} style={{ paddingHorizontal: 24, marginTop: 18 }}>
           <T w="b" size={12} color={colors.mintInk}>{g}</T>
