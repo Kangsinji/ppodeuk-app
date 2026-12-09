@@ -9,6 +9,7 @@ import { useAsyncData } from '@/hooks/use-async-data';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { exhibitionQrPayload } from '@/lib/exhibition';
 import { getCuratedReviewBathId, getReviewPlace, reviewPlace, verifyVisitQr } from '@/services/visitReviewService';
+import { getCuratedVisitPoint, isVisitPoint } from '@/services/visitProximity';
 import { colors } from '@/theme';
 
 const METHODS = [
@@ -52,6 +53,20 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
     scene.current += 1;
     closeScanner();
   }, []));
+
+  const gpsAvailable = purpose === 'review' && destination && (
+    ('latitude' in destination.bath && isVisitPoint(destination.bath)) ||
+    (curatedId && getCuratedVisitPoint(curatedId))
+  );
+
+  function openLocation() {
+    if (!gpsAvailable || !destination) return;
+    go({ pathname: '/verify-location', params: {
+      ...(destination.place.source === 'public' ? { id: destination.place.id } : {}),
+      ...(curatedId ? { curatedId } : {}),
+      purpose: 'review',
+    } });
+  }
 
   function closeScanner() {
     scannerOpen.current = false;
@@ -156,16 +171,22 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
         <T w="b" size={13} color="#3A3A3A">인증 방법</T>
         {METHODS.map((x) => {
           const on = m === x.id;
-          const unavailable = Boolean(purpose && x.id !== 'qr');
+          const unavailable = Boolean(purpose && (x.id === 'receipt' || (x.id === 'gps' && !gpsAvailable)));
           return (
-            <Pressable key={x.id} onPress={() => setM(x.id)} disabled={unavailable} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: unavailable }}
+            <Pressable key={x.id} onPress={() => {
+              closeScanner();
+              setMessage('');
+              setM(x.id);
+            }} disabled={unavailable || verifying} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: unavailable }}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.white, borderWidth: 2, borderColor: on ? colors.ink : 'transparent' }}>
               <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : colors.white, borderWidth: on ? 0 : 2, borderColor: '#CFCBC3' }}>
                 {on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.white }} /> : null}
               </View>
               <View style={{ flex: 1 }}>
                 <T w="b" size={15}>{x.name}</T>
-                <T size={12} color={colors.sub}>{unavailable ? '아직 이용할 수 없어요.' : purpose && exhibitionMode ? '전시장에 인쇄된 뽀득 QR을 스캔해 주세요.' : x.desc}</T>
+                <T size={12} color={colors.sub}>{unavailable ? x.id === 'gps' && purpose === 'review' ? '이 장소에 등록된 좌표가 없어요.' : '아직 이용할 수 없어요.'
+                  : x.id === 'gps' && purpose ? '목욕탕 근처에서 현재 위치를 확인해요.'
+                  : purpose && exhibitionMode ? '전시장에 인쇄된 뽀득 QR을 스캔해 주세요.' : x.desc}</T>
               </View>
               <T w="b" size={11}>{x.badge}</T>
             </Pressable>
@@ -176,12 +197,13 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
       {purpose ? (
         <View style={{ marginTop: 'auto', padding: 24, gap: 10 }}>
           {message ? <View accessibilityLiveRegion="polite"><T color={colors.warnInk}>{message}</T></View> : null}
-          {permission && !permission.granted && !permission.canAskAgain ? (
+          {m === 'qr' && permission && !permission.granted && !permission.canAskAgain ? (
             <PillButton kind="outline" label="카메라 설정 열기" onPress={() => {
               void Linking.openSettings().catch(() => setMessage('설정 앱에서 카메라 권한을 허용해 주세요.'));
             }} />
           ) : null}
-          {scanning ? <PillButton kind="outline" label="스캔 취소" onPress={closeScanner} /> : (
+          {m === 'gps' ? <PillButton label="현재 위치 확인" onPress={openLocation} />
+            : scanning ? <PillButton kind="outline" label="스캔 취소" onPress={closeScanner} /> : (
             <PillButton label={verifying ? '방문을 확인하는 중…' : '방문 인증 QR 스캔'} disabled={verifying} onPress={openScanner} />
           )}
         </View>

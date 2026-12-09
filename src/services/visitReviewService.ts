@@ -2,7 +2,7 @@ import { ensureUser, supabase, supabaseReady } from '@/lib/supabase';
 import { getBathById, getCuratedBathById } from '@/services/bathService';
 import { currentAccount } from '@/lib/account';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
-import { exhibitionQrPayload, getExhibitionReviewStatus, getExhibitionVisit, isExhibitionVisitId, listExhibitionReviews, recordExhibitionVisit, saveExhibitionReview } from '@/lib/exhibition';
+import { deleteExhibitionReview, getExhibitionReview, updateExhibitionReview, exhibitionQrPayload, getExhibitionReviewStatus, getExhibitionVisit, isExhibitionVisitId, listExhibitionReviews, recordExhibitionVisit, saveExhibitionReview } from '@/lib/exhibition';
 import { visitDateInKorea, type ReviewExperience } from '@/data/reviewExperience';
 import { prepareReviewPhoto } from '@/lib/reviewPhoto';
 
@@ -11,7 +11,7 @@ export type ReviewSort = 'latest' | 'helpful' | 'photos';
 export type BathReview = {
   id: string; body: string; created_at: string; nickname: string; tags: string[];
   verified: boolean; helpful_count: number; helpful_selected: boolean; photoUrl?: string; photoUnavailable?: boolean;
-  visit_date?: string | null; experience?: ReviewExperience | null;
+  visit_date?: string | null; experience?: ReviewExperience | null; method?: 'qr' | 'location';
 };
 type ReviewFeed = { count: number; filtered_count: number; reviews: BathReview[] };
 const PHOTO_BUCKET = 'review-photos';
@@ -83,6 +83,15 @@ export async function verifyVisitQr(place: ReviewPlace, qr: string, purpose: 're
   return isVisitUuid(data) ? data : null;
 }
 
+export async function startGuestLocationReview(place: ReviewPlace) {
+  const client = supabase;
+  const user = await currentAccount(client);
+  if (client !== supabase || !user?.is_anonymous) {
+    throw new Error('위치로 확인한 후기는 게스트로 작성할 수 있어요.');
+  }
+  return recordExhibitionVisit(placeKey(place), user.id, 'review', 'location');
+}
+
 export async function getVisitReviewStatus(place: ReviewPlace, visitId: string) {
   if (isExhibitionVisitId(visitId)) {
     const user = await currentAccount();
@@ -109,12 +118,34 @@ export async function getVerifiedReviewVisitDate(place: ReviewPlace, visitId: st
   return typeof data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : null;
 }
 
+function reviewSummary(body: string) {
+  const summary = body.trim();
+  if (!summary || Array.from(summary).length > 60 || /[\r\n]/.test(summary)) throw new Error('한 줄 후기를 60자 이내로 입력해 주세요.');
+  return summary;
+}
+
+export async function getOwnGuestReview(place: ReviewPlace, id: string) {
+  const user = await currentAccount();
+  return user?.is_anonymous ? getExhibitionReview(placeKey(place), id, user.id) : undefined;
+}
+
+export async function editOwnGuestReview(place: ReviewPlace, id: string, body: string, experience: ReviewExperience, photo?: string | null) {
+  const user = await currentAccount();
+  if (!user?.is_anonymous) throw new Error('후기를 작성한 게스트로 로그인해 주세요.');
+  return updateExhibitionReview(placeKey(place), id, user.id, reviewSummary(body), experience, photo);
+}
+
+export async function removeOwnGuestReview(place: ReviewPlace, id: string) {
+  const user = await currentAccount();
+  if (!user?.is_anonymous) throw new Error('후기를 작성한 게스트로 로그인해 주세요.');
+  return deleteExhibitionReview(placeKey(place), id, user.id);
+}
+
 export async function submitVisitReview(
   place: ReviewPlace, visitId: string, body: string, experience: ReviewExperience,
   photo?: { path?: string; base64?: string },
 ) {
-  const summary = body.trim();
-  if (!summary || Array.from(summary).length > 60 || /[\r\n]/.test(summary)) throw new Error('한 줄 후기를 60자 이내로 입력해 주세요.');
+  const summary = reviewSummary(body);
   if (isExhibitionVisitId(visitId)) {
     const user = await currentAccount();
     if (!user?.is_anonymous) throw new Error('전시 게스트로 로그인해 주세요.');

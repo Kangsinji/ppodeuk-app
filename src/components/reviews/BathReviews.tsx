@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { Blob } from '@/components/Blob';
 import { Card, PillButton, Row, T, Tag, go } from '@/components/ui';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
-import { getBathReviews, getGuestExperienceReviews, setReviewHelpful, type BathReview, type ReviewSort } from '@/services/visitReviewService';
+import { getBathReviews, getGuestExperienceReviews, removeOwnGuestReview, reviewPlace, setReviewHelpful, type BathReview, type ReviewSort } from '@/services/visitReviewService';
 import { colors } from '@/theme';
 
 const PAGE_SIZE = 10;
@@ -15,8 +15,9 @@ const SORTS: { key: ReviewSort; label: string }[] = [
   { key: 'photos', label: '사진 후기' },
 ];
 
-function ReviewCard({ review, onHelpful, busy, experienceOnly = false }: {
+function ReviewCard({ review, onHelpful, busy, experienceOnly = false, onEdit, onDelete, confirming }: {
   review: BathReview; onHelpful?: () => void; busy?: boolean; experienceOnly?: boolean;
+  onEdit?: () => void; onDelete?: (confirm: boolean) => void; confirming?: boolean;
 }) {
   const experience = review.experience;
   const tags = [...new Set([...review.tags, ...(experience?.moods ?? []), ...(experience?.purposes ?? [])])];
@@ -28,7 +29,7 @@ function ReviewCard({ review, onHelpful, busy, experienceOnly = false }: {
           <T w="b" size={14}>{review.nickname}</T>
           <T size={12} color={colors.sub}>{new Date(review.created_at).toLocaleDateString('ko-KR')}</T>
         </View>
-        {review.verified ? <Tag label="방문 인증" /> : experienceOnly ? <Tag label="전시 체험 인증" /> : null}
+        {review.verified ? <Tag label="방문 인증" /> : experienceOnly ? <Tag label={review.method === 'location' ? '위치 확인' : '전시 체험 인증'} /> : null}
       </Row>
       {review.visit_date ? <T size={12} color={colors.sub}>방문 {review.visit_date.replace(/-/g, '.')}</T> : null}
       <T w={experience ? 'b' : 'r'}>{review.body}</T>
@@ -50,6 +51,20 @@ function ReviewCard({ review, onHelpful, busy, experienceOnly = false }: {
         <Image source={review.photoUrl} accessibilityLabel="방문 후기 사진" contentFit="cover"
           style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: colors.soft }} />
       ) : review.photoUnavailable ? <T size={12} color={colors.sub}>사진을 불러오지 못했어요.</T> : null}
+      {onEdit && onDelete ? confirming ? (
+        <View style={{ gap: 8 }}>
+          <T>이 후기를 삭제할까요?</T>
+          <Row wrap>
+            <PillButton kind="outline" label="취소" disabled={busy} onPress={() => onDelete(false)} />
+            <PillButton label="후기 삭제 확인" disabled={busy} onPress={() => onDelete(true)} />
+          </Row>
+        </View>
+      ) : (
+        <Row wrap>
+          <PillButton kind="outline" label="후기 수정" disabled={busy} onPress={onEdit} />
+          <PillButton kind="ghost" label="후기 삭제" disabled={busy} onPress={() => onDelete(true)} />
+        </Row>
+      ) : null}
       {onHelpful ? (
         <Pressable accessibilityRole="button" accessibilityState={{ selected: review.helpful_selected, disabled: busy }}
           disabled={busy} onPress={onHelpful} style={{ alignSelf: 'flex-start', borderWidth: 1,
@@ -71,6 +86,10 @@ export function BathReviews({ bathId, curatedId }: { bathId: string; curatedId?:
   const [voteError, setVoteError] = useState('');
   const [voting, setVoting] = useState(false);
   const voteInFlight = useRef(false);
+  const [confirming, setConfirming] = useState<string>();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const deleteInFlight = useRef(false);
   const [guestReviews, setGuestReviews] = useState<Awaited<ReturnType<typeof getGuestExperienceReviews>>>();
 
   useFocusEffect(useCallback(() => {
@@ -121,6 +140,40 @@ export function BathReviews({ bathId, curatedId }: { bathId: string; curatedId?:
     }
   }
 
+  function ownReviewActions(id: string) {
+    return {
+      busy: deleting,
+      confirming: confirming === id,
+      onEdit: () => {
+        setConfirming(undefined);
+        go({ pathname: '/review-write', params: { purpose: 'review', visitId: id, edit: '1',
+          ...(bathId ? { bathId } : {}), ...(curatedId ? { curatedId } : {}) } });
+      },
+      onDelete: async (confirm: boolean) => {
+        if (deleteInFlight.current) return;
+        setDeleteError('');
+        if (!confirm || confirming !== id) {
+          setConfirming(confirm ? id : undefined);
+          return;
+        }
+        const place = reviewPlace(bathId, curatedId);
+        if (!place) return;
+        deleteInFlight.current = true;
+        setDeleting(true);
+        try {
+          await removeOwnGuestReview(place, id);
+          setConfirming(undefined);
+          setRequest((current) => ({ ...current }));
+        } catch {
+          setDeleteError('후기를 삭제하지 못했어요. 다시 시도해 주세요.');
+        } finally {
+          deleteInFlight.current = false;
+          setDeleting(false);
+        }
+      },
+    };
+  }
+
   return (
     <View style={{ marginTop: 22, gap: 12 }}>
       <Row wrap style={{ justifyContent: 'space-between' }}>
@@ -155,6 +208,7 @@ export function BathReviews({ bathId, curatedId }: { bathId: string; curatedId?:
         <>
           {data.reviews.map((review) => (
             <ReviewCard key={review.id} review={review} busy={voting} experienceOnly={exhibitionMode}
+              {...(exhibitionMode ? ownReviewActions(review.id) : {})}
               onHelpful={exhibitionMode ? undefined : () => void markHelpful(review)} />
           ))}
           <Row wrap>
@@ -164,10 +218,11 @@ export function BathReviews({ bathId, curatedId }: { bathId: string; curatedId?:
           </Row>
         </>
       )}
+      {deleteError ? <View accessibilityLiveRegion="polite"><T color={colors.warnInk}>{deleteError}</T></View> : null}
       {guestReviews?.reviews.length ? (
         <>
-          <T w="b" size={15}>내 전시 체험 후기 {guestReviews.count}</T>
-          {guestReviews.reviews.map((review) => <ReviewCard key={review.id} experienceOnly
+          <T w="b" size={15}>{guestReviews.reviews.some((review) => review.method === 'location') ? '내 기기 후기' : '내 전시 체험 후기'} {guestReviews.count}</T>
+          {guestReviews.reviews.map((review) => <ReviewCard key={review.id} experienceOnly {...ownReviewActions(review.id)}
             review={{ ...review, nickname: '체험 게스트', tags: [], verified: false, helpful_count: 0, helpful_selected: false }} />)}
         </>
       ) : null}

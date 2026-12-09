@@ -1,3 +1,12 @@
+// The editorial entry and public-license entry have the same street address.
+const curatedVisitPoints: Partial<Record<string, Point>> = {
+  'ONGI-08': { latitude: 37.5238812, longitude: 127.052853 },
+};
+
+export function getCuratedVisitPoint(id: string) {
+  return curatedVisitPoints[id];
+}
+
 type Point = { latitude: number; longitude: number };
 
 export function isVisitPoint(coords: { latitude: number | null; longitude: number | null }): coords is Point {

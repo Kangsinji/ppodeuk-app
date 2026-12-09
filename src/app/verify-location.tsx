@@ -6,8 +6,10 @@ import BathCharacter from '@/components/graphics/BathCharacter';
 import { Card, Page, PillButton, T, TopBar, go } from '@/components/ui';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { loadLocationVisit, saveLocationVisit } from '@/lib/locationVisits';
-import { getBathById } from '@/services/bathService';
-import { checkVisitProximity, isVisitPoint, VISIT_RADIUS_METERS } from '@/services/visitProximity';
+import { getBathById, getCuratedBathById } from '@/services/bathService';
+import { checkVisitProximity, getCuratedVisitPoint, isVisitPoint, VISIT_RADIUS_METERS } from '@/services/visitProximity';
+import { useAccountUser } from '@/hooks/use-account-user';
+import { getCuratedReviewBathId, reviewPlace, startGuestLocationReview } from '@/services/visitReviewService';
 import { colors } from '@/theme';
 
 async function currentPosition() {
@@ -29,17 +31,30 @@ async function currentPosition() {
 }
 
 export default function VerifyLocationRoute() {
-  const { id, test } = useLocalSearchParams<{ id?: string; test?: string }>();
-  const testMode = __DEV__ && test === '1' && !id;
-  return <VerifyLocation key={testMode ? 'test' : id} bathId={id} testMode={testMode} />;
+  const { id, curatedId, test, purpose } = useLocalSearchParams<{ id?: string; curatedId?: string; test?: string; purpose?: string }>();
+  const testMode = __DEV__ && test === '1' && !id && !curatedId;
+  return <VerifyLocation key={testMode ? 'test' : `${id ?? ''}:${curatedId ?? ''}:${purpose ?? ''}`}
+    bathId={id} curatedId={curatedId} reviewFlow={purpose === 'review' && !testMode} testMode={testMode} />;
 }
 
-function VerifyLocation({ bathId, testMode }: { bathId?: string; testMode: boolean }) {
+function VerifyLocation({ bathId, curatedId, reviewFlow, testMode }: {
+  bathId?: string; curatedId?: string; reviewFlow: boolean; testMode: boolean;
+}) {
+  const user = useAccountUser();
+  const visitId = curatedId ? `curated:${curatedId}` : bathId;
   const load = useCallback(async () => {
-    if (!bathId) return null;
-    const [bath, visit] = await Promise.all([getBathById(bathId), loadLocationVisit(bathId)]);
-    return { bath, visit };
-  }, [bathId]);
+    if (!visitId) return null;
+    const curatedPoint = curatedId ? getCuratedVisitPoint(curatedId) : undefined;
+    const publicId = curatedId ? (curatedPoint ? undefined : await getCuratedReviewBathId(curatedId)) : bathId;
+    const [bath, curated, visit] = await Promise.all([
+      publicId ? getBathById(publicId) : null,
+      curatedId ? getCuratedBathById(curatedId) : null,
+      loadLocationVisit(visitId),
+    ]);
+    const name = curatedId ? curated?.name : bath?.name;
+    const venue = name ? curatedPoint ?? (bath && isVisitPoint(bath) ? bath : undefined) : undefined;
+    return { name, venue, visit };
+  }, [bathId, curatedId, visitId]);
   const { data, loading, error, retry } = useAsyncData(load);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,13 +62,13 @@ function VerifyLocation({ bathId, testMode }: { bathId?: string; testMode: boole
   const [verifiedAt, setVerifiedAt] = useState<string>();
   const [testPassed, setTestPassed] = useState(false);
   const checking = useRef(false);
+  const startingReview = useRef(false);
   const active = useRef(false);
   useEffect(() => {
     active.current = true;
     return () => { active.current = false; };
   }, []);
-  const bath = data?.bath;
-  const venue = bath && isVisitPoint(bath) ? bath : null;
+  const venue = data?.venue;
   const confirmedAt = verifiedAt ?? data?.visit?.verifiedAt;
 
   const check = async () => {
@@ -63,6 +78,7 @@ function VerifyLocation({ bathId, testMode }: { bathId?: string; testMode: boole
     setStatus('');
     setSettings(false);
     setTestPassed(false);
+    setVerifiedAt(undefined);
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!active.current) return;
@@ -84,9 +100,9 @@ function VerifyLocation({ bathId, testMode }: { bathId?: string; testMode: boole
         setStatus('목욕탕 근처에서 다시 시도해 주세요.');
       } else if (testMode) {
         setTestPassed(true);
-      } else if (venue) {
+      } else if (venue && visitId) {
         try {
-          const visit = await saveLocationVisit(venue.id);
+          const visit = await saveLocationVisit(visitId);
           if (active.current) setVerifiedAt(visit.verifiedAt);
         } catch {
           if (active.current) setStatus('방문 확인을 기기에 저장하지 못했어요. 다시 시도해 주세요.');
@@ -100,6 +116,22 @@ function VerifyLocation({ bathId, testMode }: { bathId?: string; testMode: boole
     }
   };
 
+  async function writeReview() {
+    const place = curatedId ? reviewPlace(undefined, curatedId) : reviewPlace(bathId, undefined);
+    if (!verifiedAt || !place || startingReview.current) return;
+    startingReview.current = true;
+    try {
+      const reviewId = await startGuestLocationReview(place);
+      if (!reviewId || !active.current) return;
+      router.replace({ pathname: '/review-write', params: { purpose: 'review', visitId: reviewId,
+        ...(curatedId ? { curatedId } : bathId ? { bathId } : {}) } });
+    } catch (error) {
+      if (active.current) setStatus(error instanceof Error ? error.message : '후기 화면을 열지 못했어요.');
+    } finally {
+      startingReview.current = false;
+    }
+  }
+
   const close = () => {
     if (router.canGoBack()) router.back();
     else go(testMode ? '/screens' : '/search');
@@ -111,7 +143,7 @@ function VerifyLocation({ bathId, testMode }: { bathId?: string; testMode: boole
         <View style={{ alignItems: 'center', paddingVertical: 12 }}>
           <BathCharacter color="mint" size={106} towel />
         </View>
-        <T w="x" size={22}>{bath?.name ?? (testMode ? '휴대폰 위치 테스트' : '목욕탕 위치 확인')}</T>
+        <T w="x" size={22}>{data?.name ?? (testMode ? '휴대폰 위치 테스트' : '목욕탕 위치 확인')}</T>
         {testMode ? (
           <T color={colors.sub}>현재 위치를 테스트 장소로 사용해요. 방문 기록은 저장되지 않아요.</T>
         ) : venue ? (
@@ -143,6 +175,10 @@ function VerifyLocation({ bathId, testMode }: { bathId?: string; testMode: boole
             label={busy ? '위치 확인 중…' : status || confirmedAt || testPassed ? '다시 위치 확인' : '현재 위치 확인'}
             onPress={() => void check()} />
         ) : null}
+        {reviewFlow && verifiedAt && user?.is_anonymous ? (
+          <PillButton kind="outline" label="이 기기에 후기 남기기" onPress={() => void writeReview()} />
+        ) : null}
+        {reviewFlow && !user?.is_anonymous ? <T color={colors.sub}>위치로 확인한 후기는 게스트로 작성할 수 있어요.</T> : null}
         {settings ? <PillButton kind="outline" label="설정 열기" onPress={() => {
           void Linking.openSettings().catch(() => setStatus('휴대폰 설정에서 위치 권한을 확인해 주세요.'));
         }} /> : null}

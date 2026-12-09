@@ -10,10 +10,10 @@ import { prepareReviewPhoto } from './reviewPhoto';
 
 export const exhibitionQrPayload = exhibitionQr.payload;
 const reviewKey = (userId: string) => experienceKey(`reviews.${userId}`, true);
-type Visit = { id: string; place: string; userId: string; purpose: 'review' | 'record'; scannedAt: string };
+type Visit = { id: string; place: string; userId: string; purpose: 'review' | 'record'; scannedAt: string; method: 'qr' | 'location' };
 type Review = {
   id: string; place: string; body: string; created_at: string;
-  visit_date?: string; experience?: ReviewExperience; photoUrl?: string;
+  visit_date?: string; experience?: ReviewExperience; photoUrl?: string; method?: Visit['method'];
 };
 const visits = new Map<string, Visit>();
 let sequence = 0;
@@ -24,10 +24,10 @@ export function isExhibitionVisitId(value: unknown): value is string {
   return typeof value === 'string' && /^exhibition-\d+-\d+$/.test(value);
 }
 
-export function recordExhibitionVisit(place: string, userId: string, purpose: Visit['purpose']) {
+export function recordExhibitionVisit(place: string, userId: string, purpose: Visit['purpose'], method: Visit['method'] = 'qr') {
   if (resetting || (!exhibitionMode && purpose !== 'review')) return null;
   const id = `exhibition-${Date.now()}-${++sequence}`;
-  visits.set(id, { id, place, userId, purpose, scannedAt: new Date().toISOString() });
+  visits.set(id, { id, place, userId, purpose, method, scannedAt: new Date().toISOString() });
   return id;
 }
 
@@ -48,35 +48,92 @@ export async function getExhibitionReviewStatus(place: string, id: string, userI
   return (await readReviews(userId)).some((review) => review.id === id) ? 'published' : 'ready';
 }
 
+function changeReviews(write: () => Promise<void>) {
+  const next = pendingWrite.then(() => {
+    if (resetting) throw new Error('전시 체험을 초기화하는 중이에요.');
+    return write();
+  });
+  pendingWrite = next.catch(() => {});
+  return next;
+}
+
+function storeReviewPhoto(userId: string, id: string, base64: string) {
+  const bytes = prepareReviewPhoto(base64);
+  if (Platform.OS === 'web') {
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return 'data:image/jpeg;base64,' + btoa(binary);
+  }
+  const directory = new Directory(Paths.document, 'ppodeuk-exhibition', userId);
+  directory.create({ idempotent: true, intermediates: true });
+  const file = new File(directory, id + '.jpg');
+  file.write(bytes);
+  return file.uri;
+}
+
+function removeReviewPhoto(photoUrl?: string) {
+  if (Platform.OS === 'web' || !photoUrl?.startsWith('file:')) return;
+  try {
+    const file = new File(photoUrl);
+    if (file.exists) file.delete();
+  } catch {
+    // A missing or inaccessible file should not prevent changes to the review.
+  }
+}
+
+export async function getExhibitionReview(place: string, id: string, userId: string) {
+  return (await readReviews(userId)).find((review) => review.id === id && review.place === place);
+}
+
 export function saveExhibitionReview(
   place: string, id: string, userId: string, body: string, experience: ReviewExperience, photoBase64?: string,
 ) {
-  const write = pendingWrite.then(async () => {
+  return changeReviews(async () => {
     const visit = getExhibitionVisit(id, userId, 'review', place);
-    if (!visit) throw new Error('전시 QR을 다시 스캔해 주세요.');
+    if (!visit) throw new Error('방문 인증을 다시 해 주세요.');
     const reviews = await readReviews(userId);
     if (reviews.some((review) => review.id === id)) return;
-    let photoUrl: string | undefined;
-    if (photoBase64) {
-      const bytes = prepareReviewPhoto(photoBase64);
-      if (Platform.OS === 'web') {
-        let binary = '';
-        for (const byte of bytes) binary += String.fromCharCode(byte);
-        photoUrl = 'data:image/jpeg;base64,' + btoa(binary);
-      } else {
-        const directory = new Directory(Paths.document, 'ppodeuk-exhibition', userId);
-        directory.create({ idempotent: true, intermediates: true });
-        const file = new File(directory, id + '.jpg');
-        file.write(bytes);
-        photoUrl = file.uri;
-      }
-    }
-    const review = { id, place, body, created_at: new Date().toISOString(),
+    const photoUrl = photoBase64 ? storeReviewPhoto(userId, id, photoBase64) : undefined;
+    const review = { id, place, body, created_at: new Date().toISOString(), method: visit.method,
       visit_date: visitDateInKorea(new Date(visit.scannedAt)), experience, photoUrl };
-    await AsyncStorage.setItem(reviewKey(userId), JSON.stringify([review, ...reviews]));
+    try {
+      await AsyncStorage.setItem(reviewKey(userId), JSON.stringify([review, ...reviews]));
+    } catch (error) {
+      removeReviewPhoto(photoUrl);
+      throw error;
+    }
   });
-  pendingWrite = write.catch(() => {});
-  return write;
+}
+
+export function updateExhibitionReview(
+  place: string, id: string, userId: string, body: string, experience: ReviewExperience, photo?: string | null,
+) {
+  return changeReviews(async () => {
+    const reviews = await readReviews(userId);
+    const index = reviews.findIndex((review) => review.id === id && review.place === place);
+    const previous = reviews[index];
+    if (!previous) throw new Error('수정할 후기를 찾지 못했어요.');
+    const replacement = photo ? storeReviewPhoto(userId, `${id}-${Date.now()}-${++sequence}`, photo) : undefined;
+    const photoUrl = replacement ?? (photo === null ? undefined : previous.photoUrl);
+    reviews[index] = { ...previous, body, experience, photoUrl };
+    try {
+      await AsyncStorage.setItem(reviewKey(userId), JSON.stringify(reviews));
+    } catch (error) {
+      removeReviewPhoto(replacement);
+      throw error;
+    }
+    if (photoUrl !== previous.photoUrl) removeReviewPhoto(previous.photoUrl);
+  });
+}
+
+export function deleteExhibitionReview(place: string, id: string, userId: string) {
+  return changeReviews(async () => {
+    const reviews = await readReviews(userId);
+    const review = reviews.find((item) => item.id === id && item.place === place);
+    if (!review) return;
+    await AsyncStorage.setItem(reviewKey(userId), JSON.stringify(reviews.filter((item) => item.id !== id)));
+    removeReviewPhoto(review.photoUrl);
+  });
 }
 
 export async function listExhibitionReviews(place: string, userId: string, from: number, size: number, photosOnly = false) {
