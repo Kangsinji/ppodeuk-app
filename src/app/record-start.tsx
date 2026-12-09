@@ -2,12 +2,23 @@ import { Pressable, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Blob } from '@/components/Blob';
 import { Page, PillButton, RoundButton, T, Tile, go } from '@/components/ui';
-import { parseRecordDate, todayLabel } from '@/lib/records';
+import { parseRecordDate, recordDateError, todayLabel } from '@/lib/records';
 import { colors } from '@/theme';
 
 // 06 기록 시작
 export default function RecordStart() {
   const { date } = useLocalSearchParams<{ date?: string }>();
+  const dateError = recordDateError(date);
+  if (dateError) {
+    return (
+      <Page>
+        <View style={{ padding: 24, gap: 12 }}>
+          <T>{dateError}</T>
+          <PillButton kind="outline" label="캘린더로 돌아가기" onPress={() => go('/calendar')} />
+        </View>
+      </Page>
+    );
+  }
   const selectedDate = parseRecordDate(date);
   const dateParams = selectedDate ? { date } : {};
   return (
@@ -21,8 +32,6 @@ export default function RecordStart() {
       </View>
 
       <View style={{ paddingHorizontal: 24, paddingTop: 20, gap: 12 }}>
-        <PillButton kind="outline" label="QR 방문 인증으로 목욕탕 기록하기"
-          onPress={() => go({ pathname: '/search', params: { ...dateParams, mode: 'verify-record' } })} />
         <Pressable accessibilityRole="button" accessibilityLabel="목욕탕 기록"
           onPress={() => go({ pathname: '/search', params: { ...dateParams, mode: 'record' } })}>
           <Tile color="#BFE9DD" cell={20} radius={28} style={{ height: 150, padding: 20 }}>

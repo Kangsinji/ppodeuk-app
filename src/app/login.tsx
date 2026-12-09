@@ -4,8 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import type { User } from '@supabase/supabase-js';
 import { Card, Chip, Page, PillButton, Row, T, TopBar } from '@/components/ui';
 import { accountError, currentAccount, finishEmailLink, pendingEmail, requestEmailLink, resendConfirmation, signIn, signUp, startGuestSession } from '@/lib/account';
-import { exhibitionMode, rememberExhibitionMode } from '@/lib/exhibitionStorage';
-import { beginGuestReset } from '@/lib/guestReset';
+import { exhibitionMode, selectExhibitionMode } from '@/lib/exhibitionStorage';
 import { needsPreferenceOnboarding } from '@/lib/preferences';
 import { supabaseReady } from '@/lib/supabase';
 import { colors, fonts } from '@/theme';
@@ -77,12 +76,7 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      const user = await currentAccount();
-      if (user?.is_anonymous) {
-        beginGuestReset(user.id);
-        return;
-      }
-      await rememberExhibitionMode(false);
+      await selectExhibitionMode(false);
       router.replace('/welcome');
     } catch (cause) {
       setError(accountError(cause));

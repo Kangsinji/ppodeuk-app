@@ -15,7 +15,8 @@ export default function WelcomeOnboarding() {
         </Tile>
         <T w="x" size={29}>취향에 맞는 목욕탕을 찾고 기록해요.</T>
         <View style={{ marginTop: 'auto', paddingTop: 12 }}>
-          <PillButton label="뽀득 시작하기" onPress={() => router.push({ pathname: '/login', params: { from: 'welcome' } })} />
+          <PillButton label="뽀득 시작하기"
+            onPress={() => router.push({ pathname: '/login', params: { from: 'welcome' } })} />
         </View>
       </View>
     </Page>

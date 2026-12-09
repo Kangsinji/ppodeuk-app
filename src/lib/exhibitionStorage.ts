@@ -11,18 +11,19 @@ export function setExhibitionMode(enabled: boolean) {
   for (const listener of modeListeners) listener(enabled);
 }
 
+export async function selectExhibitionMode(enabled: boolean) {
+  await AsyncStorage.setItem(modeKey, enabled ? '1' : '0');
+  setExhibitionMode(enabled);
+}
+
 export function onExhibitionModeChange(listener: (enabled: boolean) => void) {
   modeListeners.add(listener);
 }
 
 export async function restoreExhibitionMode() {
   const stored = await AsyncStorage.getItem(modeKey);
-  if (stored === 'true' || stored === 'false') setExhibitionMode(stored === 'true');
-}
-
-export async function rememberExhibitionMode(enabled: boolean) {
-  await AsyncStorage.setItem(modeKey, String(enabled));
-  setExhibitionMode(enabled);
+  if (stored === 'true' || stored === '1') setExhibitionMode(true);
+  else if (stored === 'false' || stored === '0') setExhibitionMode(false);
 }
 
 export function experienceKey(key: string, exhibition = exhibitionMode) {

@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { MoodPicker, Segmented } from '@/components/MoodPicker';
 import { Chip, Page, PillButton, Row, T, TopBar } from '@/components/ui';
 import { colors } from '@/theme';
-import { parseRecordDate, saveRecord, todayLabel, updateRecord, type RecordRow } from '@/lib/records';
+import { parseRecordDate, recordDateError, saveRecord, todayLabel, updateRecord, type RecordRow } from '@/lib/records';
 
 type HomeCategory = '반신욕' | '집 목욕';
 
@@ -40,6 +40,7 @@ export function HomeRecordForm({ initialCategory = '반신욕', date, edit }: {
 }) {
   const record = edit?.record;
   const selectedDate = parseRecordDate(date);
+  const dateError = edit ? undefined : recordDateError(date);
   const [cat, setCat] = useState<HomeCategory>(record ? (record.category === 'home' ? '집 목욕' : '반신욕') : initialCategory);
   const hasWater = !!record && (record.water_temp !== null || record.minutes !== null);
   const [mood, setMood] = useState(record?.mood ?? 3);
@@ -51,7 +52,7 @@ export function HomeRecordForm({ initialCategory = '반신욕', date, edit }: {
   const itemChoices = [...new Set([...names, ...(record?.items ?? [])])];
   const toggle = (n: string) => setItems((k) => (k.includes(n) ? k.filter((x) => x !== n) : [...k, n]));
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
   const savingRef = useRef(false);
   const [includeWater, setIncludeWater] = useState(hasWater);
   const now = new Date();
@@ -60,7 +61,7 @@ export function HomeRecordForm({ initialCategory = '반신욕', date, edit }: {
     if (savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
-    setSaveError(false);
+    setSaveError(undefined);
     const half = cat === '반신욕';
     const selectedItems = items.filter((item) => itemChoices.includes(item));
     const waterTemp = half && includeWater ? temp : null;
@@ -80,12 +81,12 @@ export function HomeRecordForm({ initialCategory = '반신욕', date, edit }: {
       } else {
         const row = await saveRecord({
           ...changes, category: half ? 'half' : 'home', title, bath_name: null,
-          keywords: [], water_temp: waterTemp, minutes, is_public: false, recorded_on: selectedDate ? date : undefined,
+          keywords: [], water_temp: waterTemp, minutes, is_public: false, recorded_on: date,
         });
         router.replace({ pathname: '/record-detail', params: { id: row.id, saved: '1' } });
       }
     } catch {
-      setSaveError(true);
+      setSaveError(recordDateError(date) ?? '저장하지 못했어요. 입력한 내용은 그대로 있어요.');
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -138,8 +139,8 @@ export function HomeRecordForm({ initialCategory = '반신욕', date, edit }: {
 
       <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingTop: 20, alignItems: 'center', gap: 10 }}>
         <T size={12} color={colors.sub}>내 아카이브에 저장해요.</T>
-        {saveError ? <T color={colors.warnInk}>저장하지 못했어요. 입력한 내용은 그대로 있어요.</T> : null}
-        <PillButton disabled={saving} label={saving ? '저장하는 중…' : edit ? '변경사항 저장' : '아카이브에 저장'} onPress={onSave} style={{ alignSelf: 'stretch' }} />
+        {dateError || saveError ? <T color={colors.warnInk}>{dateError ?? saveError}</T> : null}
+        <PillButton disabled={saving || !!dateError} label={saving ? '저장하는 중…' : edit ? '변경사항 저장' : '아카이브에 저장'} onPress={onSave} style={{ alignSelf: 'stretch' }} />
       </View>
     </Page>
   );

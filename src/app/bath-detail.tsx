@@ -6,6 +6,8 @@ import { BathReviews } from '@/components/reviews/BathReviews';
 import { BathFavorite } from '@/components/BathFavorite';
 import { getBathById, getBathMapUrl, getCuratedBathById } from '@/services/bathService';
 import { formatStation } from '@/services/bathDisplay';
+import { isVisitPoint } from '@/services/visitProximity';
+import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { useAsyncData } from '@/hooks/use-async-data';
 import legacyIds from '@/data/legacy-bath-ids.json';
 import { colors } from '@/theme';
@@ -64,6 +66,10 @@ export default function BathDetail() {
       }} />
       <PillButton kind="ghost" label="바구니 챙기기" onPress={() => go({ pathname: '/checklist', params: { bath: name } })} />
       <BathFavorite key={`${source}:${id}`} id={id} source={source} />
+      {!exhibitionMode && bath && isVisitPoint(bath) ? (
+        <PillButton kind="outline" icon="map-pin" label="위치로 방문 인증"
+          onPress={() => go({ pathname: '/verify-location', params: { id: bath.id } })} />
+      ) : null}
     </View>
   );
   const head = (badge: string, badgeDark: boolean, type: string, name: string, sub: string) => (

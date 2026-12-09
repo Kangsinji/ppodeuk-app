@@ -7,33 +7,39 @@ import { Image } from 'expo-image';
 import { Card, Chip, Page, PillButton, Row, T, Tag, TopBar } from '@/components/ui';
 import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
-import { isExhibitionVisitId, trackGuestReviewPhoto } from '@/lib/exhibition';
+import { getExhibitionVisit, isExhibitionVisitId, trackGuestReviewPhoto } from '@/lib/exhibition';
 import { trackExperienceWrite } from '@/lib/experienceWrites';
 import { bathDetailHref } from '@/services/bathDisplay';
-import { getReviewPlace, getVerifiedReviewVisitDate, getVisitReviewStatus, isVisitUuid, reviewPlace, submitVisitReview, uploadVisitReviewPhoto, type ReviewPlace } from '@/services/visitReviewService';
+import { editOwnGuestReview, getOwnGuestReview, getReviewPlace, getVerifiedReviewVisitDate, getVisitReviewStatus, isVisitUuid, reviewPlace, submitVisitReview, uploadVisitReviewPhoto, type ReviewPlace } from '@/services/visitReviewService';
 import { colors, fonts } from '@/theme';
-import { CLEANLINESS, CROWD, MOODS, PURPOSES, REVISIT, type ReviewExperience } from '@/data/reviewExperience';
+import { CLEANLINESS, CROWD, MOODS, PURPOSES, REVISIT, visitDateInKorea, type ReviewExperience } from '@/data/reviewExperience';
 
 
 export default function ReviewWrite() {
-  const { bathId, visitId, curatedId, purpose } = useLocalSearchParams<{
-    bathId?: string; visitId?: string; curatedId?: string; purpose?: string;
+  const { bathId, visitId, curatedId, purpose, edit } = useLocalSearchParams<{
+    bathId?: string; visitId?: string; curatedId?: string; purpose?: string; edit?: string;
   }>();
   const user = useAccountUser();
   const place = useMemo(() => reviewPlace(bathId, curatedId), [bathId, curatedId]);
-  const validId = purpose === 'review' && (isExhibitionVisitId(visitId) || isVisitUuid(visitId)) ? visitId : undefined;
+  const editing = edit === '1';
+  const validId = purpose === 'review' && (isExhibitionVisitId(visitId) || (!editing && isVisitUuid(visitId))) ? visitId : undefined;
   const valid = place && validId;
   const userId = user?.id;
   const load = useCallback(async () => {
     if (!place || !validId || !userId) return null;
-    const status = await getVisitReviewStatus(place, validId);
+    const original = editing ? await getOwnGuestReview(place, validId) : undefined;
+    const status = editing ? original ? 'ready' : 'invalid' : await getVisitReviewStatus(place, validId);
     if (status === 'invalid') return null;
     const displayPlace = typeof curatedId === 'string' && curatedId ? { source: 'curated' as const, id: curatedId } : place;
-    const [bath, visitDate] = await Promise.all([getReviewPlace(displayPlace), getVerifiedReviewVisitDate(place, validId)]);
+    const [bath, visitDate] = await Promise.all([
+      getReviewPlace(displayPlace),
+      original ? original.visit_date ?? visitDateInKorea(new Date(original.created_at)) : getVerifiedReviewVisitDate(place, validId),
+    ]);
     if (!bath || !visitDate) return null;
+    const method = original?.method ?? getExhibitionVisit(validId, userId, 'review')?.method;
     const region = 'area' in bath ? bath.area : [bath.province, bath.district].filter(Boolean).join(' ');
-    return { name: bath.name, region, visitDate, status };
-  }, [place, validId, userId, curatedId]);
+    return { name: bath.name, region, visitDate, status, original, method };
+  }, [place, validId, userId, curatedId, editing]);
   const { data, loading, error, retry } = useAsyncData(load);
   const goBack = () => {
     if (typeof curatedId === 'string' && curatedId) router.dismissTo(bathDetailHref('curated', curatedId));
@@ -44,16 +50,16 @@ export default function ReviewWrite() {
 
   if (valid && place && userId && data) {
     return <ReviewForm key={`${userId}:${place.source}:${place.id}:${valid}`} place={place} visitId={valid}
-      bathName={data.name} region={data.region ?? ''} visitDate={data.visitDate} previouslySaved={data.status === 'published'} onBack={goBack} />;
+      bathName={data.name} region={data.region ?? ''} visitDate={data.visitDate} original={data.original} method={data.method} previouslySaved={data.status === 'published'} onBack={goBack} />;
   }
 
   const checking = valid && (user === undefined || loading);
   return (
     <Page>
-      <TopBar title="방문 후기 쓰기" onBack={goBack} />
+      <TopBar title={editing ? '후기 수정' : '방문 후기 쓰기'} onBack={goBack} />
       <View style={{ padding: 24, gap: 12 }}>
         {checking ? <ActivityIndicator color={colors.ink} /> : null}
-        <T>{checking ? '방문 인증을 확인하는 중이에요.' : error ? '방문 인증을 확인하지 못했어요.' : '이 목욕탕의 본인 방문 인증이 필요해요.'}</T>
+        <T>{checking ? '방문 인증을 확인하는 중이에요.' : error ? '방문 인증을 확인하지 못했어요.' : editing ? '이 목욕탕에서 내가 작성한 후기를 찾지 못했어요.' : '이 목욕탕의 본인 방문 인증이 필요해요.'}</T>
         {error ? <PillButton kind="outline" label="다시 시도" onPress={retry} /> : null}
         {!checking ? <PillButton kind="ghost" label="돌아가기" onPress={goBack} /> : null}
       </View>
@@ -61,14 +67,17 @@ export default function ReviewWrite() {
   );
 }
 
-function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySaved, onBack }: {
+function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySaved, original, method, onBack }: {
   place: ReviewPlace; visitId: string; bathName: string; region: string; visitDate: string;
-  previouslySaved: boolean; onBack: () => void;
+  previouslySaved: boolean; original?: Awaited<ReturnType<typeof getOwnGuestReview>>; method?: 'location' | 'qr'; onBack: () => void;
 }) {
   const exhibition = isExhibitionVisitId(visitId);
-  const [summary, setSummary] = useState('');
-  const [experience, setExperience] = useState<ReviewExperience>({ moods: [], purposes: [] });
+  const editing = Boolean(original);
+  const [summary, setSummary] = useState(original?.body ?? '');
+  const [experience, setExperience] = useState<ReviewExperience>(original?.experience ?? { moods: [], purposes: [] });
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset>();
+  const [removeOriginalPhoto, setRemoveOriginalPhoto] = useState(false);
+  const photoUri = photo?.uri ?? (removeOriginalPhoto ? undefined : original?.photoUrl);
   const uploaded = useRef<string | undefined>(undefined);
   const [picking, setPicking] = useState(false);
   const [stage, setStage] = useState<'photo' | 'save'>();
@@ -119,13 +128,18 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
     setMessage('');
     try {
       await trackExperienceWrite(async () => {
+        if (editing) {
+          await editOwnGuestReview(place, visitId, summary, experience, photo?.base64 ?? (removeOriginalPhoto ? null : undefined));
+          return;
+        }
         if (photo?.base64 && !exhibition && !uploaded.current) {
           uploaded.current = await uploadVisitReviewPhoto(visitId, photo.base64);
           setStage('save');
         }
         await submitVisitReview(place, visitId, summary, experience, { path: uploaded.current, base64: photo?.base64 ?? undefined });
       });
-      setSaved(true);
+      if (editing) onBack();
+      else setSaved(true);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '후기를 등록하지 못했어요. 다시 시도해 주세요.');
     } finally {
@@ -136,13 +150,14 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
 
   return (
     <Page keyboardInsets>
-      <TopBar title={saved ? '후기 작성 완료' : '방문 후기 쓰기'} onBack={() => { if (!busy) onBack(); }} />
+      <TopBar title={saved ? '후기 작성 완료' : editing ? '후기 수정' : '방문 후기 쓰기'} onBack={() => { if (!busy) onBack(); }} />
       <View style={styles.content}>
         <Card style={{ alignItems: 'flex-start', gap: 8 }}>
-          <Tag label={exhibition ? '전시 체험 인증' : '방문 인증 완료'} />
+          <Tag label={method === 'location' ? '위치 확인 · 이 기기에 저장' : exhibition ? '전시 체험 인증' : '방문 인증 완료'} />
           <T size={22} w="x">{bathName}</T>
           {region ? <T size={13} color={colors.sub}>{region}</T> : null}
-          {saved ? <T>{exhibition ? '이 기기에 전시 체험 후기를 저장했어요.' : '방문 후기를 등록했어요.'}</T> : null}
+          {saved ? <T>{method === 'location' ? '이 기기에 위치 확인 후기를 저장했어요.'
+            : exhibition ? '이 기기에 전시 체험 후기를 저장했어요.' : '방문 후기를 등록했어요.'}</T> : null}
         </Card>
         {saved ? <PillButton label="장소 상세페이지 돌아가기" onPress={onBack} /> : (
           <>
@@ -191,18 +206,19 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
             </Field>
             <Field label="사진 1장">
               <T size={13} color={colors.sub}>외관이나 촬영이 허용된 공간의 사진만 올려 주세요. 탕·탈의실 안이나 다른 사람이 나온 사진은 올리지 마세요.</T>
-              {photo ? <Image source={photo.uri} accessibilityLabel="선택한 후기 사진" contentFit="cover" cachePolicy="none" style={styles.preview} /> : null}
+              {photoUri ? <Image source={photoUri} accessibilityLabel="선택한 후기 사진" contentFit="cover" cachePolicy="none" style={styles.preview} /> : null}
               <Row wrap>
-                <PillButton kind="outline" label={photo ? '사진 바꾸기' : '사진 고르기'} disabled={busy} onPress={() => void choosePhoto()} />
-                {photo ? <PillButton kind="ghost" label="사진 제거" disabled={busy} onPress={() => {
+                <PillButton kind="outline" label={photoUri ? '사진 바꾸기' : '사진 고르기'} disabled={busy} onPress={() => void choosePhoto()} />
+                {photoUri ? <PillButton kind="ghost" label="사진 제거" disabled={busy} onPress={() => {
                   setPhoto(undefined);
+                  setRemoveOriginalPhoto(true);
                   uploaded.current = undefined;
                 }} /> : null}
               </Row>
             </Field>
             <T size={13} color={colors.sub}>건강 효능이나 확인되지 않은 정보는 적지 말아 주세요. 협찬을 받았다면 본문에 밝혀 주세요.</T>
             {message ? <View accessibilityLiveRegion="polite"><T color={colors.warnInk}>{message}</T></View> : null}
-            <PillButton label={stage === 'photo' ? '사진 올리는 중…' : stage === 'save' ? '등록 중…' : '후기 등록'}
+            <PillButton label={stage === 'photo' ? '사진 올리는 중…' : stage === 'save' ? '저장 중…' : editing ? '수정 저장' : '후기 등록'}
               disabled={busy || !visitDate || !summary.trim()} onPress={() => void submit()} />
           </>
         )}

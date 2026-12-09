@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
 import { MoodFace } from '@/components/Blob';
-import { Card, PillButton, Row, Screen, T, Tile, go } from '@/components/ui';
+import BathCharacter from '@/components/graphics/BathCharacter';
+import { Card, PillButton, RoundButton, Row, Screen, T, Tile, go } from '@/components/ui';
 import { CAT_INFO, Cat } from '@/data/records';
-import { fetchMonth, parseRecordDate, RecordRow, todayStr, useRecordQuery } from '@/lib/records';
+import { fetchMonth, parseRecordDate, recordDateError, RecordRow, useRecordQuery } from '@/lib/records';
 import { colors, moods } from '@/theme';
 
 const FILTERS: { name: string; key: Cat | null }[] = [
@@ -25,6 +26,7 @@ function CalendarMonth({ date }: { date?: string }) {
   const initialMonth = initialDate ?? now;
   const [ym, setYm] = useState({ y: initialMonth.getFullYear(), m: initialMonth.getMonth() + 1 });
   const [sel, setSel] = useState(initialDate?.getDate() ?? null);
+  const [showDateNotice, setShowDateNotice] = useState(false);
   const [filter, setFilter] = useState<Cat | null>(null);
   const load = useCallback(() => fetchMonth(ym.y, ym.m), [ym.y, ym.m]);
   const { data, loading, error, retry } = useRecordQuery(load);
@@ -41,13 +43,25 @@ function CalendarMonth({ date }: { date?: string }) {
   const days = [...byDay.keys()];
   const previewDay = sel ?? (days.length ? Math.max(...days) : null);
   const selected = previewDay === null ? [] : byDay.get(previewDay) ?? [];
-  const selectedDate = sel === null ? undefined : todayStr(new Date(ym.y, ym.m - 1, sel));
+  const selectedDate = sel === null ? undefined : `${prefix}${String(sel).padStart(2, '0')}`;
+  const selectDay = (day: number | null) => {
+    setSel(day);
+    setShowDateNotice(false);
+  };
+  const startRecord = () => {
+    if (!selectedDate) return;
+    if (recordDateError(selectedDate)) {
+      setShowDateNotice(true);
+      return;
+    }
+    go({ pathname: '/record-start', params: { date: selectedDate } });
+  };
 
   const firstDow = new Date(ym.y, ym.m - 1, 1).getDay();
   const lastDay = new Date(ym.y, ym.m, 0).getDate();
   const cells = Array.from({ length: Math.ceil((firstDow + lastDay) / 7) * 7 }, (_, i) => i - firstDow + 1);
   const count = (c: Cat) => rows.filter((r) => r.category === c).length;
-  const shift = (n: number) => { setSel(null); setYm(({ y, m }) => { const d = new Date(y, m - 1 + n, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }); };
+  const shift = (n: number) => { selectDay(null); setYm(({ y, m }) => { const d = new Date(y, m - 1 + n, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }); };
   const lab = (n: number) => { const d = new Date(ym.y, ym.m - 1 + n, 1); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
   return (
@@ -62,9 +76,9 @@ function CalendarMonth({ date }: { date?: string }) {
         </Row>
 
         <Row style={{ justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12 }}>
-          <Pressable onPress={() => shift(-1)} hitSlop={10} accessibilityLabel="이전 달"><T size={13} color={colors.sub}>{lab(-1)}</T></Pressable>
+          <Pressable onPress={() => shift(-1)} hitSlop={10} accessibilityRole="button" accessibilityLabel="이전 달"><T size={13} color={colors.sub}>{lab(-1)}</T></Pressable>
           <T w="x" size={22}>{lab(0)}</T>
-          <Pressable onPress={() => shift(1)} hitSlop={10} accessibilityLabel="다음 달"><T size={13} color={colors.sub}>{lab(1)}</T></Pressable>
+          <Pressable onPress={() => shift(1)} hitSlop={10} accessibilityRole="button" accessibilityLabel="다음 달"><T size={13} color={colors.sub}>{lab(1)}</T></Pressable>
         </Row>
         <Row gap={6} style={{ paddingHorizontal: 20, marginTop: 6 }}>
           <T size={13} color={colors.body}>이번 달 <T w="b" size={13}>목욕 {rows.length}번</T> · 목욕탕 {count('bath')} · 반신욕 {count('half')} · 집 목욕 {count('home')}</T>
@@ -106,12 +120,13 @@ function CalendarMonth({ date }: { date?: string }) {
             return (
               <View key={i} style={{ width: `${100 / 7}%`, padding: 2 }}>
                 {!r ? (
-                  <Pressable onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: active }}
-                    accessibilityLabel={dateLabel} style={[selectionStyle, { alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.white : undefined }]}>
+                  <Pressable onPress={() => selectDay(d)} accessibilityRole="button"
+                    accessibilityState={{ selected: active }} accessibilityLabel={dateLabel}
+                    style={[selectionStyle, { alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.white : undefined }]}>
                     <T size={14} color={dow === 0 ? '#B8412A' : dow === 6 ? '#2F6FAE' : '#3A3A3A'}>{d}</T>
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: active }}
+                  <Pressable onPress={() => selectDay(d)} accessibilityRole="button" accessibilityState={{ selected: active }}
                     accessibilityLabel={dateLabel} style={selectionStyle}>
                     {r.category === 'bath' ? (
                       <Tile color={CAT_INFO.bath.tile} cell={10} radius={10} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><MoodFace mood={r.mood} size={30} /></Tile>
@@ -139,8 +154,7 @@ function CalendarMonth({ date }: { date?: string }) {
           <View style={{ marginHorizontal: 16, marginTop: 12, gap: 8 }}>
             <T w="b" size={13}>{ym.m}월 {previewDay}일{!loading && !error ? ` · ${selected.length}개 기록` : ''}</T>
             {selectedDate ? (
-              <PillButton label="이 날짜에 기록하기" kind="outline"
-                onPress={() => go({ pathname: '/record-start', params: { date: selectedDate } })} />
+              <PillButton label="이 날짜에 기록하기" kind="outline" onPress={startRecord} />
             ) : null}
             {selected.map((record) => (
               <Card key={record.id} onPress={() => go({ pathname: '/record-detail', params: { id: record.id } })}>
@@ -158,6 +172,23 @@ function CalendarMonth({ date }: { date?: string }) {
         ) : null}
       </Screen>
       <BottomNav active="calendar" />
+      <Modal visible={showDateNotice} transparent animationType="fade" onRequestClose={() => setShowDateNotice(false)}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: 'rgba(17,17,17,0.42)' }}>
+          <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 340, borderRadius: 26, padding: 18, backgroundColor: colors.white, gap: 16 }}>
+            <Tile color="#BFE9DD" cell={18} radius={18} style={{ minHeight: 128, alignItems: 'center', justifyContent: 'center' }}>
+              <BathCharacter color="mint" size={108} towel />
+            </Tile>
+            <View style={{ position: 'absolute', top: 24, right: 24 }}>
+              <RoundButton icon="x" label="안내 닫기" onPress={() => setShowDateNotice(false)} />
+            </View>
+            <View accessibilityRole="alert" style={{ alignItems: 'center', gap: 4 }}>
+              <T w="x" size={18} style={{ textAlign: 'center' }}>아직은 기록할 수 없어요</T>
+              <T color={colors.sub} style={{ textAlign: 'center' }}>목욕하고 만나요!</T>
+            </View>
+            <PillButton label="확인" onPress={() => setShowDateNotice(false)} />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
