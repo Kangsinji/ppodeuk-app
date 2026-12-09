@@ -34,7 +34,8 @@
           "imageWidth": 76
         }
       ],
-      "expo-font"
+      "expo-font",
+      ["expo-location", { "locationWhenInUsePermission": "목욕탕 근처에서 방문을 확인할 때만 현재 위치를 사용해요." }]
     ],
     "experiments": {
       "typedRoutes": true,

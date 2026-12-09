@@ -1,0 +1,25 @@
+type Point = { latitude: number; longitude: number };
+
+export function isVisitPoint(coords: { latitude: number | null; longitude: number | null }): coords is Point {
+  const { latitude, longitude } = coords;
+  return latitude !== null && longitude !== null &&
+    Number.isFinite(latitude) && Number.isFinite(longitude) &&
+    Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 &&
+    (latitude !== 0 || longitude !== 0);
+}
+
+export const VISIT_RADIUS_METERS = 150;
+const MAX_ACCURACY_METERS = 75;
+const radians = (degrees: number) => degrees * Math.PI / 180;
+
+export function checkVisitProximity(venue: Point, position: Point & { accuracy: number | null }) {
+  if (!isVisitPoint(position) || position.accuracy === null || !Number.isFinite(position.accuracy) ||
+      position.accuracy < 0 || position.accuracy > MAX_ACCURACY_METERS) return 'inaccurate';
+
+  const latGap = radians(position.latitude - venue.latitude);
+  const lonGap = radians(position.longitude - venue.longitude);
+  const distance = Math.sin(latGap / 2) ** 2 +
+    Math.cos(radians(venue.latitude)) * Math.cos(radians(position.latitude)) * Math.sin(lonGap / 2) ** 2;
+  const meters = 6_371_000 * 2 * Math.asin(Math.sqrt(Math.min(1, distance)));
+  return meters <= VISIT_RADIUS_METERS ? 'nearby' : 'outside';
+}
