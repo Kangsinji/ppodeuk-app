@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Blob } from '@/components/Blob';
 import { Chip, PillButton, Row, Screen, T, TopBar } from '@/components/ui';
 import { loadPreferences, savePreferences } from '@/lib/preferences';
+import { currentAccount } from '@/lib/account';
 import { colors } from '@/theme';
 
 const GROUPS = [
@@ -17,27 +18,44 @@ const GROUPS = [
 export default function Onboarding() {
   const { edit, from } = useLocalSearchParams<{ edit?: string; from?: string }>();
   const editing = edit === '1';
+  const afterAuth = !editing && from === 'auth';
   const destination = editing && from !== 'home' ? '/profile' : '/home';
   const [sel, setSel] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const hasSavedPreferences = useRef(false);
+  const owner = useRef<string | null>(null);
   const writing = useRef(false);
 
   useEffect(() => {
     let active = true;
-    loadPreferences()
-      .then((values) => {
-        if (active && values !== null) {
-          hasSavedPreferences.current = true;
-          setSel(values);
+    currentAccount()
+      .then(async (account) => {
+        if (afterAuth && !account) {
+          if (active) router.replace('/login');
+          return;
         }
+        const values = await loadPreferences(account);
+        if (!active) return;
+        owner.current = account?.id ?? null;
+        hasSavedPreferences.current = values !== null;
+        setSel(values ?? []);
+        setLoaded(true);
       })
       .catch(() => { if (active) setError('저장한 취향을 불러오지 못했어요.'); })
-      .finally(() => { if (active) setLoaded(true); });
     return () => { active = false; };
-  }, []);
+  }, [afterAuth, attempt]);
+
+  function openDestination() {
+    if (afterAuth) {
+      if (router.canDismiss()) router.dismissAll();
+      router.replace('/home');
+    } else {
+      router.dismissTo(destination);
+    }
+  }
 
   async function finish(values: string[]) {
     if (!loaded || writing.current) return;
@@ -45,8 +63,8 @@ export default function Onboarding() {
     setSaving(true);
     setError('');
     try {
-      await savePreferences(values);
-      router.dismissTo(destination);
+      await savePreferences(values, owner.current);
+      openDestination();
     } catch {
       setError('취향을 저장하지 못했어요. 다시 시도해 주세요.');
     } finally {
@@ -65,13 +83,13 @@ export default function Onboarding() {
               else router.replace('/');
             }} />
           </View>
-          <Pressable accessibilityRole="button" disabled={!loaded || saving} onPress={() => {
+          {!afterAuth ? <Pressable accessibilityRole="button" disabled={!loaded || saving} onPress={() => {
             if (writing.current) return;
-            if (hasSavedPreferences.current || error) router.dismissTo('/home');
+            if (hasSavedPreferences.current || error) openDestination();
             else void finish([]);
           }} style={{ paddingVertical: 12 }}>
             <T size={14} color={colors.sub}>건너뛰기</T>
-          </Pressable>
+          </Pressable> : null}
         </Row>
       )}
 
@@ -87,7 +105,7 @@ export default function Onboarding() {
       </View>
 
       <View style={{ paddingHorizontal: 24, paddingTop: 18, gap: 14 }}>
-        {!loaded ? <ActivityIndicator accessibilityLabel="취향 불러오는 중" color={colors.ink} /> : null}
+        {!loaded && !error ? <ActivityIndicator accessibilityLabel="취향 불러오는 중" color={colors.ink} /> : null}
         {loaded ? GROUPS.map((g) => (
           <View key={g.label} style={{ gap: 8 }}>
             <T w="b" size={13} color="#3A3A3A">{g.label}</T>
@@ -100,6 +118,10 @@ export default function Onboarding() {
 
       <View style={{ paddingHorizontal: 24, paddingTop: 24, gap: 8 }}>
         {error ? <T size={13} color={colors.warnInk}>{error}</T> : null}
+        {!loaded && error ? <PillButton kind="outline" label="취향 다시 불러오기" onPress={() => {
+          setError('');
+          setAttempt((value) => value + 1);
+        }} /> : null}
         <PillButton disabled={!loaded || saving} label={saving ? '저장 중…' : editing ? '취향 저장' : '저장하고 시작'} onPress={() => void finish(sel)} />
       </View>
     </Screen>

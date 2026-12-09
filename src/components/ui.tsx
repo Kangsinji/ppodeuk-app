@@ -33,10 +33,11 @@ export function Screen({ children, scroll = true, bottomPad = 32, style }: {
 }
 
 // 내용이 짧으면 아래 버튼이 바닥에 붙고, 길면 스크롤되는 화면
-export function Page({ children }: { children: ReactNode }) {
+export function Page({ children, keyboardInsets = false }: { children: ReactNode; keyboardInsets?: boolean }) {
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 12 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 12 }} automaticallyAdjustKeyboardInsets={keyboardInsets}
+        keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>
     </SafeAreaView>
