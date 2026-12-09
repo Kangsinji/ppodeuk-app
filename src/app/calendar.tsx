@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
 import { MoodFace } from '@/components/Blob';
-import { Card, PillButton, Row, Screen, T, Tile, go } from '@/components/ui';
+import BathCharacter from '@/components/graphics/BathCharacter';
+import { Card, PillButton, RoundButton, Row, Screen, T, Tile, go } from '@/components/ui';
 import { CAT_INFO, Cat } from '@/data/records';
 import { fetchMonth, parseRecordDate, recordDateError, RecordRow, useRecordQuery } from '@/lib/records';
 import { colors, moods } from '@/theme';
@@ -155,12 +156,6 @@ function CalendarMonth({ date }: { date?: string }) {
             {selectedDate ? (
               <PillButton label="이 날짜에 기록하기" kind="outline" onPress={startRecord} />
             ) : null}
-            {showDateNotice ? (
-              <View accessibilityRole="alert" accessibilityLiveRegion="polite"
-                style={{ padding: 12, borderRadius: 14, backgroundColor: colors.mintBg }}>
-                <T size={13} color={colors.mintDeep}>아직은 기록할 수 없어요. 목욕하고 만나요!</T>
-              </View>
-            ) : null}
             {selected.map((record) => (
               <Card key={record.id} onPress={() => go({ pathname: '/record-detail', params: { id: record.id } })}>
                 <T size={11} color={colors.sub}>{CAT_INFO[record.category].name} · {moods[record.mood]?.label}</T>
@@ -177,6 +172,23 @@ function CalendarMonth({ date }: { date?: string }) {
         ) : null}
       </Screen>
       <BottomNav active="calendar" />
+      <Modal visible={showDateNotice} transparent animationType="fade" onRequestClose={() => setShowDateNotice(false)}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: 'rgba(17,17,17,0.42)' }}>
+          <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 340, borderRadius: 26, padding: 18, backgroundColor: colors.white, gap: 16 }}>
+            <Tile color="#BFE9DD" cell={18} radius={18} style={{ minHeight: 128, alignItems: 'center', justifyContent: 'center' }}>
+              <BathCharacter color="mint" size={108} towel />
+            </Tile>
+            <View style={{ position: 'absolute', top: 24, right: 24 }}>
+              <RoundButton icon="x" label="안내 닫기" onPress={() => setShowDateNotice(false)} />
+            </View>
+            <View accessibilityRole="alert" style={{ alignItems: 'center', gap: 4 }}>
+              <T w="x" size={18} style={{ textAlign: 'center' }}>아직은 기록할 수 없어요</T>
+              <T color={colors.sub} style={{ textAlign: 'center' }}>목욕하고 만나요!</T>
+            </View>
+            <PillButton label="확인" onPress={() => setShowDateNotice(false)} />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
