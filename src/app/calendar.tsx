@@ -5,7 +5,7 @@ import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
 import { MoodFace } from '@/components/Blob';
 import { Card, PillButton, Row, Screen, T, Tile, go } from '@/components/ui';
 import { CAT_INFO, Cat } from '@/data/records';
-import { fetchMonth, parseRecordDate, RecordRow, todayStr, useRecordQuery } from '@/lib/records';
+import { fetchMonth, parseRecordDate, recordDateError, RecordRow, useRecordQuery } from '@/lib/records';
 import { colors, moods } from '@/theme';
 
 const FILTERS: { name: string; key: Cat | null }[] = [
@@ -21,11 +21,11 @@ export default function Calendar() {
 
 function CalendarMonth({ date }: { date?: string }) {
   const now = new Date();
-  const today = todayStr(now);
   const initialDate = parseRecordDate(date);
   const initialMonth = initialDate ?? now;
   const [ym, setYm] = useState({ y: initialMonth.getFullYear(), m: initialMonth.getMonth() + 1 });
   const [sel, setSel] = useState(initialDate?.getDate() ?? null);
+  const [showDateNotice, setShowDateNotice] = useState(false);
   const [filter, setFilter] = useState<Cat | null>(null);
   const load = useCallback(() => fetchMonth(ym.y, ym.m), [ym.y, ym.m]);
   const { data, loading, error, retry } = useRecordQuery(load);
@@ -43,13 +43,24 @@ function CalendarMonth({ date }: { date?: string }) {
   const previewDay = sel ?? (days.length ? Math.max(...days) : null);
   const selected = previewDay === null ? [] : byDay.get(previewDay) ?? [];
   const selectedDate = sel === null ? undefined : `${prefix}${String(sel).padStart(2, '0')}`;
-  const canRecord = selectedDate !== undefined && selectedDate <= today;
+  const selectDay = (day: number | null) => {
+    setSel(day);
+    setShowDateNotice(false);
+  };
+  const startRecord = () => {
+    if (!selectedDate) return;
+    if (recordDateError(selectedDate)) {
+      setShowDateNotice(true);
+      return;
+    }
+    go({ pathname: '/record-start', params: { date: selectedDate } });
+  };
 
   const firstDow = new Date(ym.y, ym.m - 1, 1).getDay();
   const lastDay = new Date(ym.y, ym.m, 0).getDate();
   const cells = Array.from({ length: Math.ceil((firstDow + lastDay) / 7) * 7 }, (_, i) => i - firstDow + 1);
   const count = (c: Cat) => rows.filter((r) => r.category === c).length;
-  const shift = (n: number) => { setSel(null); setYm(({ y, m }) => { const d = new Date(y, m - 1 + n, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }); };
+  const shift = (n: number) => { selectDay(null); setYm(({ y, m }) => { const d = new Date(y, m - 1 + n, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }); };
   const lab = (n: number) => { const d = new Date(ym.y, ym.m - 1 + n, 1); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
   return (
@@ -90,7 +101,6 @@ function CalendarMonth({ date }: { date?: string }) {
             );
           })}
         </Row>
-        <T size={12} color={colors.sub} style={{ paddingHorizontal: 20, marginTop: 8 }}>오늘까지의 날짜에 기록할 수 있어요.</T>
 
         <View style={{ flexDirection: 'row', paddingHorizontal: 16, marginTop: 14 }}>
           {WEEK.map((w, i) => (
@@ -104,20 +114,18 @@ function CalendarMonth({ date }: { date?: string }) {
             const r = dayRecords?.[0];
             const dow = i % 7;
             const active = sel === d;
-            const future = `${prefix}${String(d).padStart(2, '0')}` > today;
             const dateLabel = `${ym.m}월 ${d}일 ${dayRecords?.length ?? 0}개 기록`;
             const selectionStyle = { height: 58, borderRadius: 12, borderWidth: active ? 2.5 : 0, borderColor: colors.ink };
             return (
               <View key={i} style={{ width: `${100 / 7}%`, padding: 2 }}>
                 {!r ? (
-                  <Pressable disabled={future} onPress={() => setSel(d)} accessibilityRole="button"
-                    accessibilityState={{ selected: active, disabled: future }}
-                    accessibilityLabel={future ? `${ym.m}월 ${d}일, 미래 날짜` : dateLabel}
-                    style={[selectionStyle, { alignItems: 'center', justifyContent: 'center', opacity: future ? 0.35 : 1, backgroundColor: active ? colors.white : undefined }]}>
+                  <Pressable onPress={() => selectDay(d)} accessibilityRole="button"
+                    accessibilityState={{ selected: active }} accessibilityLabel={dateLabel}
+                    style={[selectionStyle, { alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.white : undefined }]}>
                     <T size={14} color={dow === 0 ? '#B8412A' : dow === 6 ? '#2F6FAE' : '#3A3A3A'}>{d}</T>
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: active }}
+                  <Pressable onPress={() => selectDay(d)} accessibilityRole="button" accessibilityState={{ selected: active }}
                     accessibilityLabel={dateLabel} style={selectionStyle}>
                     {r.category === 'bath' ? (
                       <Tile color={CAT_INFO.bath.tile} cell={10} radius={10} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><MoodFace mood={r.mood} size={30} /></Tile>
@@ -144,9 +152,14 @@ function CalendarMonth({ date }: { date?: string }) {
         {previewDay !== null ? (
           <View style={{ marginHorizontal: 16, marginTop: 12, gap: 8 }}>
             <T w="b" size={13}>{ym.m}월 {previewDay}일{!loading && !error ? ` · ${selected.length}개 기록` : ''}</T>
-            {canRecord ? (
-              <PillButton label="이 날짜에 기록하기" kind="outline"
-                onPress={() => go({ pathname: '/record-start', params: { date: selectedDate } })} />
+            {selectedDate ? (
+              <PillButton label="이 날짜에 기록하기" kind="outline" onPress={startRecord} />
+            ) : null}
+            {showDateNotice ? (
+              <View accessibilityRole="alert" accessibilityLiveRegion="polite"
+                style={{ padding: 12, borderRadius: 14, backgroundColor: colors.mintBg }}>
+                <T size={13} color={colors.mintDeep}>아직은 기록할 수 없어요. 목욕하고 만나요!</T>
+              </View>
             ) : null}
             {selected.map((record) => (
               <Card key={record.id} onPress={() => go({ pathname: '/record-detail', params: { id: record.id } })}>
