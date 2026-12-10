@@ -10,6 +10,7 @@ import { NotoSansKR_700Bold } from '@expo-google-fonts/noto-sans-kr/700Bold';
 import { NotoSansKR_900Black } from '@expo-google-fonts/noto-sans-kr/900Black';
 import { colors } from '@/theme';
 import { GuestResetGate } from '@/components/GuestResetGate';
+import { BathFavoritesProvider } from '@/components/BathFavoritesProvider';
 import { getGuestResetSnapshot, restoreGuestReset, subscribeGuestReset } from '@/lib/guestReset';
 
 export default function RootLayout() {
@@ -27,7 +28,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+      <BathFavoritesProvider>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+      </BathFavoritesProvider>
       <GuestResetGate phase={guestReset.phase} message={guestReset.message} />
     </SafeAreaProvider>
   );

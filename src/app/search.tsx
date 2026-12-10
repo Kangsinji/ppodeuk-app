@@ -4,10 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { PillButton, RoundButton, Row, T, Tile, go } from '@/components/ui';
+import { BathFavoriteCard } from '@/components/BathFavorite';
+import { favoritePlace } from '@/lib/favoriteBaths';
 import { getBathCount, getCuratedBaths, searchBaths } from '@/services/bathService';
 import { bathDetailHref, formatStation, won } from '@/services/bathDisplay';
 import { useAsyncData } from '@/hooks/use-async-data';
-import { useAccountUser } from '@/hooks/use-account-user';
 import type { BathDetail } from '@/types/bath';
 import { colors, fonts } from '@/theme';
 
@@ -30,7 +31,6 @@ function Pill({ label, on, onPress, mint }: { label: string; on: boolean; onPres
 // 02-B 전국 목욕탕 검색
 export default function Search() {
   const { mode, date } = useLocalSearchParams<{ mode?: string; date?: string }>();
-  const user = useAccountUser();
   const [q, setQ] = useState('');
   const [region, setRegion] = useState('전국');
   const [type, setType] = useState<number | null>(null);
@@ -116,7 +116,7 @@ export default function Search() {
             </Pressable>
           ) : null}
         </Row>
-        {!mode && user && !user.is_anonymous ? <RoundButton icon="bookmark" label="즐겨찾기" onPress={() => go('/member-places')} /> : null}
+        {!mode ? <RoundButton icon="bookmark" label="즐겨찾기" onPress={() => go('/member-places')} /> : null}
       </Row>
 
       <View>
@@ -147,10 +147,10 @@ export default function Search() {
           <T w="b" size={14} style={{ paddingHorizontal: 16, marginTop: 20 }}>에디터가 직접 조사한 곳</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
             {(curated.data ?? []).map((c, i) => (
-              <Pressable key={c.id} accessibilityRole="button" onPress={() => openBath('curated', c)} style={{ width: 168, borderRadius: 20, backgroundColor: colors.white, overflow: 'hidden' }}>
+              <BathFavoriteCard overlay key={c.id} place={favoritePlace(c)} onPress={() => openBath('curated', c)} style={{ width: 168, borderRadius: 20, backgroundColor: colors.white, overflow: 'hidden' }}>
                 <Tile color={TINT[i % TINT.length]} cell={12} style={{ height: 72 }}>
-                  <View style={{ position: 'absolute', left: 10, top: 10, height: 22, paddingHorizontal: 8, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }}>
-                    <T w="b" size={11} color={colors.white}>{(c.category ?? '목욕탕').replace(/\s*\(.*\)/, '')}</T>
+                  <View style={{ position: 'absolute', left: 10, top: 10, maxWidth: 96, height: 22, paddingHorizontal: 8, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }}>
+                    <T w="b" size={11} color={colors.white} lines={1}>{(c.category ?? '목욕탕').replace(/\s*\(.*\)/, '')}</T>
                   </View>
                 </Tile>
                 <View style={{ padding: 12, paddingTop: 10 }}>
@@ -158,7 +158,7 @@ export default function Search() {
                   <T size={11} color={colors.sub}>{c.area}</T>
                   <T w="b" size={12} color={colors.mintInk} style={{ marginTop: 6 }}>{won(c.min_price)}</T>
                 </View>
-              </Pressable>
+              </BathFavoriteCard>
             ))}
           </ScrollView>
 
@@ -200,14 +200,16 @@ export default function Search() {
                 <Pressable onPress={() => setByName(!byName)}><T size={12} color="#3A3A3A" style={{ textDecorationLine: 'underline' }}>{byName ? '이름순' : '오래된 순'}</T></Pressable>
               </Row>
               {curHits.map((c) => (
-                <Pressable key={c.id} accessibilityRole="button" onPress={() => openBath('curated', c)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: colors.ink }}>
+                <BathFavoriteCard key={c.id} place={favoritePlace(c)} onPress={() => openBath('curated', c)}
+                  style={{ paddingRight: 10, borderRadius: 20, backgroundColor: colors.ink }}
+                  contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
                   <View style={{ flex: 1 }}>
                     <T w="b" size={11} color="#7EE2C4">에디터 조사</T>
                     <T w="b" size={15} color={colors.white}>{c.name}</T>
                     <T size={12} color="#D0D0D0">{c.area} · {won(c.min_price)}</T>
                   </View>
                   <Feather name="chevron-right" size={18} color={colors.white} />
-                </Pressable>
+                </BathFavoriteCard>
               ))}
             </View>
           }
@@ -225,7 +227,9 @@ export default function Search() {
           )}
           renderItem={({ item: b }) => {
             return (
-              <Pressable accessibilityRole="button" onPress={() => openBath('public', b)} style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 20, backgroundColor: colors.white }}>
+              <BathFavoriteCard place={favoritePlace(b)} onPress={() => openBath('public', b)}
+                style={{ paddingRight: 10, borderRadius: 20, backgroundColor: colors.white }}
+                contentStyle={{ flexDirection: 'row', gap: 12, padding: 12 }}>
                 <Tile color={TINT[0]} cell={10} radius={14} style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
                   <T w="b" size={10} color="#1F2A27" style={{ textAlign: 'center', lineHeight: 12 }}>{b.licensed_year ? String(b.licensed_year) + '\n개업' : '연도 미확인'}</T>
                 </Tile>
@@ -234,7 +238,7 @@ export default function Search() {
                   <T size={12} color={colors.sub}>{[b.province, b.district, b.category].filter(Boolean).join(' · ')}</T>
                   <T size={11} color={colors.sub} lines={1} style={{ marginTop: 2 }}>{formatStation(b.station) || b.address || b.road_address}</T>
                 </View>
-              </Pressable>
+              </BathFavoriteCard>
             );
           }}
         />

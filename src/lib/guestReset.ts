@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearPendingGuestEmail, currentAccount, signOut } from './account';
 import { clearGuestBasket } from './basket';
 import { clearGuestExperience } from './exhibition';
+import { clearGuestFavoriteBaths } from './favoriteBaths';
 import { exhibitionMode, selectExhibitionMode, restoreExhibitionMode, setExhibitionMode } from './exhibitionStorage';
 import { clearLocationVisits } from './locationVisits';
 import { clearGuestPreferences } from './preferences';
@@ -89,6 +90,7 @@ export async function retryGuestReset() {
           clearGuestLocalRecords(pending.userId), clearGuestBasket(pending.userId),
           clearGuestPreferences(pending.userId), clearPendingGuestEmail(pending.userId),
           clearGuestExperience(pending.userId), clearLocationVisits(pending.userId),
+          clearGuestFavoriteBaths(pending.userId),
         ]);
         const cleaned = { ...pending, cleaned: true };
         await AsyncStorage.setItem(KEY, JSON.stringify(cleaned));
