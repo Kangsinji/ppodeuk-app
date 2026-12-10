@@ -1,0 +1,474 @@
+{
+  "PB-3040000-202-2005-00001": {
+    "name": "강변스파랜드 24시 불가마",
+    "address": "구의강변로 45",
+    "checkedOn": "2026-12-11",
+    "hours": "24시간",
+    "holiday": "연중무휴",
+    "sources": [
+      {
+        "label": "서울관광재단",
+        "url": "https://korean.visitseoul.net/entertainment/%EA%B0%95%EB%B3%80-%EC%8A%A4%ED%8C%8C%EB%9E%9C%EB%93%9C-KR/KOP009576"
+      }
+    ]
+  },
+  "PB-3190000-202-2024-00002": {
+    "name": "솔로사우나_레포 노량진점",
+    "address": "노들로2길 7",
+    "checkedOn": "2026-12-11",
+    "price": "1인 60분 45,000원부터 · 1인 90분 55,000원부터 / 2인 가족탕 100분 120,000원부터",
+    "hours": "09:00 시작 (예약제, 마감은 예약 시간표 확인)",
+    "holiday": "매월 둘째·넷째 월요일",
+    "sources": [
+      {
+        "label": "레포 노량진점 업체 안내",
+        "url": "https://www.daangn.com/kr/local-profile/%EC%86%94%EB%A1%9C%EC%82%AC%EC%9A%B0%EB%82%98%EB%A0%88%ED%8F%AC-%EB%85%B8%EB%9F%89%EC%A7%84%EC%A0%90-kmkc5iebuf76/"
+      }
+    ]
+  },
+  "PB-3230000-202-2017-00001": {
+    "name": "워터킹덤 워터파크 & 스파",
+    "address": "송파대로 111",
+    "checkedOn": "2026-12-11",
+    "hours": "사우나 07:00~23:00 · 찜질방 07:00~22:00 · 워터파크 10:00~18:00",
+    "holiday": "매월 마지막 수요일 전 시설 휴장 / 워터파크는 매주 화·수 휴장",
+    "sources": [
+      {
+        "label": "서울관광재단",
+        "url": "https://korean.visitseoul.net/jamsil/ParkHabio-WaterKingdom/KOP0jakmu"
+      }
+    ]
+  },
+  "PB-3280000-202-2001-00005": {
+    "name": "(주)태종대온천",
+    "address": "태종로 808",
+    "checkedOn": "2026-12-11",
+    "hours": "24시간",
+    "holiday": "연중무휴",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://access.visitkorea.or.kr/ms/detail_print.do?cotId=beea91a4-1bb5-4eb0-a466-72e8ed8a918e"
+      }
+    ]
+  },
+  "PB-3300000-202-1991-01498": {
+    "name": "허심청",
+    "address": "온천장로107번길 32",
+    "checkedOn": "2026-12-11",
+    "price": "대인 평일 15,000원 · 주말·공휴일 18,000원 / 초등학생 평일 11,000원 · 주말·공휴일 12,000원 / 미취학 7,000원",
+    "hours": "온천 05:30~22:00 (입장 마감 21:30) / 찜질 06:30~21:00",
+    "holiday": "연중무휴",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=86384"
+      }
+    ]
+  },
+  "PB-3330000-202-2009-00001": {
+    "name": "신세계 센텀시티 스파랜드",
+    "address": "센텀남대로 35",
+    "checkedOn": "2026-12-11",
+    "price": "성인 26,000원 · 학생 21,000원",
+    "hours": "09:00~22:00 (입장 마감 21:00)",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=91626"
+      }
+    ]
+  },
+  "PB-3491000-202-2018-00002": {
+    "name": "씨메르(CIMER) 사우나",
+    "address": "영종해안남로321번길 186",
+    "checkedOn": "2026-12-11",
+    "hours": "찜질스파 10:00~21:00 (입장 마감 19:30)",
+    "sources": [
+      {
+        "label": "파라다이스시티",
+        "url": "https://www.p-city.com/front/faq?mCode=000005"
+      }
+    ]
+  },
+  "PB-3520000-202-2022-00001": {
+    "name": "송해온",
+    "address": "인천타워대로197번길 16",
+    "checkedOn": "2026-12-11",
+    "price": "성인 12,000원 · 소인(36개월~미취학) 5,000원 / 찜질복 2,000원 (소인 무료)",
+    "hours": "사우나 06:00~22:00 · 찜질방 06:00~21:30",
+    "holiday": "연중무휴 (시설 정비 별도 공지)",
+    "sources": [
+      {
+        "label": "송해온",
+        "url": "https://www.songhaeon.co.kr/"
+      }
+    ]
+  },
+  "PB-3550000-202-2024-00001": {
+    "name": "(주)와이제이개발 키위스파랜드",
+    "address": "아나지로 306",
+    "checkedOn": "2026-12-11",
+    "hours": "24시간",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=56d5ea42-d622-4960-a68a-3589b8dacc53"
+      }
+    ]
+  },
+  "PB-3570000-202-2005-00002": {
+    "name": "강화해수랜드",
+    "address": "해안남로 13-12",
+    "checkedOn": "2026-12-11",
+    "hours": "24시간 (주간 05:00~20:30 · 야간 20:30~다음 날 05:00)",
+    "holiday": "연중무휴",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=191215"
+      }
+    ]
+  },
+  "PB-3730000-202-2008-00001": {
+    "name": "범서온천지지워터피아",
+    "address": "두동로 704",
+    "checkedOn": "2026-12-11",
+    "hours": "사우나 06:00~20:30 (입장 마감 20:00)",
+    "sources": [
+      {
+        "label": "제휴 시설 이용 안내",
+        "url": "https://www.wbc4u.com/center/detail?SSB_CD=SBAT17050011"
+      }
+    ]
+  },
+  "PB-3950000-202-2017-00003": {
+    "name": "아쿠아필드 고양점",
+    "address": "고양대로 1955",
+    "checkedOn": "2026-12-11",
+    "price": "찜질스파 대인 26,000원 · 소인 21,000원",
+    "hours": "찜질스파 10:00~22:00",
+    "sources": [
+      {
+        "label": "아쿠아필드",
+        "url": "https://aquafield.co.kr/usage.html"
+      }
+    ]
+  },
+  "PB-4040000-202-2016-00001": {
+    "name": "아쿠아필드 하남",
+    "address": "미사대로 750",
+    "checkedOn": "2026-12-11",
+    "price": "찜질스파 대인 26,000원 · 소인 21,000원",
+    "hours": "찜질스파 10:00~22:00",
+    "sources": [
+      {
+        "label": "아쿠아필드",
+        "url": "https://aquafield.co.kr/usage.html"
+      }
+    ]
+  },
+  "PB-4060000-202-2019-00001": {
+    "name": "네이처스파",
+    "address": "교하로 677-20",
+    "checkedOn": "2026-12-11",
+    "hours": "상시 개방",
+    "holiday": "연중무휴",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://access.visitkorea.or.kr/ms/detail.do?cotId=8f1a15ab-cd3c-418e-b9e7-7caf8fa2c205"
+      }
+    ]
+  },
+  "PB-4070000-202-2006-00001": {
+    "name": "이천테르메덴목욕장",
+    "address": "사실로 984",
+    "checkedOn": "2026-12-11",
+    "price": "온천 대욕장 18,000원 (2026.12.01~2027.03.01)",
+    "hours": "대욕장 월~목 09:00~20:00 · 금~일·공휴일 09:00~22:00 (2026.12.01~2027.03.01)",
+    "sources": [
+      {
+        "label": "테르메덴",
+        "url": "https://termeden.com/poolspa_infomation_use.html"
+      },
+      {
+        "label": "동계 안내 확인",
+        "url": "https://trend.realestate-insight.com/icheon-termeden/"
+      }
+    ],
+    "expiresAt": "2027-03-02T00:00:00+09:00"
+  },
+  "PB-4080000-202-2020-00002": {
+    "name": "아쿠아필드",
+    "address": "서동대로 3930",
+    "checkedOn": "2026-12-11",
+    "price": "찜질스파 대인 26,000원 · 소인 21,000원",
+    "hours": "찜질스파 10:00~22:00",
+    "sources": [
+      {
+        "label": "아쿠아필드",
+        "url": "https://aquafield.co.kr/usage.html"
+      }
+    ]
+  },
+  "PB-4231000-202-2003-00005": {
+    "name": "척산온천장",
+    "address": "관광로 288",
+    "checkedOn": "2026-12-11",
+    "price": "온천욕 6세 이상 10,000원 · 6세 미만 7,000원",
+    "hours": "06:00~20:00 (주말 마감은 시설에 문의)",
+    "holiday": "연중무휴",
+    "sources": [
+      {
+        "label": "속초모아",
+        "url": "https://sokchomoa.com/places/cheoksan-oncheonjang"
+      }
+    ]
+  },
+  "PB-4231000-202-2003-00006": {
+    "name": "척산온천휴양촌",
+    "address": "관광로 327",
+    "checkedOn": "2026-12-11",
+    "price": "사우나+찜질방 대인 20,000원 · 소인(1~6세) 15,000원 / 사우나 단독 요금은 인상 안내가 있어 공식 요금표 확인",
+    "hours": "사우나 05:30~20:00 (노천탕 19:00까지)",
+    "sources": [
+      {
+        "label": "척산온천휴양촌 요금표",
+        "url": "https://www.choksan.co.kr/default/reserve/cost_info.php"
+      },
+      {
+        "label": "척산온천휴양촌 운영시간",
+        "url": "https://www.choksan.co.kr/default/facility/facility02.php?ss=1"
+      }
+    ]
+  },
+  "PB-4351000-202-1993-00001": {
+    "name": "오색그린야드호텔 대중온천탕,불가마",
+    "address": "대청봉길 34",
+    "checkedOn": "2026-12-11",
+    "price": "복합온천 대인 18,000원 · 소인 13,000원 · 미취학 10,000원 / 복합온천+암반파동욕장 대인 28,000원",
+    "hours": "일~목 06:00~22:00 · 금·토·연휴 06:00~23:00",
+    "sources": [
+      {
+        "label": "오색그린야드호텔",
+        "url": "https://www.greenyardhotel.com/spa/spa01.asp?mua=3&mub=1"
+      }
+    ]
+  },
+  "PB-4351000-202-2019-00001": {
+    "name": "설해온천사우나",
+    "address": "공항로 230",
+    "checkedOn": "2026-12-11",
+    "price": "온천사우나 대인 30,000원 · 소인 20,000원",
+    "hours": "06:30~22:00 (입장 마감 21:30) / 화요일 09:00~12:00 정기 점검, 공휴일이면 수요일 점검",
+    "sources": [
+      {
+        "label": "설해원",
+        "url": "https://www.seolhaeone.com/mobile/hotspring/info.do"
+      }
+    ]
+  },
+  "PB-4400000-202-2013-00001": {
+    "name": "해브9",
+    "address": "금봉로 365",
+    "checkedOn": "2026-12-11",
+    "price": "사우나 단독 대인 15,000원 · 소인 10,000원 / 사우나+찜질방 대인 25,000원 · 소인 17,000원",
+    "hours": "사우나 07:00~20:00 (주말 연장 운영은 당일 공식 시간표 확인)",
+    "sources": [
+      {
+        "label": "포레스트 리솜",
+        "url": "https://www.resom.co.kr/forest/theme/onmi_guide.asp"
+      }
+    ]
+  },
+  "PB-4520000-202-1978-00001": {
+    "name": "파라다이스스파도고",
+    "address": "도고온천로 176-1",
+    "checkedOn": "2026-12-11",
+    "price": "온천대욕장 13,000원 (2027.03.01까지 공시)",
+    "hours": "온천대욕장 평일 08:00~20:00 · 주말 08:00~22:00 (12.17까지), 08:00~21:00 (2026.12.18~2027.03.01) / 매표 마감은 폐장 1시간 전",
+    "holiday": "연중무휴 (보수 휴장 별도)",
+    "sources": [
+      {
+        "label": "파라다이스 스파도고",
+        "url": "https://www.paradisespa.co.kr/Guidance/ServiceTime.do?MM=201"
+      }
+    ],
+    "expiresAt": "2027-03-02T00:00:00+09:00"
+  },
+  "PB-4520000-202-1992-00002": {
+    "name": "(주)온양관광호텔대중탕",
+    "address": "온천대로 1459",
+    "checkedOn": "2026-12-11",
+    "price": "대인 12,000원 · 소인 9,000원 · 경로(65세 이상) 10,000원",
+    "hours": "일~금 06:00~20:00 (입장 마감 19:00) · 토 06:00~22:00 (입장 마감 21:00)",
+    "holiday": "매월 셋째 화요일",
+    "sources": [
+      {
+        "label": "온양관광호텔 안내 정리",
+        "url": "https://onsenpick.com/korea/onyang-tourist-hotel-hot-spring/"
+      }
+    ]
+  },
+  "PB-4520000-202-2001-00002": {
+    "name": "아산스파비스내목욕장",
+    "address": "아산온천로157번길 67",
+    "checkedOn": "2026-12-11",
+    "price": "온천 대욕장·사우나 12,000원 (2026년 9~12월 공시)",
+    "sources": [
+      {
+        "label": "아산스파비스",
+        "url": "https://www.spavis.co.kr/reservation.guide.asp"
+      }
+    ],
+    "expiresAt": "2027-01-01T00:00:00+09:00"
+  },
+  "PB-4520000-202-2012-00001": {
+    "name": "온양온천랜드",
+    "address": "삼동로28번길 46",
+    "checkedOn": "2026-12-11",
+    "price": "온천탕 대인 10,000원 · 소인 7,000원 / 찜질방 추가 평일 3,000원 · 주말 5,000원",
+    "hours": "온천탕·찜질방 24시간 / 어린이온천 10:00~18:00",
+    "sources": [
+      {
+        "label": "충청남도 문화관광",
+        "url": "https://tour.chungnam.go.kr/prog/trsrcn/kor/sub02_01_02/view.do?trsrcnNo=874"
+      },
+      {
+        "label": "한국관광공사 관광정보 요금표",
+        "url": "https://www.koreatriptips.com/tourist-attractions/3046172.html"
+      }
+    ]
+  },
+  "PB-4610000-202-2005-00002": {
+    "name": "스플라스리솜",
+    "address": "온천단지3로 45-7",
+    "checkedOn": "2026-12-11",
+    "price": "온천사우나 대인 15,000원 · 소인 10,000원",
+    "hours": "온천사우나 07:00~19:00 (시즌별 변동)",
+    "sources": [
+      {
+        "label": "스플라스 리솜 요금",
+        "url": "https://resom.co.kr/spa/water/usage_fee.asp"
+      },
+      {
+        "label": "스플라스 리솜 운영시간",
+        "url": "https://www.resom.co.kr/spa/water/guide.asp"
+      }
+    ]
+  },
+  "PB-5120000-202-2001-00001": {
+    "name": "문경종합온천",
+    "address": "온천2길 24",
+    "checkedOn": "2026-12-11",
+    "price": "일반 9,000원 · 소인(4~7세) 7,000원 · 30인 이상 단체 8,000원",
+    "hours": "06:00~20:00 (입장 마감 19:30)",
+    "holiday": "연중무휴",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://access.visitkorea.or.kr/ms/detail.do?cotId=f13a0481-433d-49d4-8a29-a9612744be70"
+      },
+      {
+        "label": "문경종합온천 요금 안내 정리",
+        "url": "https://onsenpick.com/korea/mungyeong-hot-spring/"
+      }
+    ]
+  },
+  "PB-5250000-202-1995-00001": {
+    "name": "호텔덕구온천종합온천장",
+    "address": "덕구온천로 924",
+    "checkedOn": "2026-12-11",
+    "price": "대온천장 대인 11,000원 · 소인 8,000원",
+    "hours": "대온천장 06:00~22:00",
+    "sources": [
+      {
+        "label": "덕구온천 요금 및 시간",
+        "url": "https://www.dukgu.com/spa/rooms/"
+      }
+    ]
+  },
+  "PB-5600000-202-1995-00004": {
+    "name": "일동제일유황온천",
+    "address": "화동로 1210",
+    "checkedOn": "2026-12-11",
+    "price": "대인 10,000원 · 소인(3~13세)·경로(65세 이상) 9,000원 / 09:00까지 조조 9,000원(공휴일 제외)",
+    "hours": "06:00~18:30",
+    "holiday": "연중무휴",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=96630"
+      }
+    ]
+  },
+  "PB-5600000-202-2010-00002": {
+    "name": "스프링폴",
+    "address": "청신로 571",
+    "checkedOn": "2026-12-11",
+    "price": "온천 일반 17,000원",
+    "hours": "온천스파 08:00~18:00 (입장 마감 17:00)",
+    "sources": [
+      {
+        "label": "포천시 문화관광",
+        "url": "https://www.pocheon.go.kr/ktour/viewTursmResrceWeb.do?key=9685&resrceNo=203&sa2=CT011001"
+      },
+      {
+        "label": "온천사우나 예약 안내",
+        "url": "https://experiences.myrealtrip.com/products/6114854"
+      }
+    ]
+  },
+  "PB-5670123-202-1963-00001": {
+    "name": "마금산원탕보양온천",
+    "address": "천주로 1167",
+    "checkedOn": "2026-12-11",
+    "hours": "대중온천 05:00~21:00",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=104811"
+      }
+    ]
+  },
+  "PB-5740000-202-2000-00001": {
+    "name": "율암온천",
+    "address": "온천로 434-14",
+    "checkedOn": "2026-12-11",
+    "hours": "06:00~21:00",
+    "sources": [
+      {
+        "label": "화성시 문화관광",
+        "url": "https://tour.hscity.go.kr/NEW/2exp/spa3.jsp"
+      }
+    ]
+  },
+  "PB-6510000-202-2004-00001": {
+    "name": "(주)정암레저용두암해수랜드",
+    "address": "서해안로 630",
+    "checkedOn": "2026-12-11",
+    "price": "대중탕 대인 9,000원 · 소인 6,000원 / 사우나 대인 12,000원 · 소인 7,000원",
+    "hours": "05:00~22:00",
+    "holiday": "연중무휴",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=71451"
+      }
+    ]
+  },
+  "PB-6520000-202-2005-10001": {
+    "name": "제주산방산탄산온천",
+    "address": "사계북로41번길 192",
+    "checkedOn": "2026-12-11",
+    "price": "실내온천 대인 14,000원 · 소인 7,000원 / 노천탕 5,000원 · 찜질방 2,000원 추가",
+    "hours": "실내온천 06:00~23:00 · 노천탕 10:00~22:00 · 찜질방 06:00~22:00",
+    "sources": [
+      {
+        "label": "한국관광공사",
+        "url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=78286"
+      }
+    ]
+  }
+}
