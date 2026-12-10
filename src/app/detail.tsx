@@ -26,7 +26,6 @@ export default function Detail() {
         <Tile color="#BFE9DD" cell={24} style={{ height: 200 + insets.top, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, paddingTop: insets.top }}>
           <Row style={{ justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10 }}>
             <RoundButton icon="chevron-left" label="뒤로" />
-            <RoundButton icon="bookmark" label="가고 싶어요에 저장" onPress={() => {}} />
           </Row>
           <View style={{ alignItems: 'center', marginTop: 4 }}><Blob size={112} color="mint" towel /></View>
         </Tile>

@@ -18,6 +18,7 @@ export async function selectExhibitionMode(enabled: boolean) {
 
 export function onExhibitionModeChange(listener: (enabled: boolean) => void) {
   modeListeners.add(listener);
+  return () => { modeListeners.delete(listener); };
 }
 
 export async function restoreExhibitionMode() {

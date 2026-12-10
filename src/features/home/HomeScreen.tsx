@@ -1,4 +1,6 @@
 import { Feather } from '@expo/vector-icons';
+import { BathFavoriteCard } from '@/components/BathFavorite';
+import { favoritePlace } from '@/lib/favoriteBaths';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -99,7 +101,7 @@ export default function HomeScreen() {
           ) : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel} snapToInterval={cardWidth + 12} decelerationRate="fast">
             {recommendations.map(({ bath, matched, percent }, index) => (
-              <Pressable key={bath.id} accessibilityRole="button" style={[styles.card, { width: cardWidth }]} onPress={() => router.navigate(bathDetailHref('curated', bath.id))}>
+              <BathFavoriteCard overlay key={bath.id} place={favoritePlace(bath)} style={[styles.card, { width: cardWidth }]} onPress={() => router.navigate(bathDetailHref('curated', bath.id))}>
                 <TilePattern color={covers[index].tile} style={styles.cardArt}>
                   <View style={styles.match}>
                     <Text style={styles.whiteLabel}>{matched.length ? `취향 일치 ${percent}%` : '에디터 조사'}</Text>
@@ -111,7 +113,7 @@ export default function HomeScreen() {
                   <Text style={styles.secondary}>{[bath.area, won(bath.min_price)].filter(Boolean).join(' · ')}</Text>
                   <Text style={styles.tags}>{matched.length ? matched.join(' · ') : bath.mood || bath.category}</Text>
                 </View>
-              </Pressable>
+              </BathFavoriteCard>
             ))}
           </ScrollView>
 
@@ -136,7 +138,8 @@ export default function HomeScreen() {
             </View>
             <View style={styles.results}>
               {visibleBaths.map(({ bath, percent }) => (
-                <Pressable key={bath.id} accessibilityRole="button" style={styles.result} onPress={() => router.navigate(bathDetailHref('curated', bath.id))}>
+                <BathFavoriteCard key={bath.id} place={favoritePlace(bath)} style={styles.result}
+                  contentStyle={styles.resultContent} onPress={() => router.navigate(bathDetailHref('curated', bath.id))}>
                   <TilePattern color="#CDE6FA" tileSize={14} style={styles.thumbnail} />
                   <View style={styles.flex}>
                     <Text style={styles.resultTitle}>{bath.name}</Text>
@@ -146,7 +149,7 @@ export default function HomeScreen() {
                     {percent !== null ? <Text style={styles.matchLabel}>취향 일치 {percent}%</Text> : null}
                     <Text style={styles.rating}>{won(bath.min_price)}</Text>
                   </View>
-                </Pressable>
+                </BathFavoriteCard>
               ))}
               {curated.data && visibleBaths.length === 0 && <Text style={styles.empty}>이 업종의 조사 시설이 없어요.</Text>}
             </View>
@@ -206,7 +209,8 @@ const styles = StyleSheet.create({
   explore: { paddingHorizontal: 24, paddingTop: 18 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   results: { marginTop: 8 },
-  result: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E7E4DE' },
+  result: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E7E4DE' },
+  resultContent: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   thumbnail: { width: 56, height: 56, borderRadius: 16 },
   resultTitle: { color: colors.text, fontSize: 15, fontWeight: '700', marginBottom: 2 },
   rating: { color: colors.text, fontSize: 12, fontWeight: '700' },
