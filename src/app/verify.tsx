@@ -5,6 +5,7 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'ex
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Blob } from '@/components/Blob';
 import { Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
+import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { exhibitionQrPayload, isExhibitionVisitId } from '@/lib/exhibition';
@@ -31,6 +32,8 @@ export default function Verify() {
 function VisitVerification({ purpose, bathId, curatedId, date }: {
   purpose?: 'review' | 'record'; bathId?: string; curatedId?: string; date?: string;
 }) {
+  const user = useAccountUser();
+  const booth = exhibitionMode || user?.is_anonymous === true;
   const [m, setM] = useState('qr');
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(false);
@@ -54,7 +57,7 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
     closeScanner();
   }, []));
 
-  const gpsAvailable = Boolean(destination && (exhibitionMode && purpose
+  const gpsAvailable = Boolean(destination && (booth && (purpose === 'review' || (exhibitionMode && purpose === 'record'))
     ? getExhibitionVisitPoint()
     : purpose === 'review' && (
       ('latitude' in destination.bath && isVisitPoint(destination.bath)) ||
@@ -199,10 +202,10 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
               </View>
               <View style={{ flex: 1 }}>
                 <T w="b" size={15}>{x.name}</T>
-                <T size={12} color={colors.sub}>{unavailable ? x.id === 'gps' && exhibitionMode && purpose ? '전시 위치 설정 전에는 입구 QR로 체험해 주세요.'
+                <T size={12} color={colors.sub}>{unavailable ? x.id === 'gps' && booth && purpose ? '전시 위치 설정 전에는 입구 QR로 체험해 주세요.'
                   : x.id === 'gps' && purpose === 'review' ? '이 장소에 등록된 좌표가 없어요.'
                   : x.id === 'receipt' && exhibitionMode ? '전시 체험에서는 입구 QR로 인증해 주세요.' : '아직 이용할 수 없어요.'
-                  : x.id === 'gps' && purpose ? exhibitionMode ? '체험 목욕탕 입구로 이동해 위치를 확인해요.' : '목욕탕 근처에서 현재 위치를 확인해요.'
+                  : x.id === 'gps' && purpose ? booth ? '체험 목욕탕 입구로 이동해 위치를 확인해요.' : '목욕탕 근처에서 현재 위치를 확인해요.'
                   : x.id === 'receipt' && purpose ? '상호명·전화번호가 보이게 영수증을 찍어요. 날짜는 상관없어요.'
                   : purpose && exhibitionMode ? '전시장에 인쇄된 뽀득 QR을 스캔해 주세요.' : x.desc}</T>
               </View>

@@ -45,7 +45,7 @@ function VerifyLocation({ bathId, curatedId, flow, date, testMode, user }: {
   user: ReturnType<typeof useAccountUser>;
 }) {
   const userId = user?.id;
-  const booth = exhibitionMode && !testMode;
+  const booth = !testMode && (exhibitionMode || user?.is_anonymous === true);
   const visitId = curatedId ? `curated:${curatedId}` : bathId;
   const load = useCallback(async () => {
     if (!visitId) return null;
@@ -74,10 +74,11 @@ function VerifyLocation({ bathId, curatedId, flow, date, testMode, user }: {
     return () => { active.current = false; };
   }, []);
   const venue = data?.venue;
-  const confirmedAt = verifiedAt ?? data?.visit?.verifiedAt;
+  // A prior device-local success may have used a different reference point.
+  const confirmedAt = verifiedAt ?? (!booth && !status ? data?.visit?.verifiedAt : undefined);
 
   const check = async () => {
-    if (checking.current || (!testMode && !venue)) return;
+    if (checking.current || (!testMode && (!venue || !userId))) return;
     checking.current = true;
     setBusy(true);
     setStatus('');
@@ -182,7 +183,7 @@ function VerifyLocation({ bathId, curatedId, flow, date, testMode, user }: {
           </View>
         ) : null}
         {testMode || venue ? (
-        <PillButton disabled={busy || (!testMode && !userId)}
+          <PillButton disabled={busy || (!testMode && !userId)}
             label={busy ? '위치 확인 중…' : status || confirmedAt || testPassed ? '다시 위치 확인' : '현재 위치 확인'}
             onPress={() => void check()} />
         ) : null}
@@ -193,7 +194,9 @@ function VerifyLocation({ bathId, curatedId, flow, date, testMode, user }: {
           router.replace({ pathname: '/verify', params: { purpose: flow,
             ...(bathId ? { bathId } : {}), ...(curatedId ? { curatedId } : {}), ...(date ? { date } : {}) } });
         }} /> : null}
-        {flow === 'review' && !user?.is_anonymous ? <T color={colors.sub}>위치로 확인한 후기는 게스트로 작성할 수 있어요.</T> : null}
+        {flow === 'review' && verifiedAt && user && !user.is_anonymous ? (
+          <T color={colors.sub}>공개 후기를 남기려면 카운터 QR을 찍어 주세요.</T>
+        ) : null}
         {settings ? <PillButton kind="outline" label="설정 열기" onPress={() => {
           void Linking.openSettings().catch(() => setStatus('휴대폰 설정에서 위치 권한을 확인해 주세요.'));
         }} /> : null}
