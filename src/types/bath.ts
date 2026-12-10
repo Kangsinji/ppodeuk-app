@@ -1,3 +1,16 @@
+export type BathVisitInfoSource = { label: string; url: string };
+
+export type PublicBathVisitInfo = {
+  name: string;
+  address: string;
+  checkedOn: string;
+  expiresAt?: string;
+  price?: string;
+  hours?: string;
+  holiday?: string;
+  sources: BathVisitInfoSource[];
+};
+
 export interface Bath {
   id: string;
   name: string;
@@ -23,6 +36,7 @@ export interface Bath {
   regular_holiday: string | null;
   price: string | null;
   verified_at: string | null;
+  visit_info?: PublicBathVisitInfo | null;
   source: string | null;
 }
 
@@ -48,6 +62,7 @@ export interface CuratedBath {
   address: string | null;
   trust: string | null;
   survey_date: string | null;
+  visit_info_sources?: BathVisitInfoSource[] | null;
 }
 
 export interface BathDetail extends Bath {

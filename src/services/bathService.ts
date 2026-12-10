@@ -1,3 +1,4 @@
+import curatedVisitInfo from '../data/curated-bath-visit-details.json';
 import { supabase, supabaseReady } from '../lib/supabase';
 
 import type {
@@ -114,24 +115,42 @@ export async function getBathById(
   };
 }
 
+type CuratedVisitInfo = Pick<CuratedBath, 'name' | 'price' | 'hours' | 'off_days' | 'note' | 'min_price'> & {
+  address: string;
+  survey_date: string;
+  sources: NonNullable<CuratedBath['visit_info_sources']>;
+};
+
+const curatedInfo: Readonly<Partial<Record<string, CuratedVisitInfo>>> = curatedVisitInfo;
+const unconfirmedCuratedBathId = 'ONGI-06';
+
+function withCuratedVisitInfo(bath: CuratedBath): CuratedBath {
+  const info = curatedInfo[bath.id];
+  if (!info || bath.name !== info.name || bath.address !== info.address) return bath;
+  if ((bath.survey_date ?? '') >= info.survey_date) return bath;
+  const { sources, ...details } = info;
+  return { ...bath, ...details, visit_info_sources: sources };
+}
+
 // 에디터 큐레이션 시설 조회
 export async function getCuratedBaths() {
   requireConnection();
   const { data, error } = await supabase
     .from('curated_baths')
     .select('*')
+    .neq('id', unconfirmedCuratedBathId)
     .order('name');
 
   if (error) throw error;
 
-  return (data ?? []) as CuratedBath[];
+  return (data ?? []).map(row => withCuratedVisitInfo(row as CuratedBath));
 }
 
 export async function getCuratedBathById(id: string): Promise<CuratedBath | null> {
   requireConnection();
   const { data, error } = await supabase.from('curated_baths').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
-  return data as CuratedBath | null;
+  return data ? withCuratedVisitInfo(data as CuratedBath) : null;
 }
 
 // 지하철역 도보 시간 추정

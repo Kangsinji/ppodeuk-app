@@ -14,16 +14,7 @@ import legacyIds from '@/data/legacy-bath-ids.json';
 import publicBathDetails from '@/data/public-bath-visit-details.json';
 import { colors } from '@/theme';
 
-type PublicBathVisitInfo = {
-  name: string;
-  address: string;
-  checkedOn: string;
-  expiresAt?: string;
-  price?: string;
-  hours?: string;
-  holiday?: string;
-  sources: { label: string; url: string }[];
-};
+import type { BathVisitInfoSource, PublicBathVisitInfo } from '@/types/bath';
 
 const publicBathVisitInfo: Readonly<Partial<Record<string, PublicBathVisitInfo>>> = publicBathDetails;
 
@@ -40,6 +31,23 @@ function InfoRows({ rows }: { rows: [string, string][] }) {
           <T size={13} color={colors.sub} style={{ width: 64 }}>{k}</T>
           <T size={13} style={{ flex: 1 }}>{v}</T>
         </Row>
+      ))}
+    </View>
+  );
+}
+
+function VisitInfoSources({ checkedOn, sources }: { checkedOn?: string | null; sources: BathVisitInfoSource[] }) {
+  return (
+    <View style={{ marginTop: 10, gap: 4 }}>
+      {checkedOn ? <T size={12} color={colors.sub}>방문 정보 확인일 {checkedOn}</T> : null}
+      {sources.map(({ label, url }) => (
+        <Pressable key={url} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 8 }}
+          onPress={() => {
+            void Linking.openURL(url)
+              .catch(() => Alert.alert('출처를 열지 못했어요', '잠시 후 다시 시도해 주세요.'));
+          }}>
+          <T size={12} color={colors.mintDeep} style={{ textDecorationLine: 'underline' }}>{label}</T>
+        </Pressable>
       ))}
     </View>
   );
@@ -113,17 +121,20 @@ export default function BathDetail() {
   if (bath) {
     const b = bath;
     const station = formatStation(b.station);
-    const candidate = publicBathVisitInfo[b.id];
+    const candidate = b.visit_info ?? publicBathVisitInfo[b.id];
     const street = b.road_address || b.address || '';
     const info = candidate && candidate.name === b.name && street.includes(candidate.address)
       ? candidate
       : undefined;
     const currentInfo = info?.expiresAt && data.loadedAt >= Date.parse(info.expiresAt) ? undefined : info;
-    const price = publishedValue(b.price) ?? currentInfo?.price;
+    const storedPrice = publishedValue(b.price);
+    const price = storedPrice?.includes('행정안전부 착한가격업소 · 2026.09 기준')
+      ? currentInfo?.price ?? storedPrice
+      : storedPrice ?? currentInfo?.price;
     const hours = currentInfo?.hours;
     const sauna = publishedValue(b.sauna_status);
     const holiday = publishedValue(b.regular_holiday) ?? info?.holiday;
-    const missing = [!hours && '영업시간', !holiday && '휴무', !price && '요금'].filter(Boolean);
+    const missing = [!hours && '영업시간', !holiday && !hours?.includes('휴무') && '휴무', !price && '요금'].filter(Boolean);
     const rows: [string, string][] = [['주소', b.address || b.road_address || '주소 정보 없음']];
     if (station) rows.push(['가까운 역', station]);
     if (b.phone) rows.push(['전화', b.phone]);
@@ -143,20 +154,7 @@ export default function BathDetail() {
               {`${missing.join('·')} 정보는 방문 전에 시설에 확인해 주세요.`}
             </T>
           ) : null}
-          {info ? (
-            <View style={{ marginTop: 10, gap: 4 }}>
-              <T size={12} color={colors.sub}>방문 정보 확인일 {info.checkedOn}</T>
-              {info.sources.map(({ label, url }) => (
-                <Pressable key={url} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 8 }}
-                  onPress={() => {
-                    void Linking.openURL(url)
-                      .catch(() => Alert.alert('출처를 열지 못했어요', '잠시 후 다시 시도해 주세요.'));
-                  }}>
-                  <T size={12} color={colors.mintDeep} style={{ textDecorationLine: 'underline' }}>{label}</T>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
+          {info ? <VisitInfoSources checkedOn={info.checkedOn} sources={info.sources} /> : null}
           {actions(b.name, b.address || b.road_address || [b.province, b.district].filter(Boolean).join(' '))}
           <T size={11} color={colors.sub} style={{ marginTop: 12 }}>출처: {b.source || '목욕장업 인허가 공공데이터'}</T>
           <BathReviews key={b.id} bathId={b.id} />
@@ -196,6 +194,9 @@ export default function BathDetail() {
           <T w="b" size={13}>에디터 메모</T>
           <T size={13} color={colors.body} style={{ marginTop: 4, lineHeight: 21 }}>{c.note}</T>
         </View> : null}
+        {c.visit_info_sources?.length ? (
+          <VisitInfoSources checkedOn={c.survey_date} sources={c.visit_info_sources} />
+        ) : null}
         {actions(c.name, c.address || '')}
         <T size={11} color={colors.sub} style={{ marginTop: 12 }}>조사일 {c.survey_date} · 신뢰도 {c.trust} · 방문 전 전화로 확인을 권해요</T>
         <BathReviews key={c.id} curatedId={c.id} />
