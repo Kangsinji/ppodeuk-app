@@ -43,3 +43,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Supabase CLI가 link 후 만드는 내 컴퓨터 전용 연결 정보
+supabase/.temp/
