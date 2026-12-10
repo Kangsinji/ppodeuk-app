@@ -13,6 +13,11 @@ import { useAsyncData } from '@/hooks/use-async-data';
 import legacyIds from '@/data/legacy-bath-ids.json';
 import { colors } from '@/theme';
 
+function publishedValue(value?: string | null) {
+  const text = value?.trim();
+  return text && !['미확인', '확인 중'].includes(text) ? text : undefined;
+}
+
 function InfoRows({ rows }: { rows: [string, string][] }) {
   return (
     <View style={{ marginTop: 14, paddingHorizontal: 16, paddingVertical: 4, borderRadius: 18, backgroundColor: colors.white }}>
@@ -92,22 +97,26 @@ export default function BathDetail() {
 
   if (bath) {
     const b = bath;
+    const station = formatStation(b.station);
+    const price = publishedValue(b.price);
+    const sauna = publishedValue(b.sauna_status);
+    const holiday = publishedValue(b.regular_holiday);
+    const rows: [string, string][] = [['주소', b.address || b.road_address || '주소 정보 없음']];
+    if (station) rows.push(['가까운 역', station]);
+    if (b.phone) rows.push(['전화', b.phone]);
+    if (b.licensed_year) rows.push(['인허가 연도', `${b.licensed_year}년`]);
+    if (sauna) rows.push(['발한실', sauna]);
+    if (price) rows.push(['요금', price]);
+    if (holiday) rows.push(['휴무', holiday]);
     return (
       <Page>
         <TopBar title="목욕탕 상세" />
         <View style={{ padding: 20 }}>
           {head('인허가 데이터', false, favoritePlace(b), [b.province, b.district].filter(Boolean).join(' '))}
-          <InfoRows rows={[
-            ['주소', b.address || b.road_address || '주소 정보 없음'],
-            ['가까운 역', formatStation(b.station) || '가까운 역 정보 없음'],
-            ['전화', b.phone || '번호 정보 없음'],
-            ['문 연 해', b.licensed_year ? `${b.licensed_year}년` : '확인 중'],
-            ['발한실', b.sauna_status || '미확인'],
-          ]} />
-          <View style={{ marginTop: 12, padding: 14, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.warnBg }}>
-            <T w="b" size={13} color={colors.warnInk}>아직 확인 전이에요</T>
-            <T size={12} color={colors.warnInk} style={{ marginTop: 4 }}>냉탕, 세신, 비치품, 운영 시간, 휴무, 요금은 방문 전에 확인해 주세요.</T>
-          </View>
+          <InfoRows rows={rows} />
+          <T size={12} color={colors.sub} style={{ marginTop: 10 }}>
+            {`${['운영시간', !holiday && '휴무', !price && '요금'].filter(Boolean).join('·')} 정보는 방문 전에 시설에 확인해 주세요.`}
+          </T>
           {actions(b.name, b.address || b.road_address || [b.province, b.district].filter(Boolean).join(' '))}
           <T size={11} color={colors.sub} style={{ marginTop: 12 }}>출처: {b.source || '목욕장업 인허가 공공데이터'}</T>
           <BathReviews key={b.id} bathId={b.id} />
@@ -118,24 +127,35 @@ export default function BathDetail() {
   const c = curated!;
   const rows: [string, string][] = [];
   if (c.min_price !== null) rows.push(['최저가', `${c.min_price.toLocaleString('ko-KR')}원 (대인 1인)`]);
-  if (c.price) rows.push(['요금', c.price]);
-  rows.push(['영업시간', c.hours || '확인 중'], ['휴무', c.off_days || '확인 중'], ['주소', c.address || '']);
+  const price = publishedValue(c.price);
+  const hours = publishedValue(c.hours);
+  const offDays = publishedValue(c.off_days);
+  if (price) rows.push(['요금', price]);
+  if (hours) rows.push(['영업시간', hours]);
+  if (offDays) rows.push(['휴무', offDays]);
+  if (c.address) rows.push(['주소', c.address]);
   return (
     <Page>
       <TopBar title="목욕탕 상세" />
       <View style={{ padding: 20 }}>
         {head('에디터 조사', true, favoritePlace(c))}
         <InfoRows rows={rows} />
-        <T w="b" size={13} style={{ marginTop: 14 }}>있는 시설</T>
-        <Row gap={6} wrap style={{ marginTop: 8 }}>
-          {(c.facilities?.length ? c.facilities : ['확인 중']).map((f) => (
-            <View key={f} style={{ height: 30, paddingHorizontal: 11, borderRadius: 999, backgroundColor: colors.mintBg, justifyContent: 'center' }}><T size={12} color={colors.mintDeep}>{f}</T></View>
-          ))}
-        </Row>
-        <View style={{ marginTop: 14, padding: 14, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.white }}>
+        {c.facilities?.length ? (
+          <>
+            <T w="b" size={13} style={{ marginTop: 14 }}>있는 시설</T>
+            <Row gap={6} wrap style={{ marginTop: 8 }}>
+              {c.facilities.map((facility) => (
+                <View key={facility} style={{ height: 30, paddingHorizontal: 11, borderRadius: 999, backgroundColor: colors.mintBg, justifyContent: 'center' }}>
+                  <T size={12} color={colors.mintDeep}>{facility}</T>
+                </View>
+              ))}
+            </Row>
+          </>
+        ) : null}
+        {c.note ? <View style={{ marginTop: 14, padding: 14, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.white }}>
           <T w="b" size={13}>에디터 메모</T>
-          <T size={13} color={colors.body} style={{ marginTop: 4, lineHeight: 21 }}>{c.note || '메모 없음'}</T>
-        </View>
+          <T size={13} color={colors.body} style={{ marginTop: 4, lineHeight: 21 }}>{c.note}</T>
+        </View> : null}
         {actions(c.name, c.address || '')}
         <T size={11} color={colors.sub} style={{ marginTop: 12 }}>조사일 {c.survey_date} · 신뢰도 {c.trust} · 방문 전 전화로 확인을 권해요</T>
         <BathReviews key={c.id} curatedId={c.id} />
