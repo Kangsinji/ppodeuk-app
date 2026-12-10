@@ -71,6 +71,18 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
     } });
   }
 
+  // 영수증 인증은 별도 화면에서 해요. QR 인증 흐름과는 섞이지 않아요.
+  const receiptAvailable = purpose === 'review' && !exhibitionMode;
+
+  function openReceipt() {
+    if (!receiptAvailable) return;
+    go({ pathname: '/verify-receipt', params: {
+      ...(bathId ? { bathId } : {}),
+      ...(curatedId ? { curatedId } : {}),
+      purpose: 'review',
+    } });
+  }
+
   function closeScanner() {
     scannerOpen.current = false;
     setScanning(false);
@@ -174,7 +186,7 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
         <T w="b" size={13} color="#3A3A3A">인증 방법</T>
         {METHODS.map((x) => {
           const on = m === x.id;
-          const unavailable = Boolean(purpose && (x.id === 'receipt' || (x.id === 'gps' && !gpsAvailable)));
+          const unavailable = Boolean(purpose && ((x.id === 'receipt' && !receiptAvailable) || (x.id === 'gps' && !gpsAvailable)));
           return (
             <Pressable key={x.id} onPress={() => {
               closeScanner();
@@ -188,8 +200,10 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
               <View style={{ flex: 1 }}>
                 <T w="b" size={15}>{x.name}</T>
                 <T size={12} color={colors.sub}>{unavailable ? x.id === 'gps' && exhibitionMode && purpose ? '전시 위치 설정 전에는 입구 QR로 체험해 주세요.'
-                  : x.id === 'gps' && purpose === 'review' ? '이 장소에 등록된 좌표가 없어요.' : '아직 이용할 수 없어요.'
+                  : x.id === 'gps' && purpose === 'review' ? '이 장소에 등록된 좌표가 없어요.'
+                  : x.id === 'receipt' && exhibitionMode ? '전시 체험에서는 입구 QR로 인증해 주세요.' : '아직 이용할 수 없어요.'
                   : x.id === 'gps' && purpose ? exhibitionMode ? '체험 목욕탕 입구로 이동해 위치를 확인해요.' : '목욕탕 근처에서 현재 위치를 확인해요.'
+                  : x.id === 'receipt' && purpose ? '상호명·전화번호가 보이게 영수증을 찍어요. 날짜는 상관없어요.'
                   : purpose && exhibitionMode ? '전시장에 인쇄된 뽀득 QR을 스캔해 주세요.' : x.desc}</T>
               </View>
               <T w="b" size={11}>{x.badge}</T>
@@ -207,6 +221,7 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
             }} />
           ) : null}
           {m === 'gps' ? <PillButton label="현재 위치 확인" onPress={openLocation} />
+            : m === 'receipt' ? <PillButton label="영수증 촬영하기" onPress={openReceipt} />
             : scanning ? <PillButton kind="outline" label="스캔 취소" onPress={closeScanner} /> : (
             <PillButton label={verifying ? '방문을 확인하는 중…' : '방문 인증 QR 스캔'} disabled={verifying} onPress={openScanner} />
           )}

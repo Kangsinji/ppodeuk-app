@@ -29,14 +29,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "방문 후기에 첨부할 사진을 선택하려면 사진 접근을 허용해 주세요.",
+          "photosPermission": "방문 후기 사진과 방문 인증용 영수증 사진을 선택하려면 사진 접근을 허용해 주세요.",
+          "cameraPermission": "QR 코드 스캔과 영수증 촬영을 위해 카메라 접근이 필요해요.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "목욕탕 방문 인증 QR을 스캔하려면 카메라 접근을 허용해 주세요.",
+          "cameraPermission": "QR 코드 스캔과 영수증 촬영을 위해 카메라 접근이 필요해요.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
