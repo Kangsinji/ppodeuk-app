@@ -15,6 +15,6 @@ export function bathDetailHref(source: 'public' | 'curated', id: string) {
 }
 
 export function won(amount: number | null) {
-  if (amount === null) return '요금 확인 중';
+  if (amount === null) return null;
   return amount.toLocaleString('ko-KR') + '원부터';
 }

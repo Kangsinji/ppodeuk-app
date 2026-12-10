@@ -116,7 +116,8 @@ export default function BathDetail() {
     );
   }
   const c = curated!;
-  const rows: [string, string][] = [['최저가', c.min_price ? `${c.min_price.toLocaleString('ko-KR')}원 (대인 1인)` : '요금 확인 중']];
+  const rows: [string, string][] = [];
+  if (c.min_price !== null) rows.push(['최저가', `${c.min_price.toLocaleString('ko-KR')}원 (대인 1인)`]);
   if (c.price) rows.push(['요금', c.price]);
   rows.push(['영업시간', c.hours || '확인 중'], ['휴무', c.off_days || '확인 중'], ['주소', c.address || '']);
   return (

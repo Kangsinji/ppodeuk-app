@@ -158,6 +158,28 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
     );
   }
 
+  if (scanning) {
+    return (
+      <Page>
+        <TopBar title="QR 인증" onBack={closeScanner} />
+        <View style={{ padding: 24, gap: 16 }}>
+          <View style={{ gap: 6 }}>
+            <T w="x" size={22}>{destination?.bath.name}</T>
+            <T color={colors.sub}>QR 코드가 화면 가운데에 오도록 맞춰 주세요.</T>
+          </View>
+          <View style={{ width: '100%', maxWidth: 400, aspectRatio: 1, alignSelf: 'center', borderRadius: 20,
+            overflow: 'hidden', backgroundColor: colors.ink }}>
+            <CameraView style={{ flex: 1 }} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={scanQr}
+              onMountError={() => { closeScanner(); setMessage('카메라를 시작하지 못했어요. 다시 시도해 주세요.'); }} />
+            <View pointerEvents="none" style={{ position: 'absolute', top: '20%', bottom: '20%', left: '20%', right: '20%',
+              borderWidth: 2, borderColor: colors.white, borderRadius: 16 }} />
+          </View>
+          <PillButton kind="outline" label="스캔 취소" onPress={closeScanner} />
+        </View>
+      </Page>
+    );
+  }
+
   return (
     <Page>
       <TopBar title={purpose ? exhibitionMode ? '전시 방문 인증' : '방문 인증' : '방문 인증 예시'} />
@@ -167,14 +189,7 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
           : purpose ? '방문을 인증하고 목욕 기록을 남겨 보세요.' : '인증하면 오늘 기록이 입장권이 돼요'}</T>
       </View>
 
-      {scanning ? (
-        <View style={{ height: 240, margin: 24, borderRadius: 18, overflow: 'hidden' }}>
-          <CameraView style={{ flex: 1 }} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={scanQr}
-            onMountError={() => { closeScanner(); setMessage('카메라를 시작하지 못했어요. 다시 시도해 주세요.'); }} />
-          <View pointerEvents="none" style={{ position: 'absolute', top: 36, bottom: 36, left: '20%', right: '20%',
-            borderWidth: 2, borderColor: colors.white, borderRadius: 16 }} />
-        </View>
-      ) : <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: 'rgba(111,184,240,0.10)' }} />
         <View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(111,184,240,0.16)' }} />
         <View style={{ position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(111,184,240,0.24)' }} />
@@ -183,7 +198,7 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
           <Feather name="check" size={13} color="#7EE2C4" />
           <T w="m" size={13} color={colors.white}>위치 확인 문구 예시</T>
         </Row> : null}
-      </View>}
+      </View>
 
       <View style={{ paddingHorizontal: 24, paddingTop: 16, gap: 8 }}>
         <T w="b" size={13} color="#3A3A3A">인증 방법</T>
@@ -225,9 +240,7 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
           ) : null}
           {m === 'gps' ? <PillButton label="현재 위치 확인" onPress={openLocation} />
             : m === 'receipt' ? <PillButton label="영수증 촬영하기" onPress={openReceipt} />
-            : scanning ? <PillButton kind="outline" label="스캔 취소" onPress={closeScanner} /> : (
-            <PillButton label={verifying ? '방문을 확인하는 중…' : '방문 인증 QR 스캔'} disabled={verifying} onPress={openScanner} />
-          )}
+            : <PillButton label={verifying ? '방문을 확인하는 중…' : '방문 인증 QR 스캔'} disabled={verifying} onPress={openScanner} />}
         </View>
       ) : <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingBottom: 12 }}>
         <T size={12} color={colors.sub} style={{ textAlign: 'center', marginBottom: 10 }}>방문 후 24시간 안에 인증할 수 있어요</T>

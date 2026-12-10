@@ -156,7 +156,7 @@ export default function Search() {
                 <View style={{ padding: 12, paddingTop: 10 }}>
                   <T w="b" size={14} lines={1}>{c.name}</T>
                   <T size={11} color={colors.sub}>{c.area}</T>
-                  <T w="b" size={12} color={colors.mintInk} style={{ marginTop: 6 }}>{won(c.min_price)}</T>
+                  {c.min_price !== null ? <T w="b" size={12} color={colors.mintInk} style={{ marginTop: 6 }}>{won(c.min_price)}</T> : null}
                 </View>
               </BathFavoriteCard>
             ))}
@@ -206,7 +206,7 @@ export default function Search() {
                   <View style={{ flex: 1 }}>
                     <T w="b" size={11} color="#7EE2C4">에디터 조사</T>
                     <T w="b" size={15} color={colors.white}>{c.name}</T>
-                    <T size={12} color="#D0D0D0">{c.area} · {won(c.min_price)}</T>
+                    <T size={12} color="#D0D0D0">{[c.area, won(c.min_price)].filter(Boolean).join(' · ')}</T>
                   </View>
                   <Feather name="chevron-right" size={18} color={colors.white} />
                 </BathFavoriteCard>

@@ -147,7 +147,7 @@ export default function HomeScreen() {
                   </View>
                   <View style={styles.resultMeta}>
                     {percent !== null ? <Text style={styles.matchLabel}>취향 일치 {percent}%</Text> : null}
-                    <Text style={styles.rating}>{won(bath.min_price)}</Text>
+                    {bath.min_price !== null ? <Text style={styles.rating}>{won(bath.min_price)}</Text> : null}
                   </View>
                 </BathFavoriteCard>
               ))}
