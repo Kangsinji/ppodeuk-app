@@ -76,12 +76,14 @@ Expo SDK 58, Expo Router, TypeScript로 만든 목욕탕 탐색 및 목욕 기�
 - 시도 횟수: 사용자당 1시간 5회·하루 10회, 전체 하루 `RECEIPT_DAILY_LIMIT`회(설정한 경우)
 - OCR 전체 글자는 저장하지 않습니다. 영수증 사진 보관 기간은 아직 정하지 않았습니다.
 - 전시 모드에서는 영수증 인증을 쓰지 않습니다.
+- 알려진 한계: OCR 방식이라 목욕탕 정보를 적은 종이를 찍어도 통과할 수 있습니다. 승인번호·사업자번호 필수화 등으로 강화할 수 있습니다.
+- PPODEUK-dev는 `service_role`에 테이블 권한이 자동으로 주어지지 않습니다. 그래서 함수는 공개 목욕탕 정보를 요청한 사용자 권한으로 읽고, `receipt_submissions`와 승인 함수에는 마이그레이션에서 `service_role` 권한을 직접 줍니다. 새 Edge Function도 같은 점을 확인해야 합니다.
 
 ### 영수증 인증 설정 (Supabase 프로젝트 관리자)
 
-1. 대시보드 **SQL Editor**에서 `supabase/migrations/008_receipt_verifications.sql`을 실행합니다. 001~007이 먼저 적용돼 있어야 합니다.
+1. 대시보드 **SQL Editor**에서 `supabase/migrations/011_receipt_verifications.sql`을 실행합니다. 001~007(방문 인증·후기)이 먼저 적용돼 있어야 합니다. 008~010과는 서로 의존하지 않습니다.
 2. Edge Function Secret을 등록합니다. 대시보드 **Edge Functions → Secrets**에서 `CLOVA_OCR_SECRET`, `CLOVA_OCR_INVOKE_URL`(CLOVA 콘솔의 General 도메인 Invoke URL 전체), 선택으로 `RECEIPT_DAILY_LIMIT`을 추가합니다. CLI를 쓰면 `npx supabase secrets set NAME=값`입니다.
-3. 함수를 배포합니다: `npx supabase login` → `npx supabase link --project-ref <프로젝트 ref>` → `npx supabase functions deploy verify-receipt`
+3. 함수를 배포합니다: `npx supabase login` → `npx supabase functions deploy verify-receipt --remote <프로젝트 ref>` (Windows PowerShell에서 `npx`가 막히면 `npx.cmd`로 실행)
 4. 분석 로직 테스트: `node --test supabase/functions/verify-receipt/receipt_test.ts` (Deno가 있으면 `deno test supabase/functions/verify-receipt/`)
 
 로컬에서 함수를 실행할 때는 `supabase/functions/.env.example`을 같은 폴더의 `.env`로 복사해 값을 넣습니다. 이 파일은 git에 올라가지 않습니다.

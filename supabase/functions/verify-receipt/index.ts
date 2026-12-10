@@ -2,6 +2,7 @@
 // 앱은 영수증 사진을 Storage에 올린 뒤 이 함수에 경로만 보내요.
 // CLOVA OCR Secret Key는 Supabase Secret(CLOVA_OCR_SECRET)에만 있고 앱에는 들어가지 않아요.
 import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@1';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import {
   analyzeReceipt, dedupeKey, linesFromFields, matchPlace, normalizePlacePhones,
   type ClovaField, type PlaceProfile,
@@ -12,7 +13,8 @@ type Reason =
   | 'invalid_request' | 'unauthorized' | 'not_configured' | 'rate_limited'
   | 'duplicate' | 'unreadable' | 'place_mismatch' | 'ocr_failed' | 'server_error';
 type Place = { source: Source; id: string; profile: PlaceProfile };
-type Admin = SupabaseContext['supabaseAdmin'];
+type Admin = SupabaseClient;
+type PublicReader = SupabaseContext['supabase'];
 type Bytes = Uint8Array<ArrayBuffer>;
 
 const BUCKET = 'receipt-photos';
@@ -23,6 +25,30 @@ const DAY_MS = 24 * HOUR_MS;
 const USER_HOURLY_LIMIT = 5;
 const USER_DAILY_LIMIT = 10;
 const PHOTO_PATH = /^[0-9a-f-]{36}\/[A-Za-z0-9_-]{1,80}\.jpg$/;
+
+// 대시보드에 붙여 넣을 때 섞이기 쉬운 앞뒤 공백과 따옴표를 지워요.
+const readSecret = (name: string) =>
+  Deno.env.get(name)?.trim().replace(/^(['"])(.*)\1$/s, '$2').trim() || undefined;
+
+function defaultSecretKey() {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, unknown>;
+    const key = keys.default ?? Object.values(keys)[0];
+    return typeof key === 'string' && key ? key : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// 관리자(service_role) 클라이언트를 직접 만들어요. Edge Function에 기본으로 들어 있는
+// SUPABASE_SERVICE_ROLE_KEY를 먼저 쓰고, 없으면 새 방식의 비밀 키(SUPABASE_SECRET_KEYS)를 써요.
+// 요청한 사용자의 로그인 정보는 섞지 않아서 항상 관리자 권한으로 동작해요.
+function createAdminClient(): Admin | null {
+  const url = Deno.env.get('SUPABASE_URL');
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || defaultSecretKey();
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+}
 
 const respond = (body: Record<string, unknown>, status = 200) => Response.json(body, { status });
 // 인증 결과로 거절하는 경우는 200으로 보내고, 요청 자체가 잘못됐거나 서버 문제일 때만 4xx·5xx를 써요.
@@ -38,16 +64,17 @@ function readInput(body: unknown) {
 }
 
 // 큐레이션 목욕탕이 공공 시설과 연결돼 있으면 QR 발급 함수와 똑같이 공공 시설 ID로 인증해요.
-async function loadPlace(admin: Admin, source: Source, placeId: string): Promise<Place | null> {
+// 목욕탕 정보는 누구나 읽을 수 있는 공개 데이터라서 관리자 권한 없이 요청한 사용자 권한으로 읽어요.
+async function loadPlace(reader: PublicReader, source: Source, placeId: string): Promise<Place | null> {
   let publicId: string | null = source === 'public' ? placeId : null;
   if (source === 'curated') {
-    const { data, error } = await admin.from('curated_bath_review_links')
+    const { data, error } = await reader.from('curated_bath_review_links')
       .select('bath_id').eq('curated_bath_id', placeId).maybeSingle();
     if (error) throw error;
     publicId = data?.bath_id ?? null;
   }
   if (publicId) {
-    const { data, error } = await admin.from('baths')
+    const { data, error } = await reader.from('baths')
       .select('id, name, phone, road_address, lot_address, address, district').eq('id', publicId).maybeSingle();
     if (error) throw error;
     if (!data) return null;
@@ -62,7 +89,7 @@ async function loadPlace(admin: Admin, source: Source, placeId: string): Promise
       },
     };
   }
-  const { data, error } = await admin.from('curated_baths').select('id, name, address').eq('id', placeId).maybeSingle();
+  const { data, error } = await reader.from('curated_baths').select('id, name, address').eq('id', placeId).maybeSingle();
   if (error) throw error;
   if (!data) return null;
   return {
@@ -137,10 +164,14 @@ export default {
     const userId = ctx.userClaims?.id;
     if (!userId) return reject('unauthorized', 401);
 
-    const secret = Deno.env.get('CLOVA_OCR_SECRET');
-    const invokeUrl = Deno.env.get('CLOVA_OCR_INVOKE_URL');
-    if (!secret || !invokeUrl?.startsWith('https://')) {
-      console.error('verify-receipt: CLOVA_OCR_SECRET or CLOVA_OCR_INVOKE_URL is not set');
+    const secret = readSecret('CLOVA_OCR_SECRET');
+    const invokeUrl = readSecret('CLOVA_OCR_INVOKE_URL');
+    const invokeUrlIsHttps = Boolean(invokeUrl && /^https:\/\//i.test(invokeUrl));
+    if (!secret || !invokeUrl || !invokeUrlIsHttps) {
+      // 키 값은 남기지 않고, 무엇이 빠졌는지만 로그에 남겨요.
+      console.error('verify-receipt: CLOVA secrets are not ready', {
+        hasSecret: Boolean(secret), hasInvokeUrl: Boolean(invokeUrl), invokeUrlIsHttps,
+      });
       return reject('not_configured', 500);
     }
 
@@ -148,8 +179,14 @@ export default {
     // 본인 폴더에 올린 사진만 쓸 수 있어요.
     if (!input || !input.photoPath.startsWith(`${userId}/`)) return reject('invalid_request', 400);
 
-    const admin = ctx.supabaseAdmin;
+    const admin = createAdminClient();
+    if (!admin) {
+      console.error('verify-receipt: SUPABASE_URL or service role key is missing');
+      return reject('not_configured', 500);
+    }
     let submissionId: string | null = null;
+    // 실패했을 때 어느 단계였는지 로그와 응답에 남겨요.
+    let stage = 'rate_limit';
     const finish = (id: string, status: 'rejected' | 'error', reason: Reason, extra: Record<string, unknown> = {}) =>
       admin.from('receipt_submissions')
         .update({ status, reject_reason: reason, processed_at: new Date().toISOString(), ...extra })
@@ -164,9 +201,11 @@ export default {
         return reject('rate_limited');
       }
 
-      const place = await loadPlace(admin, input.source, input.placeId);
+      stage = 'load_place';
+      const place = await loadPlace(ctx.supabase, input.source, input.placeId);
       if (!place) return reject('invalid_request', 404);
 
+      stage = 'download';
       const { data: blob, error: downloadError } = await admin.storage.from(BUCKET).download(input.photoPath);
       if (downloadError || !blob) return reject('invalid_request', 400);
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -175,6 +214,7 @@ export default {
       }
       const imageHash = await sha256Hex(bytes);
 
+      stage = 'insert';
       const { data: submission, error: insertError } = await admin.from('receipt_submissions').insert({
         user_id: userId,
         bath_id: place.source === 'public' ? place.id : null,
@@ -188,6 +228,7 @@ export default {
       submissionId = id;
 
       // 이미 승인된 것과 똑같은 사진이면 OCR을 부르기 전에 거절해요.
+      stage = 'duplicate_check';
       const { data: reused, error: reusedError } = await admin.from('receipt_submissions')
         .select('id').eq('image_sha256', imageHash).eq('status', 'approved').limit(1);
       if (reusedError) throw reusedError;
@@ -196,6 +237,7 @@ export default {
         return reject('duplicate');
       }
 
+      stage = 'ocr';
       const ocr = await runOcr(invokeUrl, secret, bytes);
       if (ocr.status === 'failed') {
         await finish(id, 'error', 'ocr_failed');
@@ -215,6 +257,7 @@ export default {
       }
 
       // 방문 인증 행 생성과 제출 승인은 DB 함수 하나에서 함께 처리해요(중복 영수증이면 null).
+      stage = 'complete';
       const { data: visitId, error: completeError } = await admin.rpc('complete_receipt_verification', {
         p_submission_id: id,
         p_paid_at: parsed.paid_at,
@@ -230,13 +273,15 @@ export default {
     } catch (error) {
       // DB 오류 메시지에는 승인번호 같은 값이 섞일 수 있어서 코드만 남겨요.
       const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined;
-      console.error('verify-receipt failed', code ?? (error instanceof Error ? error.name : 'unknown error'));
+      console.error('verify-receipt failed', stage, code ?? (error instanceof Error ? error.name : 'unknown error'));
       if (submissionId) {
         await admin.from('receipt_submissions')
           .update({ status: 'error', processed_at: new Date().toISOString() })
           .eq('id', submissionId).eq('status', 'processing');
       }
-      return reject('server_error', 500);
+      // DB 오류 코드(예: 42501, PGRST205)는 민감한 값이 아니라서 앱에 함께 보내 원인을 찾기 쉽게 해요.
+      const safeCode = code && /^(?:[0-9A-Z]{5}|PGRST\d{3})$/.test(code) ? code : undefined;
+      return respond({ ok: false, reason: 'server_error', code: [stage, safeCode].filter(Boolean).join(' ') }, 500);
     }
   }),
 };

@@ -22,12 +22,26 @@ const REASONS: Record<string, string> = {
 
 export type ReceiptVerification = { visitId: string; place: ReviewPlace; paidAt: string | null };
 
-async function failureReason(error: unknown) {
+type Failure = { reason?: string; code?: string };
+
+async function readFailure(error: unknown): Promise<Failure> {
   if (error instanceof FunctionsHttpError) {
-    const body = await (error.context as Response).json().catch(() => null);
-    if (body && typeof body.reason === 'string') return body.reason;
+    const response = error.context as Response;
+    const body = await response.json().catch(() => null);
+    if (body && typeof body.reason === 'string') {
+      return { reason: body.reason, code: typeof body.code === 'string' ? body.code : undefined };
+    }
+    return { reason: `http_${response.status}` };
   }
-  return undefined;
+  return { reason: error instanceof Error ? error.name : undefined };
+}
+
+// 알려진 사유는 안내 문구로, 모르는 사유는 원인을 찾을 수 있게 코드를 붙여 보여줘요.
+function failureMessage({ reason, code }: Failure) {
+  const known = reason ? REASONS[reason] : undefined;
+  if (known) return known;
+  const detail = [reason, code].filter(Boolean).join(' ');
+  return detail ? `${FALLBACK} (${detail})` : FALLBACK;
 }
 
 function readPlace(value: unknown): ReviewPlace | null {
@@ -58,10 +72,15 @@ export async function verifyVisitReceipt(place: ReviewPlace, base64: string): Pr
   const { data, error } = await client.functions.invoke('verify-receipt', {
     body: { source: place.source, placeId: place.id, photoPath: path },
   });
-  if (error) throw new Error(REASONS[(await failureReason(error)) ?? ''] ?? FALLBACK);
-  if (!data?.ok) throw new Error(REASONS[typeof data?.reason === 'string' ? data.reason : ''] ?? FALLBACK);
+  if (error) throw new Error(failureMessage(await readFailure(error)));
+  if (!data?.ok) {
+    throw new Error(failureMessage({
+      reason: typeof data?.reason === 'string' ? data.reason : 'invalid_response',
+      code: typeof data?.code === 'string' ? data.code : undefined,
+    }));
+  }
 
   const verifiedPlace = readPlace(data.place);
-  if (!isVisitUuid(data.visitId) || !verifiedPlace) throw new Error(FALLBACK);
+  if (!isVisitUuid(data.visitId) || !verifiedPlace) throw new Error(failureMessage({ reason: 'invalid_response' }));
   return { visitId: data.visitId, place: verifiedPlace, paidAt: typeof data.paidAt === 'string' ? data.paidAt : null };
 }
