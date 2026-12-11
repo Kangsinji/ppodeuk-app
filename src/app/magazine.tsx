@@ -1,70 +1,75 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Basket } from '@/components/Basket';
-import { Blob } from '@/components/Blob';
 import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
-import { Row, RoundButton, Screen, SoftChip, T, Tile, go } from '@/components/ui';
+import { Screen, SoftChip, T, Tile, go } from '@/components/ui';
+import { getMagazineArticles, magazineCategories, type MagazineCategory } from '@/features/magazine/articles';
 import { colors } from '@/theme';
 
-const POSTS = [
-  { series: '홈배스', title: '욕조 없는 원룸, 간이 욕조 3종 써봤어요', meta: '반신욕장인 · 조회 1.8만', c: '#FFE6D6', tile: false },
-  { series: '목욕탕 산책', title: '을지로 노포 목욕탕 3곳, 냉탕 온도 비교', meta: '냉탕요정 · 조회 8,412', c: '#BFE9DD', tile: true },
-  { series: '사라지는 목욕탕', title: '50년 된 동네 목욕탕의 마지막 영업일', meta: '동네기록가 · 조회 2.1만', c: '#EDE6DA', tile: true },
-];
+function openArticle(id: string) {
+  go({ pathname: '/article', params: { id } });
+}
 
-// 14 목욕 매거진
 export default function Magazine() {
-  const [tab, setTab] = useState('전체');
+  const [category, setCategory] = useState<MagazineCategory>('전체');
+  const articles = getMagazineArticles(category);
+  const featured = category === '전체' ? articles[0] : undefined;
+  const list = featured ? articles.slice(1) : articles;
+
   return (
-    <View style={{ flex: 1 }}>
+    <View style={styles.screen}>
       <Screen bottomPad={NAV_SPACE}>
-        <Row style={{ justifyContent: 'space-between', paddingHorizontal: 24, paddingTop: 12 }}>
-          <T w="x" size={24}>목욕 매거진</T>
-          <RoundButton icon="edit-2" label="글쓰기" bg={colors.ink} color={colors.white} onPress={() => {}} />
-        </Row>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 24, paddingTop: 14 }}>
-          {['전체', '목욕바구니', '홈배스', '목욕탕 산책', '사라지는 목욕탕'].map((n) => <SoftChip key={n} label={n} on={tab === n} onPress={() => setTab(n)} />)}
+        <T w="x" size={24} style={styles.title}>목욕 매거진</T>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
+          {magazineCategories.map((item) => (
+            <SoftChip key={item} label={item} on={category === item} onPress={() => setCategory(item)} />
+          ))}
         </ScrollView>
 
-        <Pressable onPress={() => go('/article')} style={{ marginHorizontal: 24, marginTop: 16, borderRadius: 28, backgroundColor: colors.white, overflow: 'hidden' }}>
-          <View style={{ height: 196, backgroundColor: '#FFF1F7', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8 }}>
-            <View style={{ position: 'absolute', left: 16, top: 16, height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }}>
-              <T w="b" size={12} color={colors.white}>이번 주 커버 · 목욕바구니</T>
+        {featured ? (
+          <Pressable accessibilityRole="button" onPress={() => openArticle(featured.id)} style={styles.feature}>
+            <Tile color={featured.cover} cell={22} style={styles.cover}>
+              <Basket width={190} />
+            </Tile>
+            <View style={styles.featureText}>
+              <T w="b" size={12} color={colors.mintInk}>{featured.category}</T>
+              <T w="x" size={19}>{featured.title}</T>
+              <T size={13} color={colors.sub} lines={2}>{featured.intro}</T>
             </View>
-            <Basket width={210} />
-          </View>
-          <View style={{ padding: 16, paddingTop: 14 }}>
-            <T w="x" size={17}>겨울 냉탕러의 목욕바구니, 7가지 필수템</T>
-            <Row gap={8} style={{ marginTop: 8 }}>
-              <Blob size={22} color="yellow" eyes="none" />
-              <T w="b" size={12}>세신러버</T>
-              <T size={12} color={colors.sub}>공개 기록 86개 · 조회 1.2만</T>
-            </Row>
-          </View>
-        </Pressable>
+          </Pressable>
+        ) : null}
 
-        <View style={{ paddingHorizontal: 24, marginTop: 12, gap: 8 }}>
-          {POSTS.map((p) => (
-            <Pressable key={p.title} onPress={() => go('/article')} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 10, borderRadius: 18, backgroundColor: colors.white }}>
-              {p.tile ? <Tile color={p.c} cell={14} radius={14} style={{ width: 64, height: 64 }} /> : <View style={{ width: 64, height: 64, borderRadius: 14, backgroundColor: p.c }} />}
-              <View style={{ flex: 1 }}>
-                <T w="b" size={11} color={colors.mintInk}>{p.series}</T>
-                <T w="b" size={14}>{p.title}</T>
-                <T size={11} color={colors.sub}>{p.meta}</T>
+        <View style={styles.list}>
+          {list.map((article) => (
+            <Pressable key={article.id} accessibilityRole="button" onPress={() => openArticle(article.id)} style={styles.item}>
+              <Tile color={article.cover} cell={14} radius={14} style={styles.thumbnail} />
+              <View style={styles.itemText}>
+                <T w="b" size={11} color={colors.mintInk}>{article.category}</T>
+                <T w="b" size={15}>{article.title}</T>
+                <T size={12} color={colors.sub} lines={2}>{article.intro}</T>
               </View>
             </Pressable>
           ))}
+          {list.length === 0 && !featured ? (
+            <T color={colors.sub} style={styles.empty}>이 카테고리에는 아직 발행한 글이 없어요.</T>
+          ) : null}
         </View>
-
-        <Row gap={10} style={{ marginHorizontal: 24, marginTop: 10, padding: 12, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.mintBg }}>
-          <View style={{ flex: 1 }}>
-            <T w="b" size={13} color="#1F2A27">에디터가 되어보세요</T>
-            <T size={12} color="#1F2A27">공개 기록 10개 이상이면 글을 쓰고 제휴 수익을 나눠 받아요</T>
-          </View>
-          <View style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.ink, justifyContent: 'center' }}><T w="b" size={12} color={colors.white}>신청</T></View>
-        </Row>
       </Screen>
       <BottomNav active="magazine" />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  title: { paddingHorizontal: 24, paddingTop: 12 },
+  categories: { gap: 6, paddingHorizontal: 24, paddingTop: 14 },
+  feature: { marginHorizontal: 24, marginTop: 16, borderRadius: 28, backgroundColor: colors.white, overflow: 'hidden' },
+  cover: { height: 168, justifyContent: 'center', alignItems: 'center' },
+  featureText: { padding: 16, gap: 4 },
+  list: { paddingHorizontal: 24, marginTop: 12, gap: 8 },
+  item: { flexDirection: 'row', gap: 12, alignItems: 'center', padding: 10, borderRadius: 18, backgroundColor: colors.white },
+  itemText: { flex: 1, gap: 2 },
+  thumbnail: { width: 64, height: 64 },
+  empty: { marginTop: 10 },
+});
