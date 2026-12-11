@@ -7,7 +7,7 @@ import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { currentAccount } from '@/lib/account';
 import { supabase } from '@/lib/supabase';
-import { bathDetailHref } from '@/services/bathDisplay';
+import { bathDetailHref, bathSelectionHref } from '@/services/bathDisplay';
 import { colors } from '@/theme';
 import { BathFavoriteCard } from '@/components/BathFavorite';
 import { useBathFavorites } from '@/components/BathFavoritesProvider';
@@ -17,10 +17,10 @@ const PAGE_SIZE = 20;
 type Visit = { id: string; source: 'public' | 'curated'; place_id: string; place_name: string; verified_at?: string };
 
 export default function MemberPlaces() {
-  const { history } = useLocalSearchParams<{ history?: string }>();
+  const { history, mode, date } = useLocalSearchParams<{ history?: string; mode?: string; date?: string }>();
   const visits = history === '1';
   const user = useAccountUser();
-  if (!visits) return <FavoritePlaces />;
+  if (!visits) return <FavoritePlaces mode={mode} date={date} />;
   return (
     <Page>
       <TopBar title="내 방문 인증" />
@@ -33,7 +33,7 @@ export default function MemberPlaces() {
   );
 }
 
-function FavoritePlaces() {
+function FavoritePlaces({ mode, date }: { mode?: string; date?: string }) {
   const { places, loading, loadError, writeError, retry } = useBathFavorites();
   return (
     <SafeAreaView style={styles.screen}>
@@ -52,7 +52,7 @@ function FavoritePlaces() {
           ListEmptyComponent={<T color={colors.sub} style={styles.feedback}>아직 저장한 목욕탕이 없어요.</T>}
           renderItem={({ item }) => (
             <BathFavoriteCard place={item} style={styles.item} contentStyle={styles.itemContent}
-              onPress={() => go(bathDetailHref(item.source, item.id))}>
+              onPress={() => go(bathSelectionHref(item.source, item, mode, date))}>
               {item.source === 'curated' || item.category ? (
                 <Row gap={8} wrap>
                   {item.source === 'curated' ? <View style={styles.badge}><T w="b" size={11} color={colors.white}>에디터 조사</T></View> : null}

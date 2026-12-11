@@ -2,7 +2,7 @@ import { ensureUser, supabase, supabaseReady } from '@/lib/supabase';
 import { getBathById, getCuratedBathById } from '@/services/bathService';
 import { currentAccount } from '@/lib/account';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
-import { deleteExhibitionReview, getExhibitionReview, updateExhibitionReview, exhibitionQrPayload, getExhibitionReviewStatus, getExhibitionVisit, isExhibitionVisitId, listExhibitionReviews, recordExhibitionVisit, saveExhibitionReview } from '@/lib/exhibition';
+import { deleteExhibitionReview, getExhibitionReview, updateExhibitionReview, exhibitionQrPayload, getExhibitionReviewStatus, getExhibitionVisit, isExhibitionVisitId, listExhibitionReviews, listGuestHelpfulVotes, recordExhibitionVisit, saveExhibitionReview, setGuestHelpfulVote } from '@/lib/exhibition';
 import { visitDateInKorea, type ReviewExperience } from '@/data/reviewExperience';
 import { prepareReviewPhoto } from '@/lib/reviewPhoto';
 import { trackExperienceWrite } from '@/lib/experienceWrites';
@@ -13,8 +13,12 @@ export type BathReview = {
   id: string; body: string; created_at: string; nickname: string; tags: string[];
   verified: boolean; helpful_count: number; helpful_selected: boolean; photoUrl?: string; photoUnavailable?: boolean;
   visit_date?: string | null; experience?: ReviewExperience | null; method?: 'qr' | 'location';
+  is_own?: boolean; isLocal?: boolean;
 };
-type ReviewFeed = { count: number; filtered_count: number; reviews: BathReview[] };
+type ReviewFeed = {
+  count: number; filtered_count: number; reviews: BathReview[];
+  publicUnavailable?: boolean; canVote?: boolean; helpful_positive_only?: boolean;
+};
 const PHOTO_BUCKET = 'review-photos';
 const placeKey = (place: ReviewPlace) => `${place.source}:${place.id}`;
 
@@ -178,17 +182,37 @@ export async function uploadVisitReviewPhoto(visitId: string, base64: string) {
   return path;
 }
 
-export function setReviewHelpful(id: string, selected: boolean) {
-  return trackExperienceWrite(() => persistReviewHelpful(id, selected));
+export function reviewHelpfulPreview(review: BathReview, selected: boolean) {
+  return {
+    helpful_selected: selected,
+    helpful_count: Math.max(0, review.helpful_count - Number(review.helpful_selected) + Number(selected)),
+  };
 }
 
-async function persistReviewHelpful(id: string, selected: boolean) {
+export function setReviewHelpful(place: ReviewPlace, review: BathReview, selected: boolean, userId: string) {
+  return trackExperienceWrite(() => persistReviewHelpful(place, review, selected, userId));
+}
+
+async function persistReviewHelpful(place: ReviewPlace, review: BathReview, selected: boolean, userId: string) {
   const client = supabase;
-  if (exhibitionMode || !await currentAccount(client) || client !== supabase) {
-    throw new Error('로그인한 뒤 도움이 돼요를 누를 수 있어요.');
+  const user = await currentAccount(client);
+  if (!user || user.id !== userId || client !== supabase) {
+    throw new Error('이 후기에는 도움이 됐어요를 누를 수 없어요.');
   }
-  const { data, error } = await client.rpc('set_review_helpful', { p_review_id: id, p_selected: selected });
-  if (error || !data) throw new Error('도움이 돼요를 저장하지 못했어요. 다시 시도해 주세요.');
+  if (review.isLocal) {
+    if (!user.is_anonymous || !exhibitionMode || !await getExhibitionReview(placeKey(place), review.id, userId)
+      || client !== supabase || !exhibitionMode) {
+      throw new Error('전시 체험에서 작성한 내 후기만 체험 반응을 남길 수 있어요.');
+    }
+  } else if (review.is_own !== false) {
+    throw new Error('이 후기에는 도움이 됐어요를 누를 수 없어요.');
+  }
+  if (user.is_anonymous) {
+    await setGuestHelpfulVote(user.id, review.id, selected);
+    return reviewHelpfulPreview(review, selected);
+  }
+  const { data, error } = await client.rpc('set_review_helpful', { p_review_id: review.id, p_selected: selected });
+  if (error || !data) throw new Error('도움이 됐어요를 저장하지 못했어요. 다시 시도해 주세요.');
   return data as Pick<BathReview, 'helpful_count' | 'helpful_selected'>;
 }
 
@@ -204,16 +228,84 @@ export async function getCuratedReviewBathId(curatedBathId: string) {
 export async function getBathReviews(
   bathId: string | undefined, curatedId: string | undefined, sort: ReviewSort, from: number, pageSize: number,
 ): Promise<ReviewFeed> {
-  if (exhibitionMode) {
-    const local = await getGuestExperienceReviews(bathId, curatedId, from, pageSize, sort === 'photos');
+  const client = supabase;
+  const user = await currentAccount(client);
+  const place = reviewPlace(bathId, curatedId);
+  if (!user?.is_anonymous || !place) {
+    return { ...await getVisiblePublicReviews(bathId, curatedId, sort, from, pageSize), canVote: Boolean(user) };
+  }
+
+  const [local, votes] = await Promise.all([
+    listExhibitionReviews(placeKey(place), user.id, 0, Infinity, sort === 'photos'),
+    listGuestHelpfulVotes(user.id),
+  ]);
+  const selected = new Set(votes);
+  const localRows: BathReview[] = local.reviews.map((review) => ({
+    ...review, nickname: '체험 게스트', tags: [], verified: false, isLocal: true, is_own: true,
+    helpful_count: Number(selected.has(review.id)), helpful_selected: selected.has(review.id),
+  })).filter((review) => sort !== 'helpful' || review.helpful_count > 0);
+  const rank = (a: BathReview, b: BathReview) =>
+    (sort === 'helpful' ? b.helpful_count - a.helpful_count : 0)
+    || Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id);
+  const rerankPublic = sort === 'helpful' && votes.some((id) => !isExhibitionVisitId(id));
+  // A device-only vote can bring a zero-vote public review into the results.
+  const publicSort = rerankPublic ? 'latest' : sort;
+  const start = rerankPublic ? 0 : Math.max(0, from - localRows.length);
+  let publicFeed: ReviewFeed;
+  let publicRows: BathReview[];
+  try {
+    publicFeed = await getVisiblePublicReviews(bathId, curatedId, publicSort, start,
+      rerankPublic ? 50 : Math.min(50, from + pageSize - start));
+    publicRows = [...publicFeed.reviews];
+    const end = rerankPublic ? publicFeed.filtered_count : Math.min(publicFeed.filtered_count, from + pageSize);
+    for (let offset = start + publicRows.length; offset < end;) {
+      const next = await getVisiblePublicReviews(bathId, curatedId, publicSort, offset, 50);
+      if (!next.reviews.length) break;
+      publicRows.push(...next.reviews);
+      offset += next.reviews.length;
+    }
+  } catch {
     return {
-      count: local.count,
-      filtered_count: local.filtered_count,
-      reviews: local.reviews.map((review) => ({
-        ...review, nickname: '체험 게스트', tags: [], verified: false, helpful_count: 0, helpful_selected: false,
-      })),
+      count: local.count, filtered_count: localRows.length, publicUnavailable: true,
+      canVote: true, reviews: localRows.sort(rank).slice(from, from + pageSize),
     };
   }
+  const combined = new Map(publicRows.map((review) => {
+    const voted = selected.has(review.id) && !review.is_own;
+    return [review.id, { ...review, helpful_selected: voted, helpful_count: review.helpful_count + Number(voted) }] as const;
+  }));
+  for (const review of localRows) combined.set(review.id, review);
+  const ranked = [...combined.values()]
+    .filter((review) => sort !== 'helpful' || review.helpful_count > 0)
+    .sort(rank);
+  return {
+    count: publicFeed.count + local.count,
+    filtered_count: rerankPublic ? ranked.length : publicFeed.filtered_count + localRows.length,
+    reviews: ranked.slice(from - start, from - start + pageSize),
+    canVote: true,
+  };
+}
+
+async function getVisiblePublicReviews(
+  bathId: string | undefined, curatedId: string | undefined, sort: ReviewSort, from: number, pageSize: number,
+): Promise<ReviewFeed> {
+  const page = await getPublicBathReviews(bathId, curatedId, sort, from, pageSize);
+  if (sort !== 'helpful' || page.helpful_positive_only) return page;
+
+  // Older RPCs already rank by vote count but still include trailing zero-vote reviews.
+  const positive = [];
+  for (let offset = 0; offset < page.filtered_count;) {
+    const batch = await getPublicBathReviews(bathId, curatedId, sort, offset, 50);
+    positive.push(...batch.reviews.filter((review) => review.helpful_count > 0));
+    if (!batch.reviews.length || batch.reviews.some((review) => review.helpful_count === 0)) break;
+    offset += batch.reviews.length;
+  }
+  return { ...page, filtered_count: positive.length, reviews: positive.slice(from, from + pageSize) };
+}
+
+async function getPublicBathReviews(
+  bathId: string | undefined, curatedId: string | undefined, sort: ReviewSort, from: number, pageSize: number,
+): Promise<ReviewFeed> {
   if (!supabaseReady) throw new Error('Supabase 연결 설정을 확인해 주세요.');
   const client = supabase;
   const args = {
