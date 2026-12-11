@@ -88,6 +88,13 @@ Expo SDK 58, Expo Router, TypeScript로 만든 목욕탕 탐색 및 목욕 기�
 
 로컬에서 함수를 실행할 때는 `supabase/functions/.env.example`을 같은 폴더의 `.env`로 복사해 값을 넣습니다. 이 파일은 git에 올라가지 않습니다.
 
+## 지도 좌표 보완
+
+- `scripts/export-bath-geocoding-input.sql`로 좌표가 없는 시설의 인허가 ID와 기존 주소를 조회합니다. `scripts/review-curated-coordinate-candidates.sql`로 에디터 조사 시설과 인허가 후보의 주소, 좌표 보유 여부를 대조합니다. 두 파일은 SQL Editor에서 조회용으로 실행할 수 있습니다.
+- 영구 저장용 좌표는 이용 조건이 확인된 원천 파일에서 확보합니다. [행정안전부 목욕장업 CSV](https://www.data.go.kr/data/15045082/fileData.do)의 원본 X/Y는 EPSG:5174입니다. 인허가 ID·시설명·주소를 대조한 뒤 EPSG:4326으로 변환하고 출처를 기록합니다. 건물 주소가 같은 에디터 조사 시설은 상호와 실제 입구도 확인합니다.
+- `geocode-baths.mjs`의 카카오 조회는 단건 일치 여부만 출력합니다. 키는 현재 터미널의 `KAKAO_LOCAL_REST_API_KEY`에만 임시 설정하고 작업 후 제거합니다. `node scripts/geocode-baths.mjs <검토보고서.json> --lookup curated:ONGI-02` 형태로 실행합니다. 기존 출력 SQL의 오프라인 검토는 `node scripts/geocode-baths.mjs <입력.json> --audit <기존.sql> <새-보고서.json>`입니다.
+- 카카오 응답 좌표를 Supabase에 적용하거나 커밋하지 않습니다. 이전 도구가 생성한 좌표 UPDATE SQL, API 응답, 검토용 임시 JSON도 저장소 밖에 둡니다. 앱 실행에 카카오 키를 추가할 필요는 없습니다.
+
 ## 예시 및 개발 중
 
 `/detail`의 고정 상세, 방문 인증, 입장권, 쿠폰 및 사장님 화면은 시연용입니다. 실제 QR·위치 인증과 티켓 발급, 서버 쿠폰 검증, 시설 소유 권한·수정, 매거진 글쓰기·북마크, 연말 결산 집계와 공유는 개발 중입니다.
