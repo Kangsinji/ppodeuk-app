@@ -1,16 +1,19 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
-import { Alert, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
+import { Page, PillButton, RoundButton, Row, T, TopBar, go } from '@/components/ui';
 import { MagazineCover } from '@/features/magazine/MagazineCard';
 import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { getCuratedBathById } from '@/services/bathService';
 import { bathDetailHref } from '@/services/bathDisplay';
-import { loadMagazineComments, loadMagazinePost, magazinePhotoUrl, postMagazineComment, setMagazineReaction } from '@/services/magazineService';
+import {
+  deleteMagazineComment, deleteMagazinePost, loadMagazineComments, loadMagazinePost,
+  magazinePhotoUrl, postMagazineComment, setMagazineReaction, updateMagazineComment,
+} from '@/services/magazineService';
 import { colors } from '@/theme';
 
 export default function Article() {
@@ -20,13 +23,24 @@ export default function Article() {
   const [comment, setComment] = useState('');
   const [limit, setLimit] = useState(20);
   const [busy, setBusy] = useState(false);
+  const [focusVersion, setFocusVersion] = useState(0);
+  const [menu, setMenu] = useState<{ type: 'post' } | { type: 'comment'; id: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<typeof menu>(null);
   const inFlight = useRef(false);
   const commentInput = useRef<ComponentRef<typeof TextInput>>(null);
   const authorSession = user?.id;
-  const load = useCallback(async () => ({ session: authorSession, post: await loadMagazinePost(id) }), [id, authorSession]);
+  useFocusEffect(useCallback(() => {
+    setFocusVersion((value) => value + 1);
+  }, []));
+  const load = useCallback(async () => ({
+    session: authorSession, focusVersion, post: await loadMagazinePost(id),
+  }), [id, authorSession, focusVersion]);
   const article = useAsyncData(load);
   const post = article.data?.post;
-  const loadComments = useCallback(() => loadMagazineComments(id, limit), [id, limit]);
+  const loadComments = useCallback(async () => ({
+    session: authorSession, items: await loadMagazineComments(id, limit),
+  }), [id, limit, authorSession]);
   const comments = useAsyncData(loadComments);
   const bathIds = post?.bath_ids;
   const loadPlaces = useCallback(() => Promise.all((bathIds ?? []).map(getCuratedBathById)), [bathIds]);
@@ -62,11 +76,52 @@ export default function Article() {
     }, '댓글을 올리지 못했어요');
   };
 
+  function confirmDelete() {
+    if (!deleteTarget || busy) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    void run(async () => {
+      if (target.type === 'post') {
+        await deleteMagazinePost(id);
+        router.dismissTo('/magazine');
+        return;
+      }
+      await deleteMagazineComment(target.id);
+      if (editing?.id === target.id) setEditing(null);
+      comments.retry();
+    }, target.type === 'post' ? '글을 삭제하지 못했어요' : '댓글을 삭제하지 못했어요');
+  }
+
+  function saveComment() {
+    if (!editing?.body.trim()) return;
+    void run(async () => {
+      await updateMagazineComment(editing.id, editing.body.trim());
+      setEditing(null);
+      comments.retry();
+    }, '댓글을 수정하지 못했어요');
+  }
+
   return (
     <View style={styles.screen}>
       <Page keyboardInsets>
-        <TopBar title="매거진" onBack={goBack} />
+        <Row style={styles.headerBar}>
+          <View style={styles.fill}><TopBar title="매거진" onBack={goBack} /></View>
+          {post?.is_own ? <RoundButton icon="more-horizontal" label="글 관리"
+            onPress={() => setMenu(menu?.type === 'post' ? null : { type: 'post' })} /> : null}
+        </Row>
         <View style={styles.content}>
+          {post?.is_own && menu?.type === 'post' ? (
+            <Row style={styles.actions}>
+              <PillButton kind="outline" label="수정하기" disabled={busy} onPress={() => {
+                setMenu(null);
+                router.push({ pathname: '/magazine-write', params: { editId: post.id } });
+              }} />
+              <PillButton kind="outline" label="삭제하기" disabled={busy} onPress={() => {
+                setDeleteTarget(menu);
+                setMenu(null);
+              }} />
+            </Row>
+          ) : null}
           {article.loading ? <T color={colors.sub}>글을 불러오는 중이에요.</T> : null}
           {article.error ? <PillButton kind="outline" label="글 다시 불러오기" onPress={article.retry} /> : null}
           {!article.loading && !article.error && !post ? <T>이 글을 찾을 수 없어요.</T> : null}
@@ -123,13 +178,44 @@ export default function Article() {
                   </Row>
                 )}
                 {comments.error ? <PillButton kind="outline" label="댓글 다시 불러오기" onPress={comments.retry} /> : null}
-                {comments.data?.map((item) => (
+                {comments.data?.items.map((item) => (
                   <View key={item.id} style={styles.notice}>
-                    <T w="b" size={13}>{item.author_name}</T>
-                    <T size={13}>{item.body}</T>
+                    <Row>
+                      <T w="b" size={13} style={styles.fill}>{item.author_name}</T>
+                      {item.is_own ? (
+                        <Pressable accessibilityRole="button" accessibilityLabel="댓글 관리" hitSlop={8}
+                          onPress={() => setMenu(menu?.type === 'comment' && menu.id === item.id
+                            ? null : { type: 'comment', id: item.id })}>
+                          <Feather name="more-horizontal" size={21} color={colors.ink} />
+                        </Pressable>
+                      ) : null}
+                    </Row>
+                    {item.is_own && menu?.type === 'comment' && menu.id === item.id ? (
+                      <Row style={styles.actions}>
+                        <PillButton kind="outline" label="수정하기" disabled={busy} onPress={() => {
+                          setEditing({ id: item.id, body: item.body });
+                          setMenu(null);
+                        }} />
+                        <PillButton kind="outline" label="삭제하기" disabled={busy} onPress={() => {
+                          setDeleteTarget(menu);
+                          setMenu(null);
+                        }} />
+                      </Row>
+                    ) : null}
+                    {item.is_own && editing?.id === item.id ? (
+                      <>
+                        <TextInput accessibilityLabel="댓글 수정 내용" maxLength={1000} multiline autoFocus
+                          editable={!busy} value={editing.body} onChangeText={(body) => setEditing({ id: item.id, body })}
+                          style={[styles.input, styles.editInput]} />
+                        <Row style={styles.actions}>
+                          <PillButton kind="outline" label="취소" disabled={busy} onPress={() => setEditing(null)} />
+                          <PillButton label="저장" disabled={busy || !editing.body.trim()} onPress={saveComment} />
+                        </Row>
+                      </>
+                    ) : <T size={13}>{item.body}</T>}
                   </View>
                 ))}
-                {!comments.loading && !comments.error && !comments.data?.length && post.comments_enabled
+                {!comments.loading && !comments.error && !comments.data?.items.length && post.comments_enabled
                   ? <T color={colors.sub} size={13}>아직 댓글이 없어요.</T> : null}
                 {post.comments > limit ? <PillButton kind="outline" label="댓글 더 보기" onPress={() => setLimit((n) => n + 20)} /> : null}
               </View>
@@ -137,6 +223,18 @@ export default function Article() {
           ) : null}
         </View>
       </Page>
+      <Modal transparent animationType="fade" visible={!!deleteTarget} onRequestClose={() => setDeleteTarget(null)}>
+        <View style={styles.modalBackdrop}>
+          <View accessibilityViewIsModal style={styles.modalCard}>
+            <T size={19} w="x">{deleteTarget?.type === 'post' ? '이 글을 삭제할까요?' : '이 댓글을 삭제할까요?'}</T>
+            {deleteTarget?.type === 'post' ? <T color={colors.sub}>글과 함께 댓글도 삭제돼요.</T> : null}
+            <Row style={styles.actions}>
+              <PillButton kind="outline" label="취소" onPress={() => setDeleteTarget(null)} />
+              <PillButton label="삭제하기" onPress={confirmDelete} />
+            </Row>
+          </View>
+        </View>
+      </Modal>
       {post ? (
         <SafeAreaView edges={['bottom']} style={styles.bar}>
           {post.likes_enabled ? (
@@ -154,7 +252,7 @@ export default function Article() {
           ) : null}
           <View style={styles.fill}>
             <PillButton disabled={busy} kind={post.scrapped ? 'outline' : 'primary'} icon="bookmark"
-              label={post.scrapped ? '스크랩 완료' : '스크랩하기'}
+              label={post.scrapped ? '스크랩 취소' : '스크랩하기'}
               onPress={() => void run(() => setMagazineReaction(id, 'scrap', !post.scrapped), '스크랩을 저장하지 못했어요')} />
           </View>
         </SafeAreaView>
@@ -165,6 +263,11 @@ export default function Article() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  headerBar: { paddingRight: 22 },
+  actions: { justifyContent: 'flex-end' },
+  modalBackdrop: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#0006' },
+  modalCard: { width: '100%', maxWidth: 390, alignSelf: 'center', gap: 14, padding: 24, borderRadius: 24, backgroundColor: colors.white },
+  editInput: { backgroundColor: colors.bg, minHeight: 54 },
   content: { paddingHorizontal: 22, paddingBottom: 24, gap: 18 },
   hero: { borderRadius: 24, overflow: 'hidden' },
   header: { gap: 8 },

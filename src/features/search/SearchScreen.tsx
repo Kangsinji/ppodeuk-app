@@ -191,7 +191,7 @@ export default function SearchScreen({ areaRegion }: { areaRegion?: SearchRegion
         <Row gap={8} style={{ paddingHorizontal: 16, paddingTop: 8 }}>
           <RoundButton icon="chevron-left" label="뒤로" />
           <T w="x" size={18} style={{ flex: 1, textAlign: 'center' }}>{areaRegion}</T>
-          <RoundButton icon="bookmark" label="즐겨찾기"
+          <RoundButton icon="heart" label="즐겨찾기"
             onPress={() => router.push({ pathname: '/member-places', params: { mode, date } })} />
         </Row>
         <Row gap={4} style={{ marginHorizontal: 16, marginTop: 8, padding: 4, borderRadius: 999, backgroundColor: colors.chip }}>
@@ -220,7 +220,7 @@ export default function SearchScreen({ areaRegion }: { areaRegion?: SearchRegion
             </Pressable>
           ) : null}
         </Row>
-        <RoundButton icon="bookmark" label="즐겨찾기"
+        <RoundButton icon="heart" label="즐겨찾기"
           onPress={() => { closeSearch(); router.push({ pathname: '/member-places', params: { mode, date } }); }} />
       </Row> : null}
 

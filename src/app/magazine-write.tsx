@@ -1,26 +1,48 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { Page, PillButton, Row, SoftChip, T, TopBar, go } from '@/components/ui';
-import { emptyMagazineDraft, magazineKinds, magazineTopics, type MagazineDraft, type MagazineKind } from '@/features/magazine/community';
+import { emptyMagazineDraft, magazineKinds, magazineTopics, type MagazineDetail, type MagazineDraft, type MagazineKind } from '@/features/magazine/community';
 import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { experienceKey } from '@/lib/exhibitionStorage';
 import { getCuratedBaths } from '@/services/bathService';
-import { newMagazinePostId, publishMagazinePost } from '@/services/magazineService';
+import { loadMagazinePost, magazinePhotoUrl, newMagazinePostId, publishMagazinePost, updateMagazinePost } from '@/services/magazineService';
 import { colors } from '@/theme';
 
-type Photo = { uri: string; base64: string };
+type Photo = { uri: string; base64: string } | { uri: string; path: string };
 const kinds = Object.keys(magazineKinds) as MagazineKind[];
 
 export default function MagazineWrite() {
+  const { editId } = useLocalSearchParams<{ editId?: string }>();
+  const load = useCallback(() => editId ? loadMagazinePost(editId) : Promise.resolve(null), [editId]);
+  const { loading, data, error, retry } = useAsyncData(load);
+  if (!editId) return <MagazineComposer />;
+  if (data?.is_own) return <MagazineComposer key={data.id} post={data} />;
+  return (
+    <Page>
+      <TopBar title="매거진 글 수정" />
+      <View style={styles.content}>
+        <T>{loading ? '글을 불러오는 중이에요.' : error ? '글을 불러오지 못했어요.' : '내가 작성한 글만 수정할 수 있어요.'}</T>
+        {error ? <PillButton kind="outline" label="다시 불러오기" onPress={retry} /> : null}
+      </View>
+    </Page>
+  );
+}
+
+function MagazineComposer({ post }: { post?: MagazineDetail }) {
   const router = useRouter();
   const account = useAccountUser();
-  const [draft, setDraft] = useState(emptyMagazineDraft);
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [draft, setDraft] = useState<MagazineDraft>(() => {
+    if (!post) return emptyMagazineDraft;
+    const { kind, topic, title, body, tags, bath_ids, self_paid, sponsored, comments_enabled, likes_enabled } = post;
+    return { kind, topic, title, body, tags, bath_ids, self_paid, sponsored, comments_enabled, likes_enabled };
+  });
+  const [photos, setPhotos] = useState<Photo[]>(() =>
+    post?.photo_paths.map((path) => ({ uri: magazinePhotoUrl(path), path })) ?? []);
   const [tag, setTag] = useState('');
   const [placesOpen, setPlacesOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,7 +55,7 @@ export default function MagazineWrite() {
   const places = useAsyncData(loadPlaces);
 
   useEffect(() => {
-    if (account === undefined || restored.current) return;
+    if (post || account === undefined || restored.current) return;
     let active = true;
     void AsyncStorage.getItem(key).then((value) => {
       if (!active) return;
@@ -41,7 +63,7 @@ export default function MagazineWrite() {
       restored.current = true;
     }).catch(() => { if (active) restored.current = true; });
     return () => { active = false; };
-  }, [key, account]);
+  }, [key, account, post]);
 
   function set<K extends keyof MagazineDraft>(field: K, value: MagazineDraft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -93,12 +115,21 @@ export default function MagazineWrite() {
     publishing.current = true;
     setBusy(true);
     try {
-      const id = postId.current ??= newMagazinePostId();
-      await publishMagazinePost(id, { ...draft, title, body }, photos.map((photo) => photo.base64));
-      await AsyncStorage.multiRemove([key, experienceKey('magazine-draft:guest')]).catch(() => undefined);
-      router.replace('/magazine');
+      const values = { ...draft, title, body };
+      const newPhotos = photos.flatMap((photo) => 'base64' in photo ? [photo.base64] : []);
+      if (post) {
+        const kept = photos.flatMap((photo) => 'path' in photo ? [photo.path] : []);
+        await updateMagazinePost(post, values, kept, newPhotos);
+        if (router.canGoBack()) router.back();
+        else router.replace({ pathname: '/article', params: { id: post.id } });
+      } else {
+        const id = postId.current ??= newMagazinePostId();
+        await publishMagazinePost(id, values, newPhotos);
+        await AsyncStorage.multiRemove([key, experienceKey('magazine-draft:guest')]).catch(() => undefined);
+        router.replace('/magazine');
+      }
     } catch {
-      Alert.alert('글을 올리지 못했어요', '로그인 상태와 연결을 확인한 뒤 다시 시도해 주세요.');
+      Alert.alert(post ? '수정 내용을 저장하지 못했어요' : '글을 올리지 못했어요', '로그인 상태와 연결을 확인한 뒤 다시 시도해 주세요.');
     } finally {
       publishing.current = false;
       setBusy(false);
@@ -107,10 +138,12 @@ export default function MagazineWrite() {
 
   return (
     <Page keyboardInsets>
-      <TopBar title="매거진 글쓰기" icon="x" onBack={() => { if (router.canGoBack()) router.back(); else go('/magazine'); }} />
+      <TopBar title={post ? "매거진 글 수정" : "매거진 글쓰기"} icon="x" onBack={() => { if (router.canGoBack()) router.back(); else go('/magazine'); }} />
       <View style={styles.content}>
-        <Pressable accessibilityRole="button" disabled={busy} style={styles.draft}
-          onPress={() => void saveDraft()}><T w="b" size={13}>임시저장</T></Pressable>
+        {!post ? (
+          <Pressable accessibilityRole="button" disabled={busy} style={styles.draft}
+            onPress={() => void saveDraft()}><T w="b" size={13}>임시저장</T></Pressable>
+        ) : null}
         <T w="x" size={20}>어떤 글인가요?</T>
         <View style={styles.kinds}>
           {kinds.map((kind) => (
@@ -182,7 +215,7 @@ export default function MagazineWrite() {
             <Switch accessibilityLabel="좋아요 허용" disabled={busy} value={draft.likes_enabled} onValueChange={(v) => set('likes_enabled', v)} /></Row>
         </View>
         <T size={12} color={colors.sub}>발행하면 다른 목욕러에게 글과 사진이 공개돼요.</T>
-        <PillButton disabled={busy || picking || account === undefined} label={busy ? '올리는 중…' : draft.kind === 'qna' ? '질문 올리기' : '매거진에 올리기'}
+        <PillButton disabled={busy || picking || account === undefined} label={busy ? '저장하는 중…' : post ? '수정 저장' : draft.kind === 'qna' ? '질문 올리기' : '매거진에 올리기'}
           onPress={() => void publish()} />
       </View>
     </Page>

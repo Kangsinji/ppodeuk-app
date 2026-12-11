@@ -34,8 +34,9 @@ export type MagazineActivity = {
   liked: boolean;
   scrapped: boolean;
 };
-export type MagazineComment = { id: string; author_name: string; body: string; created_at: string };
+export type MagazineComment = { id: string; author_name: string; body: string; created_at: string; is_own: boolean };
 export type MagazineEntry = MagazinePost & MagazineActivity;
+export type MagazineDetail = MagazineEntry & { is_own: boolean };
 export type MagazineDraft = Pick<MagazinePost, 'kind' | 'topic' | 'title' | 'body' | 'tags' | 'bath_ids' | 'self_paid' | 'sponsored' | 'comments_enabled' | 'likes_enabled'>;
 
 export const emptyMagazineDraft: MagazineDraft = {
