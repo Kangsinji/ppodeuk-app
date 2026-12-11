@@ -1,3 +1,5 @@
+import type { SearchRegion } from '@/data/searchRegions';
+
 export type BathVisitInfoSource = { label: string; url: string };
 
 export type PublicBathVisitInfo = {
@@ -65,6 +67,8 @@ export interface CuratedBath {
   visit_info_sources?: BathVisitInfoSource[] | null;
 }
 
+export type CuratedMapBath = CuratedBath & Partial<Pick<Bath, 'latitude' | 'longitude'>>;
+
 export interface BathDetail extends Bath {
   station: BathStation | null;
 }
@@ -79,4 +83,10 @@ export interface BathSearchOptions {
   sort?: 'old' | 'name';
   page?: number;
   pageSize?: number;
+  bounds?: BathMapBounds;
+  area?: BathSearchArea;
+  excludeIds?: string[];
 }
+
+export type BathMapBounds = { south: number; north: number; west: number; east: number };
+export type BathSearchArea = { region: SearchRegion; district?: string; ward?: string };

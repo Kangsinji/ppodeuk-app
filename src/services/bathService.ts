@@ -1,10 +1,13 @@
 import curatedVisitInfo from '../data/curated-bath-visit-details.json';
 import { supabase, supabaseReady } from '../lib/supabase';
+import { districtAddressPrefixes, districtsOf, provinceAliases, wardsOf } from '@/data/searchRegions';
 
 import type {
     Bath,
     BathDetail,
     BathSearchOptions,
+    BathMapBounds,
+    BathSearchArea,
     BathStation,
     CuratedBath,
 } from '../types/bath';
@@ -13,9 +16,28 @@ function requireConnection() {
   if (!supabaseReady) throw new Error('Supabase 연결 설정을 확인해 주세요.');
 }
 
-export async function getBathCount(options: Pick<BathSearchOptions, 'province' | 'oldOnly'> = {}) {
+function bathQuery(select: string, head: boolean, area?: BathSearchArea, count: 'exact' | null = 'exact') {
+  let query = supabase.from('baths').select(select, { count: count ?? undefined, head });
+  if (!area) return query;
+  const { region, district, ward } = area;
+  const districts = districtsOf(region);
+  query = query.in('province', provinceAliases(region));
+  if (district && districts.includes(district)) {
+    query = query.eq('district', district);
+    if (ward && wardsOf(region, district).includes(ward)) {
+      const conditions = districtAddressPrefixes(region, district, ward).flatMap((prefix) =>
+        ['road_address', 'lot_address', 'address'].map((column) => `${column}.ilike.${prefix} %`));
+      query = query.or(conditions.join(','));
+    }
+  } else if (region === '전남' || region === '광주') {
+    query = query.in('district', districts);
+  }
+  return query;
+}
+
+export async function getBathCount(options: Pick<BathSearchOptions, 'province' | 'oldOnly' | 'area'> = {}) {
   requireConnection();
-  let query = supabase.from('baths').select('id', { count: 'exact', head: true });
+  let query = bathQuery('id', true, options.area);
   if (options.province && options.province !== '전국') query = query.eq('province', options.province);
   if (options.oldOnly) query = query.lte('licensed_year', new Date().getFullYear() - 30);
   const { count, error } = await query;
@@ -27,7 +49,7 @@ export async function searchBaths(options: BathSearchOptions = {}) {
   requireConnection();
   const {
     keyword = '', province, category, oldOnly = false, saunaOnly = false,
-    nearStation = false, sort = 'old', page = 0, pageSize = 30,
+    nearStation = false, sort = 'old', page = 0, pageSize = 30, bounds, area, excludeIds,
   } = options;
   const words = keyword.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8) ?? [];
   const from = page * pageSize;
@@ -36,7 +58,13 @@ export async function searchBaths(options: BathSearchOptions = {}) {
   const select = ['*', stationFields, ...aliases.map((alias) => alias + ':bath_stations()')].join(',');
 
   function buildQuery(head = false) {
-    let query = supabase.from('baths').select(select, { count: 'exact', head });
+    let query = bathQuery(select, head, area);
+    if (excludeIds?.length) query = query.not('id', 'in', `(${excludeIds.map((id) => JSON.stringify(id)).join(',')})`);
+    if (bounds) {
+      query = query.gte('latitude', bounds.south).lte('latitude', bounds.north)
+        .gte('longitude', bounds.west).lte('longitude', bounds.east)
+        .or('latitude.neq.0,longitude.neq.0');
+    }
     if (province && province !== '전국') query = query.eq('province', province);
     if (category && category !== '전체') query = query.eq('category', category);
     if (oldOnly) query = query.lte('licensed_year', new Date().getFullYear() - 30);
@@ -82,6 +110,33 @@ export async function searchBaths(options: BathSearchOptions = {}) {
     baths: [...(preferred?.data ?? []), ...(other.data ?? [])] as unknown as BathDetail[],
     total: preferredTotal + (other.count ?? 0),
   };
+}
+
+export async function getCuratedMapCoordinates() {
+  requireConnection();
+  const { data, error } = await supabase.from('curated_bath_review_links')
+    .select('curated_bath_id, bath_id, bath:baths(latitude,longitude)')
+    .returns<{ curated_bath_id: string; bath_id: string; bath: Pick<Bath, 'latitude' | 'longitude'> | null }[]>();
+  if (error) throw error;
+  return new Map((data ?? []).map(({ curated_bath_id, bath_id, bath }) =>
+    [curated_bath_id, { bathId: bath_id, latitude: bath?.latitude ?? null, longitude: bath?.longitude ?? null }]));
+}
+
+export async function getBathAreaBounds(area: BathSearchArea, limits: BathMapBounds): Promise<BathMapBounds | null> {
+  requireConnection();
+  const queryEdge = async (column: 'latitude' | 'longitude', ascending: boolean) => {
+    const { data, error } = await bathQuery('latitude,longitude', false, area, null)
+      .gte('latitude', limits.south).lte('latitude', limits.north)
+      .gte('longitude', limits.west).lte('longitude', limits.east)
+      .order(column, { ascending }).limit(1).maybeSingle<{ latitude: number; longitude: number }>();
+    if (error) throw error;
+    return data?.[column];
+  };
+  const [south, north, west, east] = await Promise.all([
+    queryEdge('latitude', true), queryEdge('latitude', false), queryEdge('longitude', true), queryEdge('longitude', false),
+  ]);
+  return south === undefined || north === undefined || west === undefined || east === undefined
+    ? null : { south, north, west, east };
 }
 
 // 특정 목욕탕 상세 정보 조회

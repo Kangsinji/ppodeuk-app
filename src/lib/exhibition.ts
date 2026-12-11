@@ -9,6 +9,7 @@ import { prepareReviewPhoto } from './reviewPhoto';
 
 export const exhibitionQrPayload = exhibitionQr.payload;
 const reviewKey = (userId: string) => experienceKey(`reviews.${userId}`, true);
+const helpfulKey = (userId: string) => experienceKey(`review-helpful.${userId}`, true);
 const draftPhotoKey = (userId: string) => experienceKey(`draft-photos.${userId}`, true);
 type Visit = { id: string; place: string; userId: string; purpose: 'review' | 'record'; scannedAt: string; method: 'qr' | 'location' };
 type Review = {
@@ -138,6 +139,20 @@ export async function listExhibitionReviews(place: string | undefined, userId: s
   return { reviews: filtered.slice(from, from + size), count: reviews.length, filtered_count: filtered.length };
 }
 
+export async function listGuestHelpfulVotes(userId: string): Promise<string[]> {
+  const data = await AsyncStorage.getItem(helpfulKey(userId));
+  return data ? JSON.parse(data) as string[] : [];
+}
+
+export async function setGuestHelpfulVote(userId: string, id: string, selected: boolean) {
+  await changeReviews(async () => {
+    const votes = new Set(await listGuestHelpfulVotes(userId));
+    if (selected) votes.add(id);
+    else votes.delete(id);
+    await AsyncStorage.setItem(helpfulKey(userId), JSON.stringify([...votes]));
+  });
+}
+
 export async function clearGuestExperience(userId: string) {
   await pendingWrite;
   for (const [id, visit] of visits) if (visit.userId === userId) visits.delete(id);
@@ -150,7 +165,7 @@ export async function clearGuestExperience(userId: string) {
       if (file?.exists) file.delete();
     }
   }
-  await AsyncStorage.multiRemove([reviewKey(userId), draftPhotoKey(userId)]);
+  await AsyncStorage.multiRemove([reviewKey(userId), draftPhotoKey(userId), helpfulKey(userId)]);
 }
 
 function pickerCacheFile(uri: string) {
