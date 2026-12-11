@@ -5,9 +5,15 @@ import { Page, PillButton, T, TopBar } from '@/components/ui';
 import { MagazineCard } from '@/features/magazine/MagazineCard';
 import type { MagazineEntry } from '@/features/magazine/community';
 import { loadMagazineScraps, setMagazineReaction } from '@/services/magazineService';
+import { useAccountUser } from '@/hooks/use-account-user';
 import { colors } from '@/theme';
 
 export default function MagazineScraps() {
+  const user = useAccountUser();
+  return <MagazineScrapList key={user ? user.id + ':' + user.is_anonymous : String(user)} />;
+}
+
+function MagazineScrapList() {
   const router = useRouter();
   const [posts, setPosts] = useState<MagazineEntry[]>();
   const [failedAttempt, setFailedAttempt] = useState<number | null>(null);

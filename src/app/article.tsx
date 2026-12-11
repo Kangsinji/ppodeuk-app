@@ -12,14 +12,18 @@ import { getCuratedBathById } from '@/services/bathService';
 import { bathDetailHref } from '@/services/bathDisplay';
 import {
   deleteMagazineComment, deleteMagazinePost, loadMagazineComments, loadMagazinePost,
-  magazinePhotoUrl, postMagazineComment, setMagazineReaction, updateMagazineComment,
+  isLocalMagazinePhoto, magazinePhotoUrl, postMagazineComment, setMagazineReaction, updateMagazineComment,
 } from '@/services/magazineService';
 import { colors } from '@/theme';
 
 export default function Article() {
+  const user = useAccountUser();
+  return <MagazineArticle key={user ? user.id + ':' + user.is_anonymous : String(user)} authorSession={user?.id} />;
+}
+
+function MagazineArticle({ authorSession }: { authorSession?: string }) {
   const { id = 'cold-bath-walk' } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
-  const user = useAccountUser();
   const [comment, setComment] = useState('');
   const [limit, setLimit] = useState(20);
   const [busy, setBusy] = useState(false);
@@ -29,7 +33,6 @@ export default function Article() {
   const [deleteTarget, setDeleteTarget] = useState<typeof menu>(null);
   const inFlight = useRef(false);
   const commentInput = useRef<ComponentRef<typeof TextInput>>(null);
-  const authorSession = user?.id;
   useFocusEffect(useCallback(() => {
     setFocusVersion((value) => value + 1);
   }, []));
@@ -156,7 +159,8 @@ export default function Article() {
                   );
                 })}
               </View>
-              {post.photo_paths.slice(1).map((path) => <Image key={path} source={magazinePhotoUrl(path)} style={styles.photo} contentFit="cover" />)}
+              {post.photo_paths.slice(1).map((path) => <Image key={path} source={magazinePhotoUrl(path)}
+                cachePolicy={isLocalMagazinePhoto(path) ? 'none' : undefined} style={styles.photo} contentFit="cover" />)}
               {places.data?.some(Boolean) ? (
                 <View style={styles.section}>
                   <T size={17} w="x">글에 나온 목욕탕</T>
