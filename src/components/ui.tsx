@@ -109,16 +109,19 @@ export function Tag({ label, bg = colors.mintBg, color = colors.ink }: { label: 
   );
 }
 
-export function PillButton({ label, onPress, disabled = false, kind = 'primary', style, icon }: {
+export function PillButton({ label, onPress, disabled = false, kind = 'primary', style, icon, emoji }: {
   label: string; onPress?: () => void; disabled?: boolean; kind?: 'primary' | 'outline' | 'ghost'; style?: StyleProp<ViewStyle>; icon?: keyof typeof Feather.glyphMap;
+  /** 글자 앞에 붙는 꾸밈 이모지. 화면 읽기 기능은 이모지 없이 label만 읽어요. */
+  emoji?: string;
 }) {
   const primary = kind === 'primary';
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={emoji ? label : undefined} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.pill,
         primary ? { backgroundColor: colors.ink } : kind === 'outline' ? { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.ink } : { height: 48 },
         { opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }, style]}>
       {icon ? <Feather name={icon} size={18} color={primary ? colors.white : colors.ink} style={{ marginRight: 8 }} /> : null}
+      {emoji ? <T size={18} style={{ marginRight: 8 }}>{emoji}</T> : null}
       <T w={kind === 'ghost' ? 'r' : 'b'} size={kind === 'ghost' ? 14 : 16} color={primary ? colors.white : kind === 'ghost' ? colors.sub : colors.ink}>{label}</T>
     </Pressable>
   );

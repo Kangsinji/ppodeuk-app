@@ -1,0 +1,14 @@
+file,area,source,year,url,grade
+daegu_bukgu.csv,대구 북구,대구광역시 북구 공중위생업소평가,2026,https://www.data.go.kr/data/15148903/fileData.do,
+daegu_seogu.csv,대구 서구,대구광역시 서구 공중위생서비스평가등급현황,2025,https://www.data.go.kr/data/15052557/fileData.do,
+daegu_dalseogu.csv,대구 달서구,대구광역시 달서구 공중위생관리 최우수업소 현황,2026,https://www.data.go.kr/data/3040298/fileData.do,최우수
+incheon_namdonggu.csv,인천 남동구,인천광역시 남동구 공중위생업소 서비스평가 결과,2026,https://www.data.go.kr/data/15090614/fileData.do,
+busan_yeonjegu.csv,부산 연제구,부산광역시 연제구 공중위생서비스 평가 결과,2025,https://www.data.go.kr/data/15051417/fileData.do,
+busan_gangseogu.csv,부산 강서구,부산광역시 강서구 위생관리등급평가 정보,2026,https://www.data.go.kr/data/3045896/fileData.do,
+ulsan.csv,울산,울산광역시 공중위생서비스평가 최우수업소 현황,2025,https://www.data.go.kr/data/3043786/fileData.do,최우수
+gwangju_namgu.csv,광주 남구,전남광주통합특별시 남구 공중위생서비스평가,2026,https://www.data.go.kr/data/15174616/fileData.do,
+gangwon_wonju.csv,강원 원주시,강원특별자치도 원주시 공중위생서비스평가,2025,https://www.data.go.kr/data/3068999/fileData.do,
+gangwon_yeongwol.csv,강원 영월군,강원특별자치도 영월군 공중위생업소 등급지정 현황,2024,https://www.data.go.kr/data/15007034/fileData.do,
+seoul_geumcheongu.csv,서울 금천구,서울특별시 금천구 공중위생업 서비스 평가결과,2026,https://www.data.go.kr/data/3081162/fileData.do,
+gwangju_seogu.csv,광주 서구,광주 서구 2026년 목욕장업 위생관리 서비스평가 위생등급 공표,2026,https://www.seogu.gwangju.kr/menu.es?mid=b30408050000,
+jeonnam_yeosu.csv,전남 여수시,여수시 보건소 공중위생서비스평가 결과(목욕장업 최우수),2026,https://www.yeosu.go.kr/health/hygiene/public/evaluation/bath,

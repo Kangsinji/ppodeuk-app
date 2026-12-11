@@ -16,8 +16,11 @@ function requireConnection() {
   if (!supabaseReady) throw new Error('Supabase 연결 설정을 확인해 주세요.');
 }
 
+// 검색·개수·지도가 모두 이 함수를 거쳐요. 폐업한 곳은 여기서 한 번에 빼요.
+// 상세 화면(getBathById)은 즐겨찾기·내 후기에서 들어올 수 있어서 폐업한 곳도 그대로 열어요.
+// status가 비어 있는(null) 행은 neq 조건에서 함께 빠지지만, 현재 데이터에는 null이 없어요(2026-12-11 확인).
 function bathQuery(select: string, head: boolean, area?: BathSearchArea, count: 'exact' | null = 'exact') {
-  let query = supabase.from('baths').select(select, { count: count ?? undefined, head });
+  let query = supabase.from('baths').select(select, { count: count ?? undefined, head }).neq('status', '폐업');
   if (!area) return query;
   const { region, district, ward } = area;
   const districts = districtsOf(region);
@@ -218,13 +221,3 @@ export function estimateWalkingMinutes(
   );
 }
 
-// 네이버 지도 검색 주소 생성
-export function getBathMapUrl(
-  name: string,
-  address: string = ''
-) {
-  return (
-    'https://map.naver.com/p/search/' +
-    encodeURIComponent(`${name} ${address}`)
-  );
-}

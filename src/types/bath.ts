@@ -40,6 +40,13 @@ export interface Bath {
   verified_at: string | null;
   visit_info?: PublicBathVisitInfo | null;
   source: string | null;
+  // 019 마이그레이션 전 DB에서는 아래 칼럼이 오지 않아서 선택 항목이에요.
+  closed_on?: string | null;
+  status_checked_on?: string | null;
+  hygiene_grade?: string | null;
+  hygiene_year?: number | null;
+  hygiene_source?: string | null;
+  hygiene_source_url?: string | null;
 }
 
 export interface BathStation {

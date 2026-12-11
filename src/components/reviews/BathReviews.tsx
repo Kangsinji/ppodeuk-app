@@ -88,12 +88,17 @@ function ReviewCard({ review, onHelpful, voting, busy, onEdit, onDelete, confirm
   );
 }
 
-export function BathReviews({ bathId, curatedId }: { bathId: string; curatedId?: string } | { bathId?: string; curatedId: string }) {
+type BathReviewsProps = ({ bathId: string; curatedId?: string } | { bathId?: string; curatedId: string }) & {
+  /** 폐업한 곳처럼 새 후기를 받지 않을 때 false로 넘겨요. 기존 후기는 그대로 보여요. */
+  canWrite?: boolean;
+};
+
+export function BathReviews({ bathId, curatedId, canWrite = true }: BathReviewsProps) {
   const user = useAccountUser();
   const userId = user?.id;
   const accountReady = user !== undefined;
   return <ReviewFeedView key={`${accountReady}:${userId ?? ''}:${user?.is_anonymous}`}
-    bathId={bathId} curatedId={curatedId} userId={userId} accountReady={accountReady}
+    bathId={bathId} curatedId={curatedId} userId={userId} accountReady={accountReady} canWrite={canWrite}
     canVoteOnOwnExperience={exhibitionMode && user?.is_anonymous === true} />;
 }
 
@@ -105,8 +110,8 @@ function applyVote(reviews: BathReview[], id: string, vote: ReturnType<typeof re
     : updated;
 }
 
-function ReviewFeedView({ bathId, curatedId, userId, accountReady, canVoteOnOwnExperience }: {
-  bathId?: string; curatedId?: string; userId?: string; accountReady: boolean; canVoteOnOwnExperience: boolean;
+function ReviewFeedView({ bathId, curatedId, userId, accountReady, canWrite, canVoteOnOwnExperience }: {
+  bathId?: string; curatedId?: string; userId?: string; accountReady: boolean; canWrite: boolean; canVoteOnOwnExperience: boolean;
 }) {
   const [request, setRequest] = useState<{ page: number; sort: ReviewSort }>({ page: 0, sort: 'latest' });
   const [data, setData] = useState<Awaited<ReturnType<typeof getBathReviews>>>();
@@ -209,10 +214,10 @@ function ReviewFeedView({ bathId, curatedId, userId, accountReady, canVoteOnOwnE
     <View style={{ marginTop: 22, gap: 12 }}>
       <Row wrap style={{ justifyContent: 'space-between' }}>
         <T w="b" size={17}>방문 후기{count === undefined || data?.publicUnavailable ? '' : ` ${count}`}</T>
-        <PillButton label="후기 작성하기" style={{ height: 44, paddingHorizontal: 14 }} onPress={() => {
+        {canWrite ? <PillButton label="후기 작성하기" style={{ height: 44, paddingHorizontal: 14 }} onPress={() => {
           if (request.page > 0 || request.sort !== 'latest') query(0, 'latest');
           go({ pathname: '/verify', params: { purpose: 'review', ...(bathId ? { bathId } : {}), ...(curatedId ? { curatedId } : {}) } });
-        }} />
+        }} /> : null}
       </Row>
       <Row gap={6}>
         {SORTS.map(({ key, label }) => {

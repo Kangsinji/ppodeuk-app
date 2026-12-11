@@ -24,7 +24,7 @@ export function PublicBathResultCard({ bath, regional, onPress }: CardProps & { 
       <Tile color={tileColors.mintTile} cell={10} radius={14}
         style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
         <T w="b" size={10} color="#1F2A27" style={{ textAlign: 'center', lineHeight: 12 }}>
-          {bath.licensed_year ? `${bath.licensed_year}\n개업` : '연도 미확인'}
+          {bath.licensed_year ? `${bath.licensed_year}\n개업` : bath.category || '목욕탕'}
         </T>
       </Tile>
       <View style={{ flex: 1, minWidth: 0 }}>
