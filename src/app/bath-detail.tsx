@@ -1,5 +1,5 @@
 import { useCallback, type ReactNode } from 'react';
-import { Alert, Linking, Pressable, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
@@ -7,7 +7,7 @@ import { BathReviews } from '@/components/reviews/BathReviews';
 import { BathFavorite } from '@/components/BathFavorite';
 import { favoritePlace, type FavoritePlace } from '@/lib/favoriteBaths';
 import { getBathById, getCuratedBathById } from '@/services/bathService';
-import { areaFromAddress, kakaoMapUrl, naverMapUrl, telUrl } from '@/services/bathLinks';
+import { areaFromAddress, kakaoAppUrl, kakaoMapUrl, naverMapUrl, telUrl } from '@/services/bathLinks';
 import { formatStation } from '@/services/bathDisplay';
 import { businessSince, businessStatus, formatDay, hygieneEmoji, hygieneRating, type BusinessStatus } from '@/services/bathPublicInfo';
 import { isVisitPoint } from '@/services/visitProximity';
@@ -73,16 +73,33 @@ function openSource(url: string) {
   void Linking.openURL(url).catch(() => Alert.alert('출처를 열지 못했어요', '잠시 후 다시 시도해 주세요.'));
 }
 
-/** 외부 지도·전화 바로가기. 링크를 만들 수 없는 버튼은 비워 둬서 숨겨요. */
-type ExternalLinks = { kakao?: string; naver?: string; tel?: string; phone?: string };
+/** 외부 지도·전화 바로가기. 링크를 만들 수 없는 버튼은 비워 둬서 숨겨요. kakaoApp은 카카오맵 앱 주소예요. */
+type ExternalLinks = { kakao?: string; kakaoApp?: string; naver?: string; tel?: string; phone?: string };
+
+/**
+ * appUrl이 있으면 그 앱을 먼저 열어요. 앱이 없으면 iOS·안드로이드 모두 열기가 실패하고, 그때 웹 주소(url)로 열어요.
+ * 웹 페이지는 "앱으로 보기" 창을 띄울 수 있어서, 앱이 있는 사람은 앱으로 바로 가는 게 편해요.
+ * canOpenURL을 쓰지 않아서 Info.plist·AndroidManifest 설정이 필요 없어요.
+ */
+async function openExternal(url: string, appUrl: string | undefined, failTitle: string) {
+  if (appUrl && Platform.OS !== 'web') {
+    try {
+      await Linking.openURL(appUrl);
+      return;
+    } catch {
+      // 앱이 설치돼 있지 않아요. 아래에서 웹으로 열어요.
+    }
+  }
+  Linking.openURL(url).catch(() => Alert.alert(failTitle, '잠시 후 다시 시도해 주세요.'));
+}
 
 /** 다른 앱(지도·전화)을 여는 작은 버튼. 세 개가 한 줄에 들어가도록 글자는 짧게, 화면 읽기용 이름은 길게 써요. */
-function LinkButton({ icon, label, a11yLabel, url, failTitle }: {
-  icon: keyof typeof Feather.glyphMap; label: string; a11yLabel: string; url: string; failTitle: string;
+function LinkButton({ icon, label, a11yLabel, url, appUrl, failTitle }: {
+  icon: keyof typeof Feather.glyphMap; label: string; a11yLabel: string; url: string; appUrl?: string; failTitle: string;
 }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11yLabel} accessibilityHint="다른 앱이 열려요"
-      onPress={() => { void Linking.openURL(url).catch(() => Alert.alert(failTitle, '잠시 후 다시 시도해 주세요.')); }}
+      onPress={() => { void openExternal(url, appUrl, failTitle); }}
       style={({ pressed }) => ({
         flex: 1, height: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.white,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, opacity: pressed ? 0.8 : 1,
@@ -154,7 +171,7 @@ export default function BathDetail() {
     <View style={{ marginTop: 16, gap: 8 }}>
       {links.kakao || links.naver || links.tel ? (
         <Row gap={8}>
-          {links.kakao ? <LinkButton icon="map" label="카카오맵" a11yLabel="카카오맵에서 보기" url={links.kakao} failTitle="카카오맵을 열지 못했어요" /> : null}
+          {links.kakao ? <LinkButton icon="map" label="카카오맵" a11yLabel="카카오맵에서 보기" url={links.kakao} appUrl={links.kakaoApp} failTitle="카카오맵을 열지 못했어요" /> : null}
           {links.naver ? <LinkButton icon="navigation" label="네이버 지도" a11yLabel="네이버 지도에서 보기" url={links.naver} failTitle="네이버 지도를 열지 못했어요" /> : null}
           {links.tel ? <LinkButton icon="phone" label="전화" a11yLabel={`전화 걸기 ${links.phone ?? ''}`.trim()} url={links.tel} failTitle="전화를 걸 수 없어요" /> : null}
         </Row>
@@ -219,6 +236,7 @@ export default function BathDetail() {
     // 폐업한 곳은 찾아갈 수도, 전화할 수도 없어서 바로가기를 모두 숨겨요.
     const links: ExternalLinks = closed ? {} : {
       kakao: kakaoMapUrl(b.name, area, b.latitude, b.longitude),
+      kakaoApp: kakaoAppUrl(b.name, area, b.latitude, b.longitude),
       naver: naverMapUrl(b.name, area),
       tel: telUrl(b.phone),
       phone: b.phone ?? undefined,
@@ -312,7 +330,11 @@ export default function BathDetail() {
         {c.visit_info_sources?.length ? (
           <VisitInfoSources checkedOn={c.survey_date} sources={c.visit_info_sources} />
         ) : null}
-        {actions(c.name, { kakao: kakaoMapUrl(c.name, curatedArea), naver: naverMapUrl(c.name, curatedArea) })}
+        {actions(c.name, {
+          kakao: kakaoMapUrl(c.name, curatedArea),
+          kakaoApp: kakaoAppUrl(c.name, curatedArea),
+          naver: naverMapUrl(c.name, curatedArea),
+        })}
         <T size={11} color={colors.sub} style={{ marginTop: 12 }}>조사일 {c.survey_date} · 신뢰도 {c.trust} · 방문 전 전화로 확인을 권해요</T>
         <BathReviews key={c.id} curatedId={c.id} />
       </View>

@@ -28,6 +28,18 @@ export function kakaoMapUrl(name: string | null | undefined, area: string, latit
   return `https://map.kakao.com/link/search/${encodeURIComponent(searchQuery(label, area))}`;
 }
 
+/**
+ * 카카오맵 앱을 바로 여는 주소(카카오 공식 URL Scheme, apis.map.kakao.com 가이드).
+ * 좌표가 있으면 그 주변에서 상호를 검색해서 카카오맵의 가게 정보가 바로 보여요.
+ * 앱이 없으면 열기가 실패해요. 그때는 화면에서 kakaoMapUrl(웹)로 다시 열어요.
+ */
+export function kakaoAppUrl(name: string | null | undefined, area: string, latitude?: number | null, longitude?: number | null) {
+  const label = cleanName(name);
+  if (!label) return undefined;
+  if (inKorea(latitude, longitude)) return `kakaomap://search?q=${encodeURIComponent(label)}&p=${latitude},${longitude}`;
+  return `kakaomap://search?q=${encodeURIComponent(searchQuery(label, area))}`;
+}
+
 /** 네이버 지도에서 "상호 지역"을 검색해요. 전체 주소보다 검색이 잘 돼요. */
 export function naverMapUrl(name: string | null | undefined, area: string) {
   const label = cleanName(name);
