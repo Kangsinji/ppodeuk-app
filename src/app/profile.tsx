@@ -85,7 +85,7 @@ export default function Profile() {
               <MenuRow icon="sliders" label="취향 수정" onPress={() => go({ pathname: '/onboarding', params: { edit: '1' } })} />
               <MenuRow icon="shopping-bag" label="내 목욕바구니" border onPress={() => go('/checklist')} />
               <MenuRow icon="message-square" label="내 후기" border onPress={() => go('/my-reviews')} />
-              <MenuRow icon="heart" label="즐겨찾기" border onPress={() => go('/member-places')} />
+              <MenuRow icon="bookmark" label="즐겨찾기" border onPress={() => go('/member-places')} />
               <MenuRow icon="book-open" label="매거진 스크랩" border onPress={() => go('/magazine-scraps')} />
             </View>
           </View>
