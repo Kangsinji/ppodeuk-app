@@ -46,3 +46,9 @@ example
 
 # Supabase CLI가 link 후 만드는 내 컴퓨터 전용 연결 정보
 supabase/.temp/
+
+# 목욕탕 공공데이터 원본(용량이 큼)과 스크립트 확인용 출력
+data/raw/
+data/hygiene/review.csv
+supabase/updates/*_review.csv
+__pycache__/

@@ -86,7 +86,7 @@ export default function Detail() {
 
       <SafeAreaView edges={['bottom']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg }}>
         <Row gap={8} style={{ paddingHorizontal: 24, paddingTop: 10, paddingBottom: 10 }}>
-          <PillButton kind="outline" label="바구니 챙기기" onPress={() => go({ pathname: '/checklist', params: { demo: '1' } })} />
+          <PillButton kind="outline" emoji="🧺" label="바구니 챙기기" onPress={() => go({ pathname: '/checklist', params: { demo: '1' } })} />
           <PillButton label="다녀왔어요 · 인증" onPress={() => go('/verify')} style={{ flex: 1 }} />
         </Row>
       </SafeAreaView>
