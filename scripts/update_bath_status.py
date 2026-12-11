@@ -109,7 +109,7 @@ def to_sql(updates: dict[str, tuple[str, str | None]], checked_on: str, source: 
     )
     return (
         f'-- scripts/update_bath_status.py로 만들었어요. 원본: {source}, 기준일: {checked_on}\n'
-        '-- 019_bath_status_hygiene.sql을 먼저 실행해야 해요. 앱에 있는 목욕탕만 바꾸고 새 목욕탕은 추가하지 않아요.\n'
+        '-- 022_bath_status_hygiene.sql을 먼저 실행해야 해요. 앱에 있는 목욕탕만 바꾸고 새 목욕탕은 추가하지 않아요.\n'
         'begin;\n\n'
         'update public.baths as b\n'
         f'   set status = v.status, closed_on = v.closed_on, status_checked_on = {sql_text(checked_on)}::date\n'

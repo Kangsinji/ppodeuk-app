@@ -219,7 +219,7 @@ def to_sql(final: dict[str, Rating]) -> str:
     )
     return (
         f'-- scripts/match_hygiene.py로 만들었어요 ({datetime.date.today().isoformat()}). 원본: data/hygiene/sources.csv\n'
-        '-- 019_bath_status_hygiene.sql을 먼저 실행해야 해요. 여기 있는 목욕탕의 위생 등급만 바꿔요.\n'
+        '-- 022_bath_status_hygiene.sql을 먼저 실행해야 해요. 여기 있는 목욕탕의 위생 등급만 바꿔요.\n'
         'begin;\n\n'
         'update public.baths as b\n'
         '   set hygiene_grade = v.grade, hygiene_year = v.year, hygiene_source = v.source, hygiene_source_url = v.url\n'

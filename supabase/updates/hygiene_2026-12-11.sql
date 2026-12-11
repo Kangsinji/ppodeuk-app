@@ -1,5 +1,5 @@
 -- scripts/match_hygiene.py로 만들었어요 (2026-12-11). 원본: data/hygiene/sources.csv
--- 019_bath_status_hygiene.sql을 먼저 실행해야 해요. 여기 있는 목욕탕의 위생 등급만 바꿔요.
+-- 022_bath_status_hygiene.sql을 먼저 실행해야 해요. 여기 있는 목욕탕의 위생 등급만 바꿔요.
 begin;
 
 update public.baths as b
