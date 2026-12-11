@@ -7,12 +7,18 @@ import { PillButton, RoundButton, Row, Screen, SoftChip, T, go } from '@/compone
 import { MagazineCard, MagazineCover, openMagazinePost } from '@/features/magazine/MagazineCard';
 import { magazineTopics, type MagazineEntry, type MagazineTopic } from '@/features/magazine/community';
 import { loadMagazineFeed, setMagazineReaction } from '@/services/magazineService';
+import { useAccountUser } from '@/hooks/use-account-user';
 import { colors } from '@/theme';
 
 const tabs = ['추천', '에디터 픽', '목욕 일기'] as const;
 type Tab = (typeof tabs)[number];
 
 export default function Magazine() {
+  const user = useAccountUser();
+  return <MagazineFeed key={user ? user.id + ':' + user.is_anonymous : String(user)} />;
+}
+
+function MagazineFeed() {
   const [tab, setTab] = useState<Tab>('추천');
   const [topic, setTopic] = useState<MagazineTopic | '전체'>('전체');
   const [search, setSearch] = useState(false);

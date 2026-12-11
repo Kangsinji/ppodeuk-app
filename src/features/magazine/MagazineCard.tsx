@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Blob } from '@/components/Blob';
 import { T, Tile, go } from '@/components/ui';
-import { magazinePhotoUrl } from '@/services/magazineService';
+import { isLocalMagazinePhoto, magazinePhotoUrl } from '@/services/magazineService';
 import { colors } from '@/theme';
 import type { MagazineEntry, MagazinePost } from './community';
 
@@ -14,7 +14,8 @@ export function openMagazinePost(id: string) {
 export function MagazineCover({ post, height }: { post: MagazinePost; height: number }) {
   const color = post.topic === '탐방기' ? '#CCE2F8' : post.topic === '추천템' ? '#C3EBD9' : '#FCE1D6';
   return post.photo_paths[0] ? (
-    <Image source={magazinePhotoUrl(post.photo_paths[0])} contentFit="cover" style={{ height }} />
+    <Image source={magazinePhotoUrl(post.photo_paths[0])}
+      cachePolicy={isLocalMagazinePhoto(post.photo_paths[0]) ? 'none' : undefined} contentFit="cover" style={{ height }} />
   ) : (
     <Tile color={color} cell={20} style={[styles.art, { height }]}>
       <Blob size={height < 130 ? 60 : 106} color={post.topic === '추천템' ? 'mint' : 'blue'} towel />

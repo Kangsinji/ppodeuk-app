@@ -3,6 +3,7 @@ import { clearPendingGuestEmail, currentAccount, signOut } from './account';
 import { clearGuestBasket } from './basket';
 import { clearGuestExperience } from './exhibition';
 import { clearGuestFavoriteBaths } from './favoriteBaths';
+import { clearGuestMagazine } from './guestMagazine';
 import { exhibitionMode, selectExhibitionMode, restoreExhibitionMode, setExhibitionMode } from './exhibitionStorage';
 import { clearLocationVisits } from './locationVisits';
 import { clearGuestPreferences } from './preferences';
@@ -91,6 +92,7 @@ export async function retryGuestReset() {
           clearGuestPreferences(pending.userId), clearPendingGuestEmail(pending.userId),
           clearGuestExperience(pending.userId), clearLocationVisits(pending.userId),
           clearGuestFavoriteBaths(pending.userId),
+          clearGuestMagazine(pending.userId, pending.exhibition),
         ]);
         const cleaned = { ...pending, cleaned: true };
         await AsyncStorage.setItem(KEY, JSON.stringify(cleaned));

@@ -9,6 +9,7 @@ import { emptyMagazineDraft, magazineKinds, magazineTopics, type MagazineDetail,
 import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { experienceKey } from '@/lib/exhibitionStorage';
+import { trackExperienceWrite } from '@/lib/experienceWrites';
 import { getCuratedBaths } from '@/services/bathService';
 import { loadMagazinePost, magazinePhotoUrl, newMagazinePostId, publishMagazinePost, updateMagazinePost } from '@/services/magazineService';
 import { colors } from '@/theme';
@@ -17,11 +18,16 @@ type Photo = { uri: string; base64: string } | { uri: string; path: string };
 const kinds = Object.keys(magazineKinds) as MagazineKind[];
 
 export default function MagazineWrite() {
+  const account = useAccountUser();
+  return <MagazineWriteScreen key={account ? account.id + ':' + account.is_anonymous : String(account)} account={account} />;
+}
+
+function MagazineWriteScreen({ account }: { account: ReturnType<typeof useAccountUser> }) {
   const { editId } = useLocalSearchParams<{ editId?: string }>();
   const load = useCallback(() => editId ? loadMagazinePost(editId) : Promise.resolve(null), [editId]);
   const { loading, data, error, retry } = useAsyncData(load);
-  if (!editId) return <MagazineComposer />;
-  if (data?.is_own) return <MagazineComposer key={data.id} post={data} />;
+  if (!editId) return <MagazineComposer account={account} />;
+  if (data?.is_own) return <MagazineComposer key={data.id} post={data} account={account} />;
   return (
     <Page>
       <TopBar title="매거진 글 수정" />
@@ -33,9 +39,8 @@ export default function MagazineWrite() {
   );
 }
 
-function MagazineComposer({ post }: { post?: MagazineDetail }) {
+function MagazineComposer({ post, account }: { post?: MagazineDetail; account: ReturnType<typeof useAccountUser> }) {
   const router = useRouter();
-  const account = useAccountUser();
   const [draft, setDraft] = useState<MagazineDraft>(() => {
     if (!post) return emptyMagazineDraft;
     const { kind, topic, title, body, tags, bath_ids, self_paid, sponsored, comments_enabled, likes_enabled } = post;
@@ -97,7 +102,7 @@ function MagazineComposer({ post }: { post?: MagazineDetail }) {
 
   async function saveDraft() {
     try {
-      await AsyncStorage.setItem(key, JSON.stringify(draft));
+      await trackExperienceWrite(() => AsyncStorage.setItem(key, JSON.stringify(draft)));
       Alert.alert('임시저장했어요', '작성한 글과 태그를 이 기기에 저장했어요. 사진은 다시 선택해 주세요.');
     } catch {
       Alert.alert('임시저장하지 못했어요');
@@ -165,7 +170,7 @@ function MagazineComposer({ post }: { post?: MagazineDetail }) {
             {photos.map((photo, index) => (
               <Pressable key={photo.uri + index} accessibilityRole="button" accessibilityLabel={`사진 ${index + 1} 제거`}
                 disabled={busy} onPress={() => setPhotos((all) => all.filter((_, i) => i !== index))}>
-                <Image source={photo.uri} style={styles.preview} />
+                <Image source={photo.uri} cachePolicy="none" style={styles.preview} />
                 <T size={11} style={styles.removePhoto}>제거</T>
               </Pressable>
             ))}
