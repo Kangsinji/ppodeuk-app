@@ -1,0 +1,208 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Page, PillButton, Row, SoftChip, T, TopBar, go } from '@/components/ui';
+import { emptyMagazineDraft, magazineKinds, magazineTopics, type MagazineDraft, type MagazineKind } from '@/features/magazine/community';
+import { useAccountUser } from '@/hooks/use-account-user';
+import { useAsyncData } from '@/hooks/use-async-data';
+import { experienceKey } from '@/lib/exhibitionStorage';
+import { getCuratedBaths } from '@/services/bathService';
+import { newMagazinePostId, publishMagazinePost } from '@/services/magazineService';
+import { colors } from '@/theme';
+
+type Photo = { uri: string; base64: string };
+const kinds = Object.keys(magazineKinds) as MagazineKind[];
+
+export default function MagazineWrite() {
+  const router = useRouter();
+  const account = useAccountUser();
+  const [draft, setDraft] = useState(emptyMagazineDraft);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [tag, setTag] = useState('');
+  const [placesOpen, setPlacesOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const publishing = useRef(false);
+  const postId = useRef<string | undefined>(undefined);
+  const key = experienceKey('magazine-draft:' + (account?.id ?? 'guest'));
+  const restored = useRef(false);
+  const loadPlaces = useCallback(() => placesOpen ? getCuratedBaths() : Promise.resolve([]), [placesOpen]);
+  const places = useAsyncData(loadPlaces);
+
+  useEffect(() => {
+    if (account === undefined || restored.current) return;
+    let active = true;
+    void AsyncStorage.getItem(key).then((value) => {
+      if (!active) return;
+      if (value) setDraft({ ...emptyMagazineDraft, ...JSON.parse(value) });
+      restored.current = true;
+    }).catch(() => { if (active) restored.current = true; });
+    return () => { active = false; };
+  }, [key, account]);
+
+  function set<K extends keyof MagazineDraft>(field: K, value: MagazineDraft[K]) {
+    setDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  async function addPhotos() {
+    if (picking || photos.length >= 10) return;
+    setPicking(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 10 - photos.length,
+        base64: true, quality: 0.65,
+      });
+      if (!result.canceled) {
+        const chosen = result.assets.flatMap(({ uri, base64 }) => base64 ? [{ uri, base64 }] : []);
+        setPhotos((current) => [...current, ...chosen].slice(0, 10));
+      }
+    } catch {
+      Alert.alert('사진을 열지 못했어요', '잠시 후 다시 시도해 주세요.');
+    } finally {
+      setPicking(false);
+    }
+  }
+
+  function addTag() {
+    const text = tag.trim().replace(/^#+/, '').trim();
+    if (!text || draft.tags.includes(text) || draft.tags.length >= 8) return;
+    set('tags', [...draft.tags, text]);
+    setTag('');
+  }
+
+  async function saveDraft() {
+    try {
+      await AsyncStorage.setItem(key, JSON.stringify(draft));
+      Alert.alert('임시저장했어요', '작성한 글과 태그를 이 기기에 저장했어요. 사진은 다시 선택해 주세요.');
+    } catch {
+      Alert.alert('임시저장하지 못했어요');
+    }
+  }
+
+  async function publish() {
+    if (publishing.current) return;
+    const title = draft.title.trim();
+    const body = draft.body.trim();
+    if (!title || !body) {
+      Alert.alert('제목과 내용을 적어 주세요');
+      return;
+    }
+    publishing.current = true;
+    setBusy(true);
+    try {
+      const id = postId.current ??= newMagazinePostId();
+      await publishMagazinePost(id, { ...draft, title, body }, photos.map((photo) => photo.base64));
+      await AsyncStorage.multiRemove([key, experienceKey('magazine-draft:guest')]).catch(() => undefined);
+      router.replace('/magazine');
+    } catch {
+      Alert.alert('글을 올리지 못했어요', '로그인 상태와 연결을 확인한 뒤 다시 시도해 주세요.');
+    } finally {
+      publishing.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Page keyboardInsets>
+      <TopBar title="매거진 글쓰기" icon="x" onBack={() => { if (router.canGoBack()) router.back(); else go('/magazine'); }} />
+      <View style={styles.content}>
+        <Pressable accessibilityRole="button" disabled={busy} style={styles.draft}
+          onPress={() => void saveDraft()}><T w="b" size={13}>임시저장</T></Pressable>
+        <T w="x" size={20}>어떤 글인가요?</T>
+        <View style={styles.kinds}>
+          {kinds.map((kind) => (
+            <Pressable key={kind} accessibilityRole="button" accessibilityState={{ selected: draft.kind === kind }}
+              disabled={busy} style={[styles.kind, draft.kind === kind && styles.activeKind]}
+              onPress={() => setDraft((old) => ({ ...old, kind, topic: magazineKinds[kind].topic }))}>
+              <T w="b" color={draft.kind === kind ? colors.white : colors.ink}>{magazineKinds[kind].label}</T>
+              <T size={11} color={draft.kind === kind ? colors.white : colors.sub}>{magazineKinds[kind].hint}</T>
+            </Pressable>
+          ))}
+        </View>
+        <Pressable accessibilityRole="button" disabled={busy || picking || photos.length >= 10} style={styles.photoAdd}
+          onPress={() => void addPhotos()}>
+          <T w="b">사진 추가</T>
+          <T size={12} color={colors.sub}>{photos.length} / 10 · 첫 사진이 커버가 돼요</T>
+        </Pressable>
+        {photos.length ? (
+          <ScrollView horizontal contentContainerStyle={styles.photoList}>
+            {photos.map((photo, index) => (
+              <Pressable key={photo.uri + index} accessibilityRole="button" accessibilityLabel={`사진 ${index + 1} 제거`}
+                disabled={busy} onPress={() => setPhotos((all) => all.filter((_, i) => i !== index))}>
+                <Image source={photo.uri} style={styles.preview} />
+                <T size={11} style={styles.removePhoto}>제거</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+        <T w="b">제목</T>
+        <TextInput style={styles.input} accessibilityLabel="제목" placeholder="목욕러에게 들려줄 제목" maxLength={100}
+          value={draft.title} editable={!busy} onChangeText={(value) => set('title', value)} />
+        <T w="b">내용</T>
+        <TextInput style={[styles.input, styles.body]} accessibilityLabel="내용" placeholder="써본 방법과 좋았던 점, 아쉬웠던 점을 적어 주세요."
+          multiline maxLength={8000} value={draft.body} editable={!busy} onChangeText={(value) => set('body', value)} />
+        <T w="b">주제와 태그</T>
+        <Row gap={6} wrap>
+          {magazineTopics.map((item) => <SoftChip key={item} label={item} on={draft.topic === item} onPress={() => !busy && set('topic', item)} />)}
+          {draft.tags.map((item) => <SoftChip key={item} label={`#${item} ×`} on onPress={() => !busy && set('tags', draft.tags.filter((t) => t !== item))} />)}
+        </Row>
+        <Row gap={8}>
+          <TextInput style={[styles.input, styles.fill]} accessibilityLabel="아이템 태그" placeholder="아이템 태그"
+            value={tag} maxLength={24} editable={!busy} onChangeText={setTag} onSubmitEditing={addTag} />
+          <SoftChip label="+ 태그" onPress={addTag} />
+        </Row>
+        <PillButton kind="outline" label={`+ 목욕탕 태그 (${draft.bath_ids.length}/5)`} onPress={() => setPlacesOpen(!placesOpen)} />
+        {placesOpen ? (
+          <View style={styles.options}>
+            {places.loading ? <T>목욕탕을 불러오는 중이에요.</T> : null}
+            {places.error ? <PillButton label="목욕탕 다시 불러오기" onPress={places.retry} /> : null}
+            {places.data?.map((place) => (
+              <SoftChip key={place.id} label={place.name} on={draft.bath_ids.includes(place.id)}
+                onPress={() => {
+                  if (busy) return;
+                  if (draft.bath_ids.includes(place.id)) set('bath_ids', draft.bath_ids.filter((id) => id !== place.id));
+                  else if (draft.bath_ids.length < 5) set('bath_ids', [...draft.bath_ids, place.id]);
+                }} />
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.settings}>
+          <Row style={styles.setting}><T style={styles.fill}>내돈내산이에요</T>
+            <Switch accessibilityLabel="내돈내산" disabled={busy} value={draft.self_paid}
+              onValueChange={(value) => setDraft((old) => ({ ...old, self_paid: value, sponsored: value ? false : old.sponsored }))} /></Row>
+          <Row style={styles.setting}><T style={styles.fill}>협찬·제공을 받았어요</T>
+            <Switch accessibilityLabel="협찬·제공" disabled={busy} value={draft.sponsored}
+              onValueChange={(value) => setDraft((old) => ({ ...old, sponsored: value, self_paid: value ? false : old.self_paid }))} /></Row>
+          <Row style={styles.setting}><T style={styles.fill}>댓글 허용</T>
+            <Switch accessibilityLabel="댓글 허용" disabled={busy} value={draft.comments_enabled} onValueChange={(v) => set('comments_enabled', v)} /></Row>
+          <Row style={styles.setting}><T style={styles.fill}>좋아요 허용</T>
+            <Switch accessibilityLabel="좋아요 허용" disabled={busy} value={draft.likes_enabled} onValueChange={(v) => set('likes_enabled', v)} /></Row>
+        </View>
+        <T size={12} color={colors.sub}>발행하면 다른 목욕러에게 글과 사진이 공개돼요.</T>
+        <PillButton disabled={busy || picking || account === undefined} label={busy ? '올리는 중…' : draft.kind === 'qna' ? '질문 올리기' : '매거진에 올리기'}
+          onPress={() => void publish()} />
+      </View>
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: 22, paddingBottom: 22, gap: 12 },
+  draft: { alignSelf: 'flex-end', padding: 6 },
+  kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  kind: { flexBasis: '48%', padding: 13, borderRadius: 18, backgroundColor: colors.white, gap: 4 },
+  activeKind: { backgroundColor: colors.ink },
+  photoAdd: { padding: 22, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.sub, borderRadius: 22, alignItems: 'center', gap: 5 },
+  photoList: { gap: 8 },
+  preview: { width: 78, height: 78, borderRadius: 12 },
+  removePhoto: { textAlign: 'center' },
+  input: { backgroundColor: colors.white, borderRadius: 14, padding: 12, color: colors.ink },
+  body: { minHeight: 140, textAlignVertical: 'top' },
+  fill: { flex: 1 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  settings: { padding: 12, borderRadius: 20, backgroundColor: colors.white },
+  setting: { paddingVertical: 7, gap: 8 },
+});
