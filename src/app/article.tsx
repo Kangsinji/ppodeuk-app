@@ -6,6 +6,7 @@ import { Alert, Modal, Pressable, Share, StyleSheet, TextInput, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Page, PillButton, RoundButton, Row, T, TopBar, go } from '@/components/ui';
 import { MagazineCover } from '@/features/magazine/MagazineCard';
+import { MagazineLoading } from '@/features/magazine/MagazineLoading';
 import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { getCuratedBathById } from '@/services/bathService';
@@ -125,7 +126,7 @@ function MagazineArticle({ authorSession }: { authorSession?: string }) {
               }} />
             </Row>
           ) : null}
-          {article.loading ? <T color={colors.sub}>글을 불러오는 중이에요.</T> : null}
+          {article.loading ? <MagazineLoading /> : null}
           {article.error ? <PillButton kind="outline" label="글 다시 불러오기" onPress={article.retry} /> : null}
           {!article.loading && !article.error && !post ? <T>이 글을 찾을 수 없어요.</T> : null}
           {post ? (

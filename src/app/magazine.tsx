@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react
 import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
 import { PillButton, RoundButton, Row, Screen, SoftChip, T, go } from '@/components/ui';
 import { MagazineCard, MagazineCover, openMagazinePost } from '@/features/magazine/MagazineCard';
+import { MagazineLoading } from '@/features/magazine/MagazineLoading';
 import { magazineTopics, type MagazineEntry, type MagazineTopic } from '@/features/magazine/community';
 import { loadMagazineFeed, setMagazineReaction } from '@/services/magazineService';
 import { useAccountUser } from '@/hooks/use-account-user';
@@ -124,7 +125,7 @@ function MagazineFeed() {
         ) : null}
         <View style={styles.section}>
           <T w="x" size={18}>{tab === '추천' ? '목욕러들의 새 글' : tab === '에디터 픽' ? '에디터가 쓴 글' : '목욕 일기'}</T>
-          {loading ? <T color={colors.sub}>글을 불러오는 중이에요.</T> : null}
+          {loading ? <MagazineLoading /> : null}
           {error ? <PillButton kind="outline" label="글 다시 불러오기" onPress={() => setAttempt((n) => n + 1)} /> : null}
           {!loading && !error && !filtered.length ? <T color={colors.sub}>아직 이 주제의 글이 없어요.</T> : null}
           <View style={styles.grid}>
