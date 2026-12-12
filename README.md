@@ -127,6 +127,7 @@ Expo SDK 58, Expo Router, TypeScript로 만든 목욕탕 탐색 및 목욕 기�
 
 ## 지도 좌표 보완
 
+- 에디터 조사 13곳(ONGI-01~13)의 위치 인증·지도 좌표는 `src/services/visitProximity.ts`의 `curatedVisitPoints`에 있습니다. 도로명 주소(도로명+건물번호)가 같은 인허가 목욕탕의 `baths` 좌표를 옮긴 값이고, 주석에 대조한 인허가 ID를 적었습니다(2026-12-12). 목욕탕 상세의 "위치로 방문 인증" 버튼은 이 좌표가 있는 에디터 목욕탕에도 보입니다.
 - `scripts/export-bath-geocoding-input.sql`로 좌표가 없는 시설의 인허가 ID와 기존 주소를 조회합니다. `scripts/review-curated-coordinate-candidates.sql`로 에디터 조사 시설과 인허가 후보의 주소, 좌표 보유 여부를 대조합니다. 두 파일은 SQL Editor에서 조회용으로 실행할 수 있습니다.
 - 영구 저장용 좌표는 이용 조건이 확인된 원천 파일에서 확보합니다. [행정안전부 목욕장업 CSV](https://www.data.go.kr/data/15045082/fileData.do)의 원본 X/Y는 EPSG:5174입니다. 인허가 ID·시설명·주소를 대조한 뒤 EPSG:4326으로 변환하고 출처를 기록합니다. 건물 주소가 같은 에디터 조사 시설은 상호와 실제 입구도 확인합니다.
 - `geocode-baths.mjs`의 카카오 조회는 단건 일치 여부만 출력합니다. 키는 현재 터미널의 `KAKAO_LOCAL_REST_API_KEY`에만 임시 설정하고 작업 후 제거합니다. `node scripts/geocode-baths.mjs <검토보고서.json> --lookup curated:ONGI-02` 형태로 실행합니다. 기존 출력 SQL의 오프라인 검토는 `node scripts/geocode-baths.mjs <입력.json> --audit <기존.sql> <새-보고서.json>`입니다.

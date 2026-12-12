@@ -10,7 +10,7 @@ import { getBathById, getCuratedBathById } from '@/services/bathService';
 import { areaFromAddress, kakaoAppUrl, kakaoMapUrl, naverMapUrl, telUrl } from '@/services/bathLinks';
 import { formatStation } from '@/services/bathDisplay';
 import { businessSince, businessStatus, formatDay, hygieneEmoji, hygieneRating, type BusinessStatus } from '@/services/bathPublicInfo';
-import { isVisitPoint } from '@/services/visitProximity';
+import { getCuratedVisitPoint, isVisitPoint } from '@/services/visitProximity';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { useAsyncData } from '@/hooks/use-async-data';
 import legacyIds from '@/data/legacy-bath-ids.json';
@@ -167,7 +167,8 @@ export default function BathDetail() {
       </Page>
     );
   }
-  const actions = (name: string, links: ExternalLinks, visitable = true) => (
+  // visit: 위치 인증 화면에 넘길 목욕탕. 좌표가 없거나 폐업해서 인증할 수 없으면 비워서 버튼을 숨겨요.
+  const actions = (name: string, links: ExternalLinks, visit?: { id: string } | { curatedId: string }) => (
     <View style={{ marginTop: 16, gap: 8 }}>
       {links.kakao || links.naver || links.tel ? (
         <Row gap={8}>
@@ -177,9 +178,9 @@ export default function BathDetail() {
         </Row>
       ) : null}
       <PillButton kind="outline" emoji="🧺" label="바구니 챙기기" onPress={() => go({ pathname: '/checklist', params: { bath: name } })} />
-      {visitable && !exhibitionMode && bath && isVisitPoint(bath) ? (
+      {visit && !exhibitionMode ? (
         <PillButton kind="outline" icon="map-pin" label="위치로 방문 인증"
-          onPress={() => go({ pathname: '/verify-location', params: { id: bath.id } })} />
+          onPress={() => go({ pathname: '/verify-location', params: visit })} />
       ) : null}
     </View>
   );
@@ -288,7 +289,7 @@ export default function BathDetail() {
             {info && !closed ? <VisitInfoSources checkedOn={info.checkedOn} sources={info.sources} /> : null}
             {askBeforeVisit ? <T size={12} color={colors.sub} style={{ marginTop: 4 }}>방문 전에 전화로 영업시간과 요금을 확인해 주세요.</T> : null}
           </View>
-          {actions(b.name, links, !closed)}
+          {actions(b.name, links, !closed && isVisitPoint(b) ? { id: b.id } : undefined)}
           <BathReviews key={b.id} bathId={b.id} canWrite={!closed} />
         </View>
       </Page>
@@ -296,6 +297,8 @@ export default function BathDetail() {
   }
   const c = curated!;
   const curatedArea = areaFromAddress(c.address);
+  // 주소가 같은 인허가 목욕탕 좌표. 위치 인증과 카카오맵(좌표 주변 검색)에 같이 써요.
+  const curatedPoint = getCuratedVisitPoint(c.id);
   const rows: [string, string][] = [];
   if (c.min_price !== null) rows.push(['최저가', `${c.min_price.toLocaleString('ko-KR')}원 (대인 1인)`]);
   const price = publishedValue(c.price);
@@ -331,10 +334,10 @@ export default function BathDetail() {
           <VisitInfoSources checkedOn={c.survey_date} sources={c.visit_info_sources} />
         ) : null}
         {actions(c.name, {
-          kakao: kakaoMapUrl(c.name, curatedArea),
-          kakaoApp: kakaoAppUrl(c.name, curatedArea),
+          kakao: kakaoMapUrl(c.name, curatedArea, curatedPoint?.latitude, curatedPoint?.longitude),
+          kakaoApp: kakaoAppUrl(c.name, curatedArea, curatedPoint?.latitude, curatedPoint?.longitude),
           naver: naverMapUrl(c.name, curatedArea),
-        })}
+        }, curatedPoint ? { curatedId: c.id } : undefined)}
         <T size={11} color={colors.sub} style={{ marginTop: 12 }}>조사일 {c.survey_date} · 신뢰도 {c.trust} · 방문 전 전화로 확인을 권해요</T>
         <BathReviews key={c.id} curatedId={c.id} />
       </View>

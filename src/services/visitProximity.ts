@@ -1,6 +1,20 @@
-// The editorial entry and public-license entry have the same street address.
+// 에디터 조사 목욕탕의 위치 인증 기준점. 도로명 주소(도로명+건물번호)가 같은 인허가 목욕탕의 좌표예요.
+// 좌표 출처는 baths 테이블(행정안전부 목욕장업 인허가 데이터를 변환한 값)이고, 2026-12-12에 주소를 하나씩 대조했어요.
+// 카카오 등 지도 API 응답 좌표는 저장하지 않아요. 주석은 대조한 인허가 ID와 인허가 상호예요.
 const curatedVisitPoints: Partial<Record<string, Point>> = {
-  'ONGI-08': { latitude: 37.5238812, longitude: 127.052853 },
+  'ONGI-01': { latitude: 37.1942012, longitude: 127.4462827 }, // PB-4070000-202-2006-00001 이천테르메덴목욕장
+  'ONGI-02': { latitude: 37.9743163, longitude: 127.1042854 }, // PB-5600000-202-2010-00002 스프링폴 (신북온천리조트 안)
+  'ONGI-03': { latitude: 37.9675482, longitude: 127.328416 }, // PB-5600000-202-1995-00004 일동제일유황온천
+  'ONGI-04': { latitude: 37.7093313, longitude: 126.7046215 }, // PB-4060000-202-2019-00001 네이처스파
+  'ONGI-05': { latitude: 37.5668732, longitude: 127.0072809 }, // PB-3010000-202-2010-00003 (주)스파렉스
+  'ONGI-06': { latitude: 37.5273045, longitude: 126.964088 }, // PB-3020000-202-2006-00005 드래곤힐스파
+  'ONGI-07': { latitude: 37.5454851, longitude: 127.2236968 }, // PB-4040000-202-2016-00001 아쿠아필드 하남
+  'ONGI-08': { latitude: 37.5238812, longitude: 127.052853 }, // PB-3220000-202-2007-00007 더프리마스파
+  'ONGI-09': { latitude: 37.6081079, longitude: 126.956537 }, // PB-3000000-202-1989-00457 쉐레이 암반수사우나
+  'ONGI-10': { latitude: 37.5309063, longitude: 127.0841534 }, // PB-3040000-202-2005-00003 우리유황온천
+  'ONGI-11': { latitude: 37.5143248, longitude: 126.9393825 }, // PB-3190000-202-2024-00002 솔로사우나_레포 노량진점
+  'ONGI-12': { latitude: 37.5210189, longitude: 127.0252704 }, // PB-3220000-202-2026-00001 시수하우스
+  'ONGI-13': { latitude: 37.3694633, longitude: 127.0386197 }, // PB-4050000-202-2026-00001 사우나 고온
 };
 
 export function getCuratedVisitPoint(id: string) {
