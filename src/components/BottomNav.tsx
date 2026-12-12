@@ -1,26 +1,36 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import type { Href } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { colors } from '@/theme';
 import { T, go } from './ui';
 
 type Tab = 'home' | 'calendar' | 'magazine' | 'profile';
+type TabHref = '/home' | '/calendar' | '/magazine' | '/profile';
 
-const TABS: { key: Tab; label: string; icon: keyof typeof Feather.glyphMap; href: Href }[] = [
+const TABS: { key: Tab; label: string; icon: keyof typeof Feather.glyphMap; href: TabHref }[] = [
   { key: 'home', label: '탐색', icon: 'compass', href: '/home' },
   { key: 'calendar', label: '아카이브', icon: 'calendar', href: '/calendar' },
   { key: 'magazine', label: '매거진', icon: 'book-open', href: '/magazine' },
   { key: 'profile', label: '마이', icon: 'user', href: '/profile' },
 ];
 
+// 탭끼리 오갈 때 화면이 계속 쌓이지 않게 해요. (밀려 들어오는 효과는 _layout.tsx에서 꺼 둠)
+// 홈 위에는 탭 화면을 한 장만 올려요. 그래서 뒤로 가기를 누르면 홈으로 돌아와요.
+function openTab(href: TabHref, pathname: string) {
+  if (pathname === href) return; // 지금 보고 있는 탭이면 그대로 둬요
+  if (pathname === '/home') router.push(href);
+  else router.dismissTo(href); // 아래에 이미 있으면 그 화면으로 돌아가고, 없으면 지금 화면과 바꿔요
+}
+
 // 떠 있는 알약 모양 하단 메뉴. 가운데 ＋는 어디서든 기록 시작
 export function BottomNav({ active }: { active: Tab }) {
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
   const item = (t: (typeof TABS)[number]) => {
     const on = t.key === active;
     return (
-      <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => go(t.href)}
+      <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => openTab(t.href, pathname)}
         style={[styles.item, on && { backgroundColor: colors.chip }]}>
         <Feather name={t.icon} size={20} color={colors.ink} />
         <T w={on ? 'b' : 'm'} size={10} style={{ lineHeight: 13 }}>{t.label}</T>
