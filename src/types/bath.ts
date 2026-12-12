@@ -87,6 +87,8 @@ export interface BathSearchOptions {
   oldOnly?: boolean;
   saunaOnly?: boolean;
   nearStation?: boolean;
+  /** 최근 3년 안의 위생 등급이 우수·최우수인 곳만 */
+  hygieneGood?: boolean;
   sort?: 'old' | 'name';
   page?: number;
   pageSize?: number;

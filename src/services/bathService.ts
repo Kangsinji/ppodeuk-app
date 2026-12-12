@@ -1,6 +1,7 @@
 import curatedVisitInfo from '../data/curated-bath-visit-details.json';
 import { supabase, supabaseReady } from '../lib/supabase';
 import { districtAddressPrefixes, districtsOf, provinceAliases, wardsOf } from '@/data/searchRegions';
+import { HYGIENE_MAX_AGE_YEARS, koreaYear } from '@/services/bathPublicInfo';
 
 import type {
     Bath,
@@ -52,7 +53,7 @@ export async function searchBaths(options: BathSearchOptions = {}) {
   requireConnection();
   const {
     keyword = '', province, category, oldOnly = false, saunaOnly = false,
-    nearStation = false, sort = 'old', page = 0, pageSize = 30, bounds, area, excludeIds,
+    nearStation = false, hygieneGood = false, sort = 'old', page = 0, pageSize = 30, bounds, area, excludeIds,
   } = options;
   const words = keyword.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8) ?? [];
   const from = page * pageSize;
@@ -73,6 +74,8 @@ export async function searchBaths(options: BathSearchOptions = {}) {
     if (oldOnly) query = query.lte('licensed_year', new Date().getFullYear() - 30);
     if (saunaOnly) query = query.eq('sauna_status', '있음');
     if (nearStation) query = query.lte('station.distance_m', 540).not('station', 'is', null);
+    // 상세 화면과 같은 기준: 3년이 넘은 등급은 치지 않아요.
+    if (hygieneGood) query = query.in('hygiene_grade', ['최우수', '우수']).gte('hygiene_year', koreaYear() - HYGIENE_MAX_AGE_YEARS);
     words.forEach((word, index) => {
       const alias = aliases[index];
       const pattern = '%' + word + '%';
@@ -173,7 +176,19 @@ export async function getBathById(
   };
 }
 
-type CuratedVisitInfo = Pick<CuratedBath, 'name' | 'price' | 'hours' | 'off_days' | 'note' | 'min_price'> & {
+export type BathHygiene = Pick<Bath, 'hygiene_grade' | 'hygiene_year' | 'hygiene_source' | 'hygiene_source_url'>;
+
+// 인허가 목욕탕 한 곳의 위생 등급만 가져와요. 에디터 조사 목욕탕 상세에서 써요.
+export async function getBathHygiene(id: string): Promise<BathHygiene | null> {
+  requireConnection();
+  const { data, error } = await supabase.from('baths')
+    .select('hygiene_grade, hygiene_year, hygiene_source, hygiene_source_url')
+    .eq('id', id).maybeSingle<BathHygiene>();
+  if (error) throw error;
+  return data;
+}
+
+type CuratedVisitInfo =Pick<CuratedBath, 'name' | 'price' | 'hours' | 'off_days' | 'note' | 'min_price'> & {
   address: string;
   survey_date: string;
   sources: NonNullable<CuratedBath['visit_info_sources']>;
