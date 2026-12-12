@@ -102,12 +102,13 @@ def names_match(a: str | None, b: str | None) -> bool:
     return len(shorter) >= 3 and shorter in longer
 
 
-ROAD = re.compile(r'([가-힣0-9]+(?:로|길))\s*(\d+(?:-\d+)?)')
+# '청계천로 지하 400'처럼 도로명과 번호 사이의 '지하'도 건너뛰어요.
+ROAD = re.compile(r'([가-힣0-9]+(?:로|길))\s*(?:지하\s*)?(\d+(?:-\d+)?)')
 LOT = re.compile(r'([가-힣0-9]+(?:동|리|가))\s*(\d+(?:-\d+)?)(?!\d)')
 
 
 def address_keys(address: str | None) -> set[str]:
-    """주소에서 '도로명+건물번호'와 '동+지번'을 뽑아요. 영수증 인증(receipt.ts)과 같은 규칙이에요."""
+    """주소에서 '도로명+건물번호'와 '동+지번'을 뽑아요. 영수증 인증(receipt.ts)과 같은 규칙이고, '지하'를 건너뛰는 것만 달라요."""
     if not address:
         return set()
     text = re.sub(r'\([^)]*\)', ' ', unicodedata.normalize('NFKC', address))

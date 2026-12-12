@@ -61,6 +61,7 @@ class TextTools(unittest.TestCase):
         self.assertEqual(address_keys('서울특별시 강남구 역삼동 12-34'), {'역삼동12-34'})
         self.assertNotEqual(address_keys('역삼동 12-34'), address_keys('역삼동 123-4'))
         self.assertEqual(address_keys(''), set())
+        self.assertEqual(address_keys('서울특별시 중구 청계천로 지하 400'), {'청계천로400'})
 
     def test_parse_date(self):
         self.assertEqual(parse_date('20240501'), '2024-05-01')
