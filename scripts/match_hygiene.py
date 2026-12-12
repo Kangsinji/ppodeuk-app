@@ -210,22 +210,38 @@ def run(sources_path: Path, baths_path: Path, overrides_path: Path):
     return final, review, stats
 
 
+# Supabase SQL Editor는 약 1MB(1,048,576바이트)가 넘는 SQL을 실행하지 않아요.
+SQL_EDITOR_LIMIT = 1024 * 1024
+
+
 def to_sql(final: dict[str, Rating]) -> str:
     if not final:
         return '-- scripts/match_hygiene.py: 자동으로 확정된 위생 등급이 없어서 바꿀 내용이 없어요.\n'
+    # 출처 이름과 주소는 목욕탕마다 반복돼서 길어요. 출처마다 번호를 붙여 한 번만 적고, 목욕탕 줄에는 번호만 적어요.
+    rows = sorted(final.items())
+    source_ids: dict[tuple[str, str], int] = {}
+    for _, r in rows:
+        source_ids.setdefault((r.source, r.url), len(source_ids) + 1)
+    sources = ',\n'.join(
+        f'  ({number}, {sql_text(source)}, {sql_text(url)})' for (source, url), number in source_ids.items()
+    )
     values = ',\n'.join(
-        f'  ({sql_text(bath_id)}, {sql_text(r.grade)}, {r.year}, {sql_text(r.source)}, {sql_text(r.url)})'
-        for bath_id, r in sorted(final.items())
+        f'  ({sql_text(bath_id)}, {sql_text(r.grade)}, {r.year}, {source_ids[(r.source, r.url)]})'
+        for bath_id, r in rows
     )
     return (
         f'-- scripts/match_hygiene.py로 만들었어요 ({datetime.date.today().isoformat()}). 원본: data/hygiene/sources.csv\n'
         '-- 022_bath_status_hygiene.sql을 먼저 실행해야 해요. 여기 있는 목욕탕의 위생 등급만 바꿔요.\n'
+        '-- 출처(s)에 번호를 붙이고, 목욕탕(v)마다 그 번호를 적었어요.\n'
         'begin;\n\n'
         'update public.baths as b\n'
-        '   set hygiene_grade = v.grade, hygiene_year = v.year, hygiene_source = v.source, hygiene_source_url = v.url\n'
+        '   set hygiene_grade = v.grade, hygiene_year = v.year, hygiene_source = s.source, hygiene_source_url = s.url\n'
         '  from (values\n'
+        f'{sources}\n'
+        '  ) as s(source_no, source, url)\n'
+        '  join (values\n'
         f'{values}\n'
-        '  ) as v(id, grade, year, source, url)\n'
+        '  ) as v(id, grade, year, source_no) on v.source_no = s.source_no\n'
         ' where b.id = v.id;\n\n'
         'commit;\n'
     )
@@ -245,7 +261,8 @@ def main(argv: list[str] | None = None) -> int:
     final, review, stats = run(args.sources, args.baths, args.overrides)
     out = args.out or ROOT / 'supabase' / 'updates' / f'hygiene_{datetime.date.today().isoformat()}.sql'
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(to_sql(final), encoding='utf-8')
+    sql = to_sql(final)
+    out.write_text(sql, encoding='utf-8')
     write_csv(args.review, ['reason', 'file', 'row', 'name', 'address', 'grade', 'year', 'candidates'], review)
 
     for file, counter in stats.items():
@@ -255,7 +272,10 @@ def main(argv: list[str] | None = None) -> int:
         for reason, count in counter.most_common():
             print(f'  {reason}: {count}건')
     print(f'위생 등급을 넣을 목욕탕: {len(final)}곳')
-    print(f'SQL: {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}')
+    size = len(sql.encode('utf-8'))
+    print(f'SQL: {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out} ({size:,}바이트)')
+    if size > SQL_EDITOR_LIMIT:
+        print('  경고: SQL Editor 한도(약 1MB)를 넘어서 대시보드에서는 실행되지 않아요.')
     print(f'확인용 CSV: {args.review.relative_to(ROOT) if args.review.is_relative_to(ROOT) else args.review}')
     return 0
 

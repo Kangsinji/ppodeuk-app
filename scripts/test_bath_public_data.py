@@ -185,11 +185,25 @@ class HygieneMatching(unittest.TestCase):
                                        '--baths', str(tmp / 'baths.csv'), '--out', str(out), '--review', str(review)])
             self.assertEqual(code, 0)
             sql = out.read_text(encoding='utf-8')
-            self.assertIn("('PB-3220000-202-2001-00001', '최우수', 2025, '서울 강남구 공중위생서비스평가', 'https://example.go.kr/a')", sql)
+            # 출처는 번호를 붙여 한 번만 적고, 목욕탕 줄에는 그 번호만 적어요.
+            self.assertIn("(1, '서울 강남구 공중위생서비스평가', 'https://example.go.kr/a')", sql)
+            self.assertIn("('PB-3220000-202-2001-00001', '최우수', 2025, 1)", sql)
             self.assertNotIn('PB-3220000-202-1995-00002', sql)
             self.assertNotIn('PB-3220000-202-1990-00003', sql)
             reasons = read_reasons(review)
             self.assertEqual(reasons, ['주소만 맞음(상호 변경?)'])
+
+    def test_sql_lists_each_source_once(self):
+        # 같은 출처를 쓰는 목욕탕은 같은 번호를 써요. SQL Editor 한도(약 1MB)를 넘지 않게 줄이려는 거예요.
+        a = match_hygiene.Rating('우수', 2026, '가 공고', 'https://a.go.kr')
+        b = match_hygiene.Rating('일반관리', 2024, "나 '공고'", '')
+        sql = match_hygiene.to_sql({'PB-2': a, 'PB-1': a, 'PB-3': b})
+        self.assertEqual(sql.count("'가 공고'"), 1)
+        self.assertIn("(1, '가 공고', 'https://a.go.kr')", sql)
+        self.assertIn("(2, '나 ''공고''', null)", sql)
+        self.assertIn("('PB-1', '우수', 2026, 1)", sql)
+        self.assertIn("('PB-2', '우수', 2026, 1)", sql)
+        self.assertIn("('PB-3', '일반관리', 2024, 2)", sql)
 
     def test_fixed_grade_for_list_without_grade_column(self):
         # '최우수업소 명단'처럼 등급 칼럼이 없는 파일은 sources.csv의 grade를 써요.
@@ -205,7 +219,9 @@ class HygieneMatching(unittest.TestCase):
             args = ['--sources', str(tmp / 'sources.csv'), '--overrides', str(tmp / 'none.csv'),
                     '--baths', str(tmp / 'baths.csv'), '--out', str(out), '--review', str(review)]
             self.assertEqual(match_hygiene.main(args), 0)
-            self.assertIn("('PB-3220000-202-2001-00001', '최우수', 2026, '강남구 최우수업소', null)", out.read_text(encoding='utf-8'))
+            sql = out.read_text(encoding='utf-8')
+            self.assertIn("(1, '강남구 최우수업소', null)", sql)
+            self.assertIn("('PB-3220000-202-2001-00001', '최우수', 2026, 1)", sql)
 
             write_csv(tmp / 'sources.csv', headers, [['best.csv', '서울 강남구', '강남구 최우수업소', '2026', '', '']])
             with self.assertRaises(SystemExit):  # 등급 칼럼도 grade도 없으면 멈춰요
