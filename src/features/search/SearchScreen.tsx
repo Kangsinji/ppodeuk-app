@@ -68,6 +68,7 @@ export default function SearchScreen({ areaRegion }: { areaRegion?: SearchRegion
   const [old, setOld] = useState(false);
   const [sweat, setSweat] = useState(false);
   const [near, setNear] = useState(false);
+  const [clean, setClean] = useState(false);
   const [byName, setByName] = useState(false);
   const [view, setView] = useState<'map' | 'list'>('list');
   const [mapOpened, setMapOpened] = useState(false);
@@ -114,11 +115,11 @@ export default function SearchScreen({ areaRegion }: { areaRegion?: SearchRegion
   const loadLinks = useCallback(() => areaRegion ? getCuratedMapCoordinates() : Promise.resolve(null), [areaRegion]);
   const links = useAsyncData(loadLinks);
   const curHits = useMemo(() => {
-    if (type !== null || old || sweat || near || (!areaRegion && !words.length)) return [];
+    if (type !== null || old || sweat || near || clean || (!areaRegion && !words.length)) return [];
     return (curated.data ?? []).filter((c) =>
       (!areaRegion || addressMatchesRegion(c.address ?? '', areaRegion, district, ward)) &&
       words.every((word) => [c.name, c.category, c.area, c.mood, c.address, c.note].join(' ').toLowerCase().includes(word)));
-  }, [areaRegion, curated.data, district, near, old, sweat, type, ward, words]);
+  }, [areaRegion, clean, curated.data, district, near, old, sweat, type, ward, words]);
   const excluded = useMemo(() => curHits.flatMap((item) => {
     const linked = links.data?.get(item.id);
     return linked ? [linked.bathId] : [];
@@ -127,8 +128,8 @@ export default function SearchScreen({ areaRegion }: { areaRegion?: SearchRegion
   const searchOptions = useMemo<BathSearchOptions>(() => ({
     keyword, area, excludeIds: excluded,
     category: type === null ? undefined : ['동네 목욕탕', '사우나', '사우나·찜질방', '헬스장 사우나', '한증막', '호텔 사우나'][type],
-    oldOnly: old, saunaOnly: sweat, nearStation: near, sort: !area && byName ? 'name' : 'old',
-  }), [keyword, area, excluded, type, old, sweat, near, byName]);
+    oldOnly: old, saunaOnly: sweat, nearStation: near, hygieneGood: clean, sort: !area && byName ? 'name' : 'old',
+  }), [keyword, area, excluded, type, old, sweat, near, clean, byName]);
   const filters = useCallback((page: number) => searchBaths({ ...searchOptions, page }), [searchOptions]);
   const firstPage = useCallback(() => browsing ? Promise.resolve(null) : filters(0), [browsing, filters]);
   const result = useAsyncData(firstPage);
@@ -175,11 +176,12 @@ export default function SearchScreen({ areaRegion }: { areaRegion?: SearchRegion
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
       style={regional ? { flexGrow: 0 } : undefined}
       contentContainerStyle={{ gap: 6, paddingHorizontal: regional ? 0 : 16, paddingTop: regional ? 0 : 8 }}>
-      {regional ? <Pill regional label="전체" on={!near && !old && !sweat && type === null}
-        onPress={() => { setNear(false); setOld(false); setSweat(false); setType(null); }} /> : null}
+      {regional ? <Pill regional label="전체" on={!near && !old && !sweat && !clean && type === null}
+        onPress={() => { setNear(false); setOld(false); setSweat(false); setClean(false); setType(null); }} /> : null}
       <Pill mint regional={regional} label="역 도보 10분" on={near} onPress={() => setNear(!near)} />
       <Pill mint regional={regional} label="30년 넘은 노포" on={old} onPress={() => setOld(!old)} />
       <Pill mint regional={regional} label="발한실 있음" on={sweat} onPress={() => setSweat(!sweat)} />
+      <Pill mint regional={regional} label="위생 우수 이상" on={clean} onPress={() => setClean(!clean)} />
       {TYPE_CHIPS.map((x) => <Pill mint regional={regional} key={x.t} label={x.name} on={type === x.t}
         onPress={() => setType(type === x.t ? null : x.t)} />)}
     </ScrollView>

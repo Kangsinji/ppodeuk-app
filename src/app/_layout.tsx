@@ -13,6 +13,9 @@ import { GuestResetGate } from '@/components/GuestResetGate';
 import { BathFavoritesProvider } from '@/components/BathFavoritesProvider';
 import { getGuestResetSnapshot, restoreGuestReset, subscribeGuestReset } from '@/lib/guestReset';
 
+// 하단 메뉴로 오가는 화면들. 밀려 들어오는 효과 없이 바로 바뀌어요. (상세 화면은 기존 효과 그대로)
+const TAB_SCREENS = new Set(['home', 'calendar', 'archive', 'magazine', 'profile']);
+
 export default function RootLayout() {
   // 필요한 굵기 4개만 불러와요 (전체를 불러오면 50MB가 넘어요)
   const [loaded, fontError] = useFonts({ NotoSansKR_400Regular, NotoSansKR_500Medium, NotoSansKR_700Bold, NotoSansKR_900Black });
@@ -29,7 +32,11 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <BathFavoritesProvider>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+        <Stack screenOptions={({ route }) => ({
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+          ...(TAB_SCREENS.has(route.name) ? { animation: 'none', gestureEnabled: false } : null),
+        })} />
       </BathFavoritesProvider>
       <GuestResetGate phase={guestReset.phase} message={guestReset.message} />
     </SafeAreaProvider>

@@ -6,11 +6,11 @@ import { Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
 import { BathReviews } from '@/components/reviews/BathReviews';
 import { BathFavorite } from '@/components/BathFavorite';
 import { favoritePlace, type FavoritePlace } from '@/lib/favoriteBaths';
-import { getBathById, getCuratedBathById } from '@/services/bathService';
+import { getBathById, getBathHygiene, getCuratedBathById } from '@/services/bathService';
 import { areaFromAddress, kakaoAppUrl, kakaoMapUrl, naverMapUrl, telUrl } from '@/services/bathLinks';
 import { formatStation } from '@/services/bathDisplay';
 import { businessSince, businessStatus, formatDay, hygieneEmoji, hygieneRating, type BusinessStatus } from '@/services/bathPublicInfo';
-import { isVisitPoint } from '@/services/visitProximity';
+import { getCuratedLicenseBathId, getCuratedVisitPoint, isVisitPoint } from '@/services/visitProximity';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { useAsyncData } from '@/hooks/use-async-data';
 import legacyIds from '@/data/legacy-bath-ids.json';
@@ -137,11 +137,16 @@ export default function BathDetail() {
   const { source, place, id } = useLocalSearchParams<{ source?: string; place?: string; id?: string }>();
   const publicId = id || (source === 'public' && /^\d+$/.test(place ?? '') ? legacyIds[Number(place)] : undefined);
   const curatedId = source === 'curated' ? place : undefined;
-  const load = useCallback(async () => ({
-    bath: publicId ? await getBathById(publicId) : null,
-    curated: curatedId ? await getCuratedBathById(curatedId) : null,
-    loadedAt: Date.now(),
-  }), [publicId, curatedId]);
+  const load = useCallback(async () => {
+    const licenseId = curatedId ? getCuratedLicenseBathId(curatedId) : undefined;
+    const [bath, curated, curatedHygiene] = await Promise.all([
+      publicId ? getBathById(publicId) : null,
+      curatedId ? getCuratedBathById(curatedId) : null,
+      // 위생 등급은 덤이라서, 못 가져와도 상세 화면은 그대로 보여 줘요.
+      licenseId ? getBathHygiene(licenseId).catch(() => null) : null,
+    ]);
+    return { bath, curated, curatedHygiene, loadedAt: Date.now() };
+  }, [publicId, curatedId]);
   const { data, loading, error, retry } = useAsyncData(load);
   const bath = data?.bath;
   const curated = data?.curated;
@@ -167,7 +172,8 @@ export default function BathDetail() {
       </Page>
     );
   }
-  const actions = (name: string, links: ExternalLinks, visitable = true) => (
+  // visit: 위치 인증 화면에 넘길 목욕탕. 좌표가 없거나 폐업해서 인증할 수 없으면 비워서 버튼을 숨겨요.
+  const actions = (name: string, links: ExternalLinks, visit?: { id: string } | { curatedId: string }) => (
     <View style={{ marginTop: 16, gap: 8 }}>
       {links.kakao || links.naver || links.tel ? (
         <Row gap={8}>
@@ -177,9 +183,9 @@ export default function BathDetail() {
         </Row>
       ) : null}
       <PillButton kind="outline" emoji="🧺" label="바구니 챙기기" onPress={() => go({ pathname: '/checklist', params: { bath: name } })} />
-      {visitable && !exhibitionMode && bath && isVisitPoint(bath) ? (
+      {visit && !exhibitionMode ? (
         <PillButton kind="outline" icon="map-pin" label="위치로 방문 인증"
-          onPress={() => go({ pathname: '/verify-location', params: { id: bath.id } })} />
+          onPress={() => go({ pathname: '/verify-location', params: visit })} />
       ) : null}
     </View>
   );
@@ -288,7 +294,7 @@ export default function BathDetail() {
             {info && !closed ? <VisitInfoSources checkedOn={info.checkedOn} sources={info.sources} /> : null}
             {askBeforeVisit ? <T size={12} color={colors.sub} style={{ marginTop: 4 }}>방문 전에 전화로 영업시간과 요금을 확인해 주세요.</T> : null}
           </View>
-          {actions(b.name, links, !closed)}
+          {actions(b.name, links, !closed && isVisitPoint(b) ? { id: b.id } : undefined)}
           <BathReviews key={b.id} bathId={b.id} canWrite={!closed} />
         </View>
       </Page>
@@ -296,7 +302,13 @@ export default function BathDetail() {
   }
   const c = curated!;
   const curatedArea = areaFromAddress(c.address);
-  const rows: [string, string][] = [];
+  // 주소가 같은 인허가 목욕탕 좌표. 위치 인증과 카카오맵(좌표 주변 검색)에 같이 써요.
+  const curatedPoint = getCuratedVisitPoint(c.id);
+  // 위생 등급은 주소가 같은 인허가 목욕탕의 것을 보여 줘요.
+  const ch = data.curatedHygiene;
+  const curatedHygiene = hygieneRating(ch?.hygiene_grade, ch?.hygiene_year);
+  const curatedGradeEmoji = hygieneEmoji(ch?.hygiene_grade);
+  const rows: [string, ReactNode][] = [];
   if (c.min_price !== null) rows.push(['최저가', `${c.min_price.toLocaleString('ko-KR')}원 (대인 1인)`]);
   const price = publishedValue(c.price);
   const hours = publishedValue(c.hours);
@@ -305,6 +317,14 @@ export default function BathDetail() {
   if (hours) rows.push(['영업시간', hours]);
   if (offDays) rows.push(['휴무', offDays]);
   if (c.address) rows.push(['주소', c.address]);
+  if (curatedHygiene) {
+    rows.push(['위생 등급', (
+      <Row key="hygiene" gap={4} style={{ alignItems: 'flex-start' }}>
+        {curatedGradeEmoji ? <Emoji>{curatedGradeEmoji}</Emoji> : null}
+        <T size={13} style={{ flex: 1 }}>{curatedHygiene}</T>
+      </Row>
+    )]);
+  }
   return (
     <Page>
       <TopBar title="목욕탕 상세" />
@@ -330,11 +350,14 @@ export default function BathDetail() {
         {c.visit_info_sources?.length ? (
           <VisitInfoSources checkedOn={c.survey_date} sources={c.visit_info_sources} />
         ) : null}
+        {curatedHygiene ? (
+          <SourceLine text={`위생 등급: ${ch?.hygiene_source || '지자체 공중위생서비스평가'} · ${ch?.hygiene_year}년 기준`} url={ch?.hygiene_source_url} />
+        ) : null}
         {actions(c.name, {
-          kakao: kakaoMapUrl(c.name, curatedArea),
-          kakaoApp: kakaoAppUrl(c.name, curatedArea),
+          kakao: kakaoMapUrl(c.name, curatedArea, curatedPoint?.latitude, curatedPoint?.longitude),
+          kakaoApp: kakaoAppUrl(c.name, curatedArea, curatedPoint?.latitude, curatedPoint?.longitude),
           naver: naverMapUrl(c.name, curatedArea),
-        })}
+        }, curatedPoint ? { curatedId: c.id } : undefined)}
         <T size={11} color={colors.sub} style={{ marginTop: 12 }}>조사일 {c.survey_date} · 신뢰도 {c.trust} · 방문 전 전화로 확인을 권해요</T>
         <BathReviews key={c.id} curatedId={c.id} />
       </View>
