@@ -7,6 +7,9 @@
 alter table public.member_baskets
   add column if not exists saved_items text[];
 
+-- 여러 번 실행해도 오류가 나지 않게, 있던 규칙을 지우고 다시 만들어요.
+alter table public.member_baskets
+  drop constraint if exists member_baskets_saved_items_size;
 alter table public.member_baskets
   add constraint member_baskets_saved_items_size
   check (saved_items is null or cardinality(saved_items) <= 100);
