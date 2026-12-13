@@ -5,8 +5,31 @@ import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { trackExperienceWrite } from '@/lib/experienceWrites';
 import { changeGuestMagazine, guestMagazineScope, readGuestMagazine, saveGuestMagazinePhotos, type GuestMagazine } from '@/lib/guestMagazine';
 import type { MagazineActivity, MagazineComment, MagazineDetail, MagazineDraft, MagazineEntry, MagazinePost } from '@/features/magazine/community';
+import { magazineAsset } from '@/features/magazine/extras';
 
-const postFields = 'id,author_name,editorial,kind,topic,title,body,tags,bath_ids,photo_paths,self_paid,sponsored,comments_enabled,likes_enabled,created_at';
+const baseFields = 'id,author_name,editorial,kind,topic,title,body,tags,bath_ids,photo_paths,self_paid,sponsored,comments_enabled,likes_enabled,created_at';
+// 바구니 자랑 글 정보(basket 칸)는 023 마이그레이션 뒤에 생겨요.
+// 칸이 아직 없는 DB에서는 예전 칸만 읽어서 매거진이 그대로 동작하게 해요.
+let hasBasketColumn = true;
+const postFields = () => hasBasketColumn ? baseFields + ',basket' : baseFields;
+type QueryResult = { data: unknown; error: { code?: string; message: string } | null };
+
+async function selectPosts(run: (fields: string) => PromiseLike<QueryResult>) {
+  let result = await run(postFields());
+  if (result.error && hasBasketColumn && (result.error.code === '42703' || result.error.message.includes('basket'))) {
+    hasBasketColumn = false;
+    result = await run(postFields());
+  }
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+/** 저장할 글 내용. 바구니 자랑 글이 아니면 basket 칸을 보내지 않아요(바구니 글에서 바뀐 경우만 비워요). */
+function postRow(draft: MagazineDraft, wasBasket = false) {
+  const { basket, ...rest } = draft;
+  if (draft.kind === 'basket') return { ...rest, basket: basket ?? { items: [], pins: [], qna: [] } };
+  return wasBasket ? { ...rest, basket: null } : rest;
+}
 const photoBucket = 'magazine-photos';
 type Reaction = 'like' | 'scrap';
 
@@ -54,9 +77,8 @@ async function addActivity(posts: MagazinePost[], client = supabase): Promise<Ma
 
 export async function loadMagazineFeed() {
   const { client, scope } = await magazineSession();
-  const { data, error } = await client.from('magazine_posts').select(postFields)
-    .order('created_at', { ascending: false }).order('id').limit(60);
-  if (error) throw error;
+  const data = await selectPosts((fields) => client.from('magazine_posts').select(fields)
+    .order('created_at', { ascending: false }).order('id').limit(60));
   const entries = await addActivity(data as MagazinePost[], client);
   if (!scope) return entries;
   const state = await readGuestMagazine(scope);
@@ -73,8 +95,7 @@ async function loadPost(id: string, client: typeof supabase, scope: string | und
   const state = scope ? await readGuestMagazine(scope) : undefined;
   const local = state?.posts.find((post) => post.id === id);
   if (local && state) return { ...guestActivity(local, state), is_own: true };
-  const { data, error } = await client.from('magazine_posts').select(postFields).eq('id', id).maybeSingle();
-  if (error) throw error;
+  const data = await selectPosts((fields) => client.from('magazine_posts').select(fields).eq('id', id).maybeSingle());
   if (!data) return null;
   const [[entry], owner] = await Promise.all([
     addActivity([data as MagazinePost], client),
@@ -92,8 +113,7 @@ export async function loadMagazineScraps() {
     const own = new Map(state.posts.map((post) => [post.id, guestActivity(post, state)]));
     const publicIds = ids.filter((id) => !own.has(id));
     if (publicIds.length) {
-      const { data, error } = await client.from('magazine_posts').select(postFields).in('id', publicIds);
-      if (error) throw error;
+      const data = await selectPosts((fields) => client.from('magazine_posts').select(fields).in('id', publicIds));
       for (const entry of await addActivity(data as MagazinePost[], client)) {
         own.set(entry.id, guestActivity(entry, state, entry));
       }
@@ -108,8 +128,7 @@ export async function loadMagazineScraps() {
   if (error) throw error;
   const ids = order.map(({ post_id }) => String(post_id));
   if (!ids.length) return [];
-  const { data: posts, error: postError } = await client.from('magazine_posts').select(postFields).in('id', ids);
-  if (postError) throw postError;
+  const posts = await selectPosts((fields) => client.from('magazine_posts').select(fields).in('id', ids));
   const entries = await addActivity(posts as MagazinePost[], client);
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   return ids.map((id) => byId.get(id)).filter((entry): entry is MagazineEntry => !!entry);
@@ -192,6 +211,11 @@ export function magazinePhotoUrl(path: string) {
   return supabase.storage.from(photoBucket).getPublicUrl(path).data.publicUrl;
 }
 
+/** 사진을 Image에 넣을 값. "asset:이름"은 앱에 들어 있는 예시 이미지예요. */
+export function magazinePhotoSource(path: string) {
+  return path.startsWith('asset:') ? magazineAsset(path.slice('asset:'.length)) ?? null : magazinePhotoUrl(path);
+}
+
 export function newMagazinePostId() {
   // The ID is a retry key, not a credential. Storage ownership is checked separately.
   return `post-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -202,7 +226,7 @@ export function publishMagazinePost(id: string, draft: MagazineDraft, photos: re
     if (scope) return changeGuestMagazine(scope, async (state) => {
       if (state.posts.some((post) => post.id === id)) return;
       const photo_paths = await saveGuestMagazinePhotos(scope, newMagazinePostId(), photos);
-      state.posts.push({ ...draft, id, editorial: false, author_name: '체험 목욕러',
+      state.posts.push({ ...postRow(draft), id, editorial: false, author_name: '체험 목욕러',
         created_at: new Date().toISOString(), photo_paths });
     });
     async function isPublished() {
@@ -222,7 +246,7 @@ export function publishMagazinePost(id: string, draft: MagazineDraft, photos: re
         paths.push(path);
       }
       const { error } = await client.from('magazine_posts').insert({
-        ...draft, id, photo_paths: paths,
+        ...postRow(draft), id, photo_paths: paths,
       });
       if (error) throw error;
     } catch (error) {
@@ -242,7 +266,7 @@ export function updateMagazinePost(post: MagazineDetail, draft: MagazineDraft, k
       const previous = state.posts[index];
       const photo_paths = [...previous.photo_paths.filter((path) => keep.includes(path)),
         ...await saveGuestMagazinePhotos(scope, newMagazinePostId(), photos)];
-      state.posts[index] = { ...previous, ...draft, photo_paths };
+      state.posts[index] = { ...previous, ...postRow(draft, previous.kind === 'basket'), photo_paths };
     });
     const bucket = client.storage.from(photoBucket);
     const staged: string[] = [];
@@ -254,7 +278,7 @@ export function updateMagazinePost(post: MagazineDetail, draft: MagazineDraft, k
         if (error) throw error;
         staged.push(path);
       }
-      const { data, error } = await client.from('magazine_posts').update({ ...draft, photo_paths: [...keep, ...staged] })
+      const { data, error } = await client.from('magazine_posts').update({ ...postRow(draft, post.kind === 'basket'), photo_paths: [...keep, ...staged] })
         .eq('id', post.id).select('id').maybeSingle();
       if (error || !data) throw error ?? new Error('수정할 글을 찾지 못했어요.');
     } catch (error) {

@@ -7,6 +7,7 @@ import { clearGuestMagazine } from './guestMagazine';
 import { exhibitionMode, selectExhibitionMode, restoreExhibitionMode, setExhibitionMode } from './exhibitionStorage';
 import { clearLocationVisits } from './locationVisits';
 import { clearGuestPreferences } from './preferences';
+import { clearGuestSavedItems } from './savedItems';
 import { clearGuestLocalRecords } from './records';
 import { supabase } from './supabase';
 import { setExperienceWritesBlocked, waitForExperienceWrites } from './experienceWrites';
@@ -91,7 +92,7 @@ export async function retryGuestReset() {
           clearGuestLocalRecords(pending.userId), clearGuestBasket(pending.userId),
           clearGuestPreferences(pending.userId), clearPendingGuestEmail(pending.userId),
           clearGuestExperience(pending.userId), clearLocationVisits(pending.userId),
-          clearGuestFavoriteBaths(pending.userId),
+          clearGuestFavoriteBaths(pending.userId), clearGuestSavedItems(pending.userId),
           clearGuestMagazine(pending.userId, pending.exhibition),
         ]);
         const cleaned = { ...pending, cleaned: true };
