@@ -50,6 +50,14 @@ export function saveBasket(items: string[], ownerId: string | null): Promise<voi
   });
 }
 
+/** 여러 준비물을 한 번에 추가해요("전부 준비물에 추가"). 새로 담은 이름만 돌려줘요. 이미 있던 건 건너뛰어요. */
+export async function addBasketItems(names: string[]): Promise<string[]> {
+  const { items, ownerId } = await loadPackingList();
+  const added = [...new Set(names.map((name) => name.trim()).filter(Boolean))].filter((name) => !items.includes(name));
+  if (added.length) await saveBasket([...items, ...added], ownerId);
+  return added;
+}
+
 export function savePackingChecks(userId: string, checked: string[]) {
   return trackExperienceWrite(async () => {
     const { client, user } = await basketScope();

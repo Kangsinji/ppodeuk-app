@@ -10,6 +10,7 @@ import { NotoSansKR_700Bold } from '@expo-google-fonts/noto-sans-kr/700Bold';
 import { NotoSansKR_900Black } from '@expo-google-fonts/noto-sans-kr/900Black';
 import { colors } from '@/theme';
 import { GuestResetGate } from '@/components/GuestResetGate';
+import { ToastHost } from '@/components/Toast';
 import { BathFavoritesProvider } from '@/components/BathFavoritesProvider';
 import { getGuestResetSnapshot, restoreGuestReset, subscribeGuestReset } from '@/lib/guestReset';
 
@@ -38,6 +39,7 @@ export default function RootLayout() {
           ...(TAB_SCREENS.has(route.name) ? { animation: 'none', gestureEnabled: false } : null),
         })} />
       </BathFavoritesProvider>
+      <ToastHost />
       <GuestResetGate phase={guestReset.phase} message={guestReset.message} />
     </SafeAreaProvider>
   );

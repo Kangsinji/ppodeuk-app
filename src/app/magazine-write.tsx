@@ -8,6 +8,8 @@ import { Page, PillButton, Row, SoftChip, T, TopBar, go } from '@/components/ui'
 import { emptyMagazineDraft, magazineKinds, magazineTopics, type MagazineDetail, type MagazineDraft, type MagazineKind } from '@/features/magazine/community';
 import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
+import { BasketComposer, basketBody, cleanBasketData, newBasketData, removeBasketPhoto } from '@/features/magazine/BasketComposer';
+import { loadPackingList } from '@/lib/basket';
 import { experienceKey } from '@/lib/exhibitionStorage';
 import { trackExperienceWrite } from '@/lib/experienceWrites';
 import { getCuratedBaths } from '@/services/bathService';
@@ -23,10 +25,11 @@ export default function MagazineWrite() {
 }
 
 function MagazineWriteScreen({ account }: { account: ReturnType<typeof useAccountUser> }) {
-  const { editId } = useLocalSearchParams<{ editId?: string }>();
+  const { editId, mode } = useLocalSearchParams<{ editId?: string; mode?: string }>();
   const load = useCallback(() => editId ? loadMagazinePost(editId) : Promise.resolve(null), [editId]);
   const { loading, data, error, retry } = useAsyncData(load);
-  if (!editId) return <MagazineComposer account={account} />;
+  // mode=basket: 바구니 자랑 모드. 내 목욕바구니 아이템을 미리 채워요.
+  if (!editId) return <MagazineComposer account={account} basketMode={mode === 'basket'} />;
   if (data?.is_own) return <MagazineComposer key={data.id} post={data} account={account} />;
   return (
     <Page>
@@ -39,13 +42,18 @@ function MagazineWriteScreen({ account }: { account: ReturnType<typeof useAccoun
   );
 }
 
-function MagazineComposer({ post, account }: { post?: MagazineDetail; account: ReturnType<typeof useAccountUser> }) {
+function MagazineComposer({ post, account, basketMode = false }: {
+  post?: MagazineDetail; account: ReturnType<typeof useAccountUser>; basketMode?: boolean;
+}) {
   const router = useRouter();
   const [draft, setDraft] = useState<MagazineDraft>(() => {
-    if (!post) return emptyMagazineDraft;
-    const { kind, topic, title, body, tags, bath_ids, self_paid, sponsored, comments_enabled, likes_enabled } = post;
-    return { kind, topic, title, body, tags, bath_ids, self_paid, sponsored, comments_enabled, likes_enabled };
+    if (!post) return basketMode ? { ...emptyMagazineDraft, kind: 'basket', topic: magazineKinds.basket.topic } : emptyMagazineDraft;
+    const { kind, topic, title, body, tags, bath_ids, self_paid, sponsored, comments_enabled, likes_enabled, basket } = post;
+    return { kind, topic, title, body, tags, bath_ids, self_paid, sponsored, comments_enabled, likes_enabled, basket: basket ?? undefined };
   });
+  const [years, setYears] = useState(() => post?.basket?.years ? String(post.basket.years) : '');
+  const isBasket = draft.kind === 'basket';
+  const bathLimit = isBasket ? 1 : 5;
   const [photos, setPhotos] = useState<Photo[]>(() =>
     post?.photo_paths.map((path) => ({ uri: magazinePhotoUrl(path), path })) ?? []);
   const [tag, setTag] = useState('');
@@ -59,8 +67,21 @@ function MagazineComposer({ post, account }: { post?: MagazineDetail; account: R
   const loadPlaces = useCallback(() => placesOpen ? getCuratedBaths() : Promise.resolve([]), [placesOpen]);
   const places = useAsyncData(loadPlaces);
 
+  // 바구니 자랑을 처음 고르면 내 목욕바구니 아이템으로 채워요. 불러오지 못하면 빈 목록으로 시작해요.
+  const needsBasket = isBasket && !draft.basket;
   useEffect(() => {
-    if (post || account === undefined || restored.current) return;
+    if (!needsBasket) return;
+    let active = true;
+    void loadPackingList().then(({ items }) => items, () => [] as string[]).then((names) => {
+      if (!active) return;
+      setDraft((old) => old.kind === 'basket' && !old.basket
+        ? { ...old, basket: newBasketData(names), tags: old.tags.length ? old.tags : ['목욕바구니'] } : old);
+    });
+    return () => { active = false; };
+  }, [needsBasket]);
+
+  useEffect(() => {
+    if (post || basketMode || account === undefined || restored.current) return;
     let active = true;
     void AsyncStorage.getItem(key).then((value) => {
       if (!active) return;
@@ -68,7 +89,7 @@ function MagazineComposer({ post, account }: { post?: MagazineDetail; account: R
       restored.current = true;
     }).catch(() => { if (active) restored.current = true; });
     return () => { active = false; };
-  }, [key, account, post]);
+  }, [key, account, post, basketMode]);
 
   function set<K extends keyof MagazineDraft>(field: K, value: MagazineDraft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -112,15 +133,29 @@ function MagazineComposer({ post, account }: { post?: MagazineDetail; account: R
   async function publish() {
     if (publishing.current) return;
     const title = draft.title.trim();
-    const body = draft.body.trim();
-    if (!title || !body) {
+    let body = draft.body.trim();
+    let basket = draft.basket;
+    if (isBasket) {
+      const cleaned = cleanBasketData(draft.basket ?? newBasketData(), years);
+      if (!title) { Alert.alert('제목을 적어 주세요'); return; }
+      if (!cleaned.items.length) { Alert.alert('바구니 속 아이템을 하나 이상 넣어 주세요'); return; }
+      if (cleaned.qna.length < 2) { Alert.alert('인터뷰 질문에 2개 이상 답해 주세요'); return; }
+      // 저장되는 사진 순서(남긴 사진 → 새 사진)에 맞춰 아이템 사진 번호를 바꿔요.
+      const order = [...photos.flatMap((photo, i) => 'path' in photo ? [i] : []), ...photos.flatMap((photo, i) => 'base64' in photo ? [i] : [])];
+      basket = {
+        ...cleaned,
+        pins: order[0] === 0 ? cleaned.pins : [],
+        items: cleaned.items.map(({ photo, ...item }) => photo === undefined || order.indexOf(photo) < 0 ? item : { ...item, photo: order.indexOf(photo) }),
+      };
+      body = basketBody(basket);
+    } else if (!title || !body) {
       Alert.alert('제목과 내용을 적어 주세요');
       return;
     }
     publishing.current = true;
     setBusy(true);
     try {
-      const values = { ...draft, title, body };
+      const values = { ...draft, title, body, basket };
       const newPhotos = photos.flatMap((photo) => 'base64' in photo ? [photo.base64] : []);
       if (post) {
         const kept = photos.flatMap((photo) => 'path' in photo ? [photo.path] : []);
@@ -143,9 +178,9 @@ function MagazineComposer({ post, account }: { post?: MagazineDetail; account: R
 
   return (
     <Page keyboardInsets>
-      <TopBar title={post ? "매거진 글 수정" : "매거진 글쓰기"} icon="x" onBack={() => { if (router.canGoBack()) router.back(); else go('/magazine'); }} />
+      <TopBar title={post ? "매거진 글 수정" : basketMode ? '바구니 자랑하기' : "매거진 글쓰기"} icon="x" onBack={() => { if (router.canGoBack()) router.back(); else go('/magazine'); }} />
       <View style={styles.content}>
-        {!post ? (
+        {!post && !basketMode ? (
           <Pressable accessibilityRole="button" disabled={busy} style={styles.draft}
             onPress={() => void saveDraft()}><T w="b" size={13}>임시저장</T></Pressable>
         ) : null}
@@ -163,13 +198,16 @@ function MagazineComposer({ post, account }: { post?: MagazineDetail; account: R
         <Pressable accessibilityRole="button" disabled={busy || picking || photos.length >= 10} style={styles.photoAdd}
           onPress={() => void addPhotos()}>
           <T w="b">사진 추가</T>
-          <T size={12} color={colors.sub}>{photos.length} / 10 · 첫 사진이 커버가 돼요</T>
+          <T size={12} color={colors.sub}>{photos.length} / 10 · 첫 사진이 {isBasket ? '바구니 사진' : '커버'}이 돼요</T>
         </Pressable>
         {photos.length ? (
           <ScrollView horizontal contentContainerStyle={styles.photoList}>
             {photos.map((photo, index) => (
               <Pressable key={photo.uri + index} accessibilityRole="button" accessibilityLabel={`사진 ${index + 1} 제거`}
-                disabled={busy} onPress={() => setPhotos((all) => all.filter((_, i) => i !== index))}>
+                disabled={busy} onPress={() => {
+                  setPhotos((all) => all.filter((_, i) => i !== index));
+                  if (draft.basket) set('basket', removeBasketPhoto(draft.basket, index));
+                }}>
                 <Image source={photo.uri} cachePolicy="none" style={styles.preview} />
                 <T size={11} style={styles.removePhoto}>제거</T>
               </Pressable>
@@ -177,11 +215,18 @@ function MagazineComposer({ post, account }: { post?: MagazineDetail; account: R
           </ScrollView>
         ) : null}
         <T w="b">제목</T>
-        <TextInput style={styles.input} accessibilityLabel="제목" placeholder="목욕러에게 들려줄 제목" maxLength={100}
+        <TextInput style={styles.input} accessibilityLabel="제목" placeholder={isBasket ? '예: 15년차 목욕러의 바구니엔 뭐가 들었을까?' : '목욕러에게 들려줄 제목'} maxLength={100}
           value={draft.title} editable={!busy} onChangeText={(value) => set('title', value)} />
-        <T w="b">내용</T>
-        <TextInput style={[styles.input, styles.body]} accessibilityLabel="내용" placeholder="써본 방법과 좋았던 점, 아쉬웠던 점을 적어 주세요."
-          multiline maxLength={8000} value={draft.body} editable={!busy} onChangeText={(value) => set('body', value)} />
+        {isBasket ? (draft.basket ? (
+          <BasketComposer basket={draft.basket} onChange={(next) => set('basket', next)} years={years} onYears={setYears}
+            photos={photos.map((photo) => photo.uri)} disabled={busy} />
+        ) : <T color={colors.sub}>내 목욕바구니를 불러오는 중이에요.</T>) : (
+          <>
+            <T w="b">내용</T>
+            <TextInput style={[styles.input, styles.body]} accessibilityLabel="내용" placeholder="써본 방법과 좋았던 점, 아쉬웠던 점을 적어 주세요."
+              multiline maxLength={8000} value={draft.body} editable={!busy} onChangeText={(value) => set('body', value)} />
+          </>
+        )}
         <T w="b">주제와 태그</T>
         <Row gap={6} wrap>
           {magazineTopics.map((item) => <SoftChip key={item} label={item} on={draft.topic === item} onPress={() => !busy && set('topic', item)} />)}
@@ -192,7 +237,7 @@ function MagazineComposer({ post, account }: { post?: MagazineDetail; account: R
             value={tag} maxLength={24} editable={!busy} onChangeText={setTag} onSubmitEditing={addTag} />
           <SoftChip label="+ 태그" onPress={addTag} />
         </Row>
-        <PillButton kind="outline" label={`+ 목욕탕 태그 (${draft.bath_ids.length}/5)`} onPress={() => setPlacesOpen(!placesOpen)} />
+        <PillButton kind="outline" label={`+ ${isBasket ? '단골 목욕탕' : '목욕탕 태그'} (${draft.bath_ids.length}/${bathLimit})`} onPress={() => setPlacesOpen(!placesOpen)} />
         {placesOpen ? (
           <View style={styles.options}>
             {places.loading ? <T>목욕탕을 불러오는 중이에요.</T> : null}
@@ -202,7 +247,8 @@ function MagazineComposer({ post, account }: { post?: MagazineDetail; account: R
                 onPress={() => {
                   if (busy) return;
                   if (draft.bath_ids.includes(place.id)) set('bath_ids', draft.bath_ids.filter((id) => id !== place.id));
-                  else if (draft.bath_ids.length < 5) set('bath_ids', [...draft.bath_ids, place.id]);
+                  else if (draft.bath_ids.length < bathLimit) set('bath_ids', [...draft.bath_ids, place.id]);
+                  else if (bathLimit === 1) set('bath_ids', [place.id]);
                 }} />
             ))}
           </View>
@@ -220,7 +266,7 @@ function MagazineComposer({ post, account }: { post?: MagazineDetail; account: R
             <Switch accessibilityLabel="좋아요 허용" disabled={busy} value={draft.likes_enabled} onValueChange={(v) => set('likes_enabled', v)} /></Row>
         </View>
         <T size={12} color={colors.sub}>발행하면 다른 목욕러에게 글과 사진이 공개돼요.</T>
-        <PillButton disabled={busy || picking || account === undefined} label={busy ? '저장하는 중…' : post ? '수정 저장' : draft.kind === 'qna' ? '질문 올리기' : '매거진에 올리기'}
+        <PillButton disabled={busy || picking || account === undefined} label={busy ? '저장하는 중…' : post ? '수정 저장' : draft.kind === 'qna' ? '질문 올리기' : isBasket ? '바구니 자랑하기' : '매거진에 올리기'}
           onPress={() => void publish()} />
       </View>
     </Page>

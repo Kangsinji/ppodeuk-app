@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { PillButton, Row, Screen, T, TopBar, Tag } from '@/components/ui';
+import { PillButton, Row, Screen, T, TopBar, Tag, go } from '@/components/ui';
 import { BasketEditor } from '@/components/BasketEditor';
 import { loadPackingList, savePackingChecks } from '@/lib/basket';
 import { colors } from '@/theme';
@@ -142,6 +142,11 @@ function PackingList({ bath, demo, onRetry }: { bath?: string; demo: boolean; on
         </> : null}
         <PillButton kind="outline" label="바구니 편집" disabled={saving || !!unsavedChecks} onPress={() => setEditing(true)} />
         {bathName && items.length > 0 ? <PillButton label="다 챙겼어요" onPress={close} /> : null}
+        {/* 내 목욕바구니에서만: 바구니 아이템이 미리 채워진 매거진 글쓰기(바구니 자랑 모드)로 가요. */}
+        {!bathName && items.length > 0 ? (
+          <PillButton icon="shopping-bag" label="바구니 자랑하기" disabled={saving || !!unsavedChecks}
+            onPress={() => go({ pathname: '/magazine-write', params: { mode: 'basket' } })} />
+        ) : null}
       </View>
     </Screen>
   );

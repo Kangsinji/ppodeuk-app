@@ -1,4 +1,4 @@
-import { ReactNode, useId } from 'react';
+import { ComponentRef, ReactNode, Ref, useId } from 'react';
 import { Pressable, ScrollView, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, Href } from 'expo-router';
@@ -33,10 +33,14 @@ export function Screen({ children, scroll = true, bottomPad = 32, style }: {
 }
 
 // 내용이 짧으면 아래 버튼이 바닥에 붙고, 길면 스크롤되는 화면
-export function Page({ children, keyboardInsets = false }: { children: ReactNode; keyboardInsets?: boolean }) {
+export function Page({ children, keyboardInsets = false, scrollRef }: {
+  children: ReactNode; keyboardInsets?: boolean;
+  /** 화면 안의 특정 위치로 스크롤해야 할 때만 넘겨요. */
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+}) {
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 12 }} automaticallyAdjustKeyboardInsets={keyboardInsets}
+      <ScrollView ref={scrollRef} contentContainerStyle={{ flexGrow: 1, paddingBottom: 12 }} automaticallyAdjustKeyboardInsets={keyboardInsets}
         keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>
