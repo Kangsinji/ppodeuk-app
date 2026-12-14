@@ -152,7 +152,8 @@ function MagazineArticle({ authorSession }: { authorSession?: string }) {
             </Row>
           ) : null}
           {article.loading ? <MagazineLoading /> : null}
-          {article.error ? <PillButton kind="outline" label="글 다시 불러오기" onPress={article.retry} /> : null}
+          {article.error || (!article.loading && !post)
+            ? <PillButton kind="outline" label="글 다시 불러오기" onPress={article.retry} /> : null}
           {!article.loading && !article.error && !post ? <T>이 글을 찾을 수 없어요.</T> : null}
           {post && basketPost ? (
             <BasketPost post={post} basket={basketPost} myBasket={myBasket} regular={places.data?.[0]} onJumpTo={jumpTo} />

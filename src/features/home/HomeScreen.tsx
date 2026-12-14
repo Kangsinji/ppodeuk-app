@@ -17,6 +17,7 @@ import { loadPreferences } from '../../lib/preferences';
 import { bathDetailHref, won } from '../../services/bathDisplay';
 import { getCuratedBaths } from '../../services/bathService';
 import { colors, radius } from '../../theme/tokens';
+import { fonts } from '@/theme';
 import { rankCuratedBaths } from './bathRecommendations';
 import { covers, exploreCategory } from './homeExamples';
 
@@ -68,7 +69,7 @@ export default function HomeScreen() {
       <View style={styles.content}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <View style={styles.intro}>
-            <Text accessibilityRole="header" style={styles.title}>{'오늘은 어떤 목욕\n하러 가볼까요?'}</Text>
+            <Text accessibilityRole="header" style={styles.title}>{'오늘은 어디로\n목욕하러 갈까요?'}</Text>
             <View style={styles.preferences}>
               {!preferences?.length && (
                 <Text style={styles.secondary}>{preferenceError ? '취향을 불러오지 못했어요' : preferences ? '선택한 취향이 없어요' : '취향을 불러오는 중이에요'}</Text>
@@ -183,7 +184,7 @@ const styles = StyleSheet.create({
   notification: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   scrollContent: { paddingBottom: NAV_SPACE },
   intro: { paddingHorizontal: 24, paddingTop: 18 },
-  title: { color: colors.text, fontSize: 24, lineHeight: 31, fontWeight: '900', letterSpacing: -0.8 },
+  title: { color: colors.text, fontSize: 32, lineHeight: 40, fontFamily: fonts.b, letterSpacing: -0.8 },
   preferences: { marginTop: 12, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   preference: { minHeight: 30, justifyContent: 'center', borderRadius: radius.full, paddingHorizontal: 12, backgroundColor: colors.lightMint },
   preferenceLabel: { color: colors.text, fontSize: 13, fontWeight: '500' },

@@ -2,20 +2,76 @@ import { View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { BathFavoriteCard } from '@/components/BathFavorite';
 import { T, Tile } from '@/components/ui';
-import { favoritePlace } from '@/lib/favoriteBaths';
+import { favoritePlace, type FavoritePlace } from '@/lib/favoriteBaths';
 import { formatStation, won } from '@/services/bathDisplay';
 import { colors } from '@/theme';
 import { colors as tileColors } from '@/theme/tokens';
 import type { BathDetail, CuratedBath } from '@/types/bath';
+import { curatedBathSummary, publicBathSummary } from './regionalBathSummary';
 
 type CardProps = { regional?: boolean; onPress: () => void };
 
+function RegionalBathCard({ place, category, summary, onPress, year, curated }: {
+  place: FavoritePlace;
+  category: string | null;
+  summary: ReturnType<typeof publicBathSummary>;
+  onPress: () => void;
+  year?: number | null;
+  curated?: boolean;
+}) {
+  const location = [summary.location, category].filter(Boolean).join(' ·\u00a0');
+  const secondaryColor = curated ? colors.white : colors.sub;
+  const priceColor = curated || !summary.price ? secondaryColor : colors.mintDeep;
+  const featureColor = curated ? '#7EE2C4' : colors.mintDeep;
+  return (
+    <BathFavoriteCard place={place} onPress={onPress}
+      style={{ paddingRight: 10, borderRadius: 20, backgroundColor: curated ? colors.ink : colors.white }}
+      contentStyle={[
+        { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12 },
+        curated && { minHeight: 112, alignItems: 'center', paddingVertical: 16, paddingLeft: 18 },
+      ]}>
+      {!curated ? (
+        <Tile color={tileColors.mintTile} cell={10} radius={14}
+          style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+          <T w="b" size={10} color="#1F2A27" style={{ textAlign: 'center', lineHeight: 12 }}>
+            {year ? `${year}\n개업` : category || '목욕탕'}
+          </T>
+        </Tile>
+      ) : null}
+      <View style={[{ flex: 1, minWidth: 0 }, curated && { gap: 3 }]}>
+        {curated ? <T w="b" size={11} color={featureColor}>에디터 조사</T> : null}
+        <T w="b" size={15} color={curated ? colors.white : colors.ink}>{place.name}</T>
+        {location ? <T size={12} color={secondaryColor}>{location}</T> : null}
+        <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+          <Feather name="clock" size={12} color={secondaryColor} />
+          <T size={11} color={secondaryColor} style={{ flexShrink: 1 }}>
+            {summary.hours}
+            <T size={11} color={priceColor}>
+              {` ·\u00a0${summary.price ?? '가격 정보 없음'}`}
+            </T>
+          </T>
+        </View>
+        {summary.features.length ? (
+          <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+            <Feather name="hash" size={12} color={featureColor} />
+            <T size={11} color={featureColor} style={{ flexShrink: 1 }}>
+              {summary.features.join(' ·\u00a0')}
+            </T>
+          </View>
+        ) : null}
+      </View>
+      {curated ? <Feather name="chevron-right" size={18} color={colors.white} /> : null}
+    </BathFavoriteCard>
+  );
+}
+
 export function PublicBathResultCard({ bath, regional, onPress }: CardProps & { bath: BathDetail }) {
   const place = favoritePlace(bath);
+  if (regional) return <RegionalBathCard place={place} category={bath.category}
+    summary={publicBathSummary(bath)} year={bath.licensed_year} onPress={onPress} />;
+
   const category = [bath.province, bath.district, bath.category].filter(Boolean).join(' · ');
-  const address = regional
-    ? bath.road_address || bath.address || bath.lot_address || formatStation(bath.station)
-    : formatStation(bath.station) || bath.address || bath.road_address;
+  const address = formatStation(bath.station) || bath.address || bath.road_address;
 
   return (
     <BathFavoriteCard place={place} onPress={onPress}
@@ -28,29 +84,30 @@ export function PublicBathResultCard({ bath, regional, onPress }: CardProps & { 
         </T>
       </Tile>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T w="b" size={15} lines={regional ? undefined : 1}>{bath.name}</T>
+        <T w="b" size={15} lines={1}>{bath.name}</T>
         {category ? <T size={12} color={colors.sub}>{category}</T> : null}
         {address ? (
-          <T size={11} color={colors.sub} lines={regional ? undefined : 1} style={{ marginTop: 2 }}>{address}</T>
+          <T size={11} color={colors.sub} lines={1} style={{ marginTop: 2 }}>{address}</T>
         ) : null}
-        {regional && place.mood ? <T size={11} color={colors.sub}>{place.mood}</T> : null}
       </View>
     </BathFavoriteCard>
   );
 }
 
 export function CuratedBathResultCard({ bath, regional, onPress }: CardProps & { bath: CuratedBath }) {
+  const place = favoritePlace(bath);
+  if (regional) return <RegionalBathCard place={place} category={bath.category}
+    summary={curatedBathSummary(bath)} curated onPress={onPress} />;
+
   const summary = [bath.area, won(bath.min_price)].filter(Boolean).join(' · ');
-  const details = [bath.address, bath.category, bath.mood].filter(Boolean).join(' · ');
   return (
-    <BathFavoriteCard place={favoritePlace(bath)} onPress={onPress}
+    <BathFavoriteCard place={place} onPress={onPress}
       style={{ paddingRight: 10, borderRadius: 20, backgroundColor: colors.ink }}
       contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T w="b" size={11} color="#7EE2C4">에디터 조사</T>
         <T w="b" size={15} color={colors.white}>{bath.name}</T>
         {summary ? <T size={12} color="#D0D0D0">{summary}</T> : null}
-        {regional && details ? <T size={12} color="#D0D0D0">{details}</T> : null}
       </View>
       <Feather name="chevron-right" size={18} color={colors.white} />
     </BathFavoriteCard>
