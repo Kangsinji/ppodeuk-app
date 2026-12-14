@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { Page, PillButton, Row, SoftChip, T, TopBar, go } from '@/components/ui';
@@ -46,6 +46,7 @@ function MagazineComposer({ post, account, basketMode = false }: {
   post?: MagazineDetail; account: ReturnType<typeof useAccountUser>; basketMode?: boolean;
 }) {
   const router = useRouter();
+  const navigation = useNavigation();
   const [draft, setDraft] = useState<MagazineDraft>(() => {
     if (!post) return basketMode ? { ...emptyMagazineDraft, kind: 'basket', topic: magazineKinds.basket.topic } : emptyMagazineDraft;
     const { kind, topic, title, body, tags, bath_ids, self_paid, sponsored, comments_enabled, likes_enabled, basket } = post;
@@ -154,6 +155,7 @@ function MagazineComposer({ post, account, basketMode = false }: {
     }
     publishing.current = true;
     setBusy(true);
+    let openedNewPost = false;
     try {
       const values = { ...draft, title, body, basket };
       const newPhotos = photos.flatMap((photo) => 'base64' in photo ? [photo.base64] : []);
@@ -164,15 +166,27 @@ function MagazineComposer({ post, account, basketMode = false }: {
         else router.replace({ pathname: '/article', params: { id: post.id } });
       } else {
         const id = postId.current ??= newMagazinePostId();
-        await publishMagazinePost(id, values, newPhotos);
+        const savedId = await publishMagazinePost(id, values, newPhotos);
         await AsyncStorage.multiRemove([key, experienceKey('magazine-draft:guest')]).catch(() => undefined);
-        router.replace('/magazine');
+        if (!navigation.isFocused()) return;
+        const article = { pathname: '/article', params: { id: savedId } } as const;
+        const stack = navigation.getState();
+        if (stack && stack.routes[stack.index - 1]?.name === 'magazine') {
+          router.replace(article);
+        } else {
+          // The checklist also opens the composer. Put the feed below the article.
+          router.dismissTo('/magazine');
+          router.push(article);
+        }
+        openedNewPost = true;
       }
     } catch {
       Alert.alert(post ? '수정 내용을 저장하지 못했어요' : '글을 올리지 못했어요', '로그인 상태와 연결을 확인한 뒤 다시 시도해 주세요.');
     } finally {
-      publishing.current = false;
-      setBusy(false);
+      if (!openedNewPost) {
+        publishing.current = false;
+        setBusy(false);
+      }
     }
   }
 

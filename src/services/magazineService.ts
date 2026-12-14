@@ -223,18 +223,22 @@ export function newMagazinePostId() {
 
 export function publishMagazinePost(id: string, draft: MagazineDraft, photos: readonly string[]) {
   return magazineWrite(async (client, scope, userId) => {
-    if (scope) return changeGuestMagazine(scope, async (state) => {
-      if (state.posts.some((post) => post.id === id)) return;
-      const photo_paths = await saveGuestMagazinePhotos(scope, newMagazinePostId(), photos);
-      state.posts.push({ ...postRow(draft), id, editorial: false, author_name: '체험 목욕러',
-        created_at: new Date().toISOString(), photo_paths });
-    });
-    async function isPublished() {
+    if (scope) {
+      await changeGuestMagazine(scope, async (state) => {
+        if (state.posts.some((post) => post.id === id)) return;
+        const photo_paths = await saveGuestMagazinePhotos(scope, newMagazinePostId(), photos);
+        state.posts.push({ ...postRow(draft), id, editorial: false, author_name: '체험 목욕러',
+          created_at: new Date().toISOString(), photo_paths });
+      });
+      return id;
+    }
+    async function findPublishedId() {
       const { data, error } = await client.from('magazine_posts').select('id').eq('id', id).maybeSingle();
       if (error) throw error;
-      return !!data;
+      return data?.id;
     }
-    if (await isPublished()) return;
+    const existingId = await findPublishedId();
+    if (existingId) return existingId;
     const paths: string[] = [];
     const bucket = client.storage.from(photoBucket);
     try {
@@ -245,13 +249,15 @@ export function publishMagazinePost(id: string, draft: MagazineDraft, photos: re
         if (error && error.statusCode !== '409') throw error;
         paths.push(path);
       }
-      const { error } = await client.from('magazine_posts').insert({
+      const { data, error } = await client.from('magazine_posts').insert({
         ...postRow(draft), id, photo_paths: paths,
-      });
+      }).select('id').single();
       if (error) throw error;
+      return data.id;
     } catch (error) {
       // A retry may find the post if the server committed before the network failed.
-      if (await isPublished()) return;
+      const savedId = await findPublishedId();
+      if (savedId) return savedId;
       if (paths.length) await bucket.remove(paths);
       throw error;
     }

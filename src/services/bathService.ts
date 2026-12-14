@@ -13,6 +13,10 @@ import type {
     CuratedBath,
 } from '../types/bath';
 
+export const NEAR_STATION_MAX_METERS = 540;
+export const SAUNA_ROOM_AVAILABLE = '있음';
+export const oldBathLicenseYearCutoff = () => new Date().getFullYear() - 30;
+
 function requireConnection() {
   if (!supabaseReady) throw new Error('Supabase 연결 설정을 확인해 주세요.');
 }
@@ -43,7 +47,7 @@ export async function getBathCount(options: Pick<BathSearchOptions, 'province' |
   requireConnection();
   let query = bathQuery('id', true, options.area);
   if (options.province && options.province !== '전국') query = query.eq('province', options.province);
-  if (options.oldOnly) query = query.lte('licensed_year', new Date().getFullYear() - 30);
+  if (options.oldOnly) query = query.lte('licensed_year', oldBathLicenseYearCutoff());
   const { count, error } = await query;
   if (error) throw error;
   return count ?? 0;
@@ -71,9 +75,9 @@ export async function searchBaths(options: BathSearchOptions = {}) {
     }
     if (province && province !== '전국') query = query.eq('province', province);
     if (category && category !== '전체') query = query.eq('category', category);
-    if (oldOnly) query = query.lte('licensed_year', new Date().getFullYear() - 30);
-    if (saunaOnly) query = query.eq('sauna_status', '있음');
-    if (nearStation) query = query.lte('station.distance_m', 540).not('station', 'is', null);
+    if (oldOnly) query = query.lte('licensed_year', oldBathLicenseYearCutoff());
+    if (saunaOnly) query = query.eq('sauna_status', SAUNA_ROOM_AVAILABLE);
+    if (nearStation) query = query.lte('station.distance_m', NEAR_STATION_MAX_METERS).not('station', 'is', null);
     // 상세 화면과 같은 기준: 3년이 넘은 등급은 치지 않아요.
     if (hygieneGood) query = query.in('hygiene_grade', ['최우수', '우수']).gte('hygiene_year', koreaYear() - HYGIENE_MAX_AGE_YEARS);
     words.forEach((word, index) => {

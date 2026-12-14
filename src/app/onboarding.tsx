@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Blob } from '@/components/Blob';
 import { Chip, PillButton, Row, Screen, T, TopBar } from '@/components/ui';
@@ -16,6 +16,7 @@ const GROUPS = [
 
 // 01 취향 온보딩
 export default function Onboarding() {
+  const { width } = useWindowDimensions();
   const { edit, from } = useLocalSearchParams<{ edit?: string; from?: string }>();
   const editing = edit === '1';
   const afterAuth = !editing && from === 'auth';
@@ -101,8 +102,10 @@ export default function Onboarding() {
       </View>
 
       <View style={{ paddingHorizontal: 24, paddingTop: 10 }}>
-        <T w="x" size={26}>{'어떤 목욕을\n좋아하세요?'}</T>
-        <T size={14} color={colors.sub} style={{ marginTop: 8 }}>목욕탕과 집에서 즐기는 목욕 취향을 골라보세요</T>
+        <T w="x" size={width < 340 ? 24 : 26}>목욕 취향을 선택해 주세요!</T>
+        <T size={14} color={colors.sub} style={{ marginTop: 8 }}>
+          취향에 맞는 목욕탕을 추천해 드려요.
+        </T>
       </View>
 
       <View style={{ paddingHorizontal: 24, paddingTop: 18, gap: 14 }}>
