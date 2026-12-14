@@ -27,16 +27,16 @@ export function BathFavorite({ place, style }: { place: FavoritePlace; style?: S
   );
 }
 
-export function BathFavoriteCard({ place, onPress, children, style, contentStyle, overlay = false }: {
+export function BathFavoriteCard({ place, onPress, children, style, contentStyle, favoriteStyle, overlay = false }: {
   place: FavoritePlace; onPress: () => void; children: React.ReactNode; style?: StyleProp<ViewStyle>;
-  contentStyle?: StyleProp<ViewStyle>; overlay?: boolean;
+  contentStyle?: StyleProp<ViewStyle>; favoriteStyle?: StyleProp<ViewStyle>; overlay?: boolean;
 }) {
   return (
     <View style={[!overlay && styles.row, style]}>
       <Pressable accessibilityRole="button" onPress={onPress} style={[!overlay && styles.content, contentStyle]}>
         {children}
       </Pressable>
-      <BathFavorite place={place} style={overlay && styles.overlay} />
+      <BathFavorite place={place} style={[overlay && styles.overlay, favoriteStyle]} />
     </View>
   );
 }

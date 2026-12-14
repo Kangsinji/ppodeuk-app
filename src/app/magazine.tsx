@@ -113,7 +113,7 @@ function MagazineFeed() {
 
         {featured ? (
           <Pressable accessibilityRole="button" style={styles.featured} onPress={() => openMagazinePost(featured.id)}>
-            <MagazineCover post={featured} height={230} />
+            <MagazineCover post={featured} height={230} featured />
             <View style={styles.featureCopy}>
               <T w="b" size={12} color={colors.mintInk}>EDITOR’S PICK</T>
               <T w="x" size={21}>{magazineTitle(featured)}</T>

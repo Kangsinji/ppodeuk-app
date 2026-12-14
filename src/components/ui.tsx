@@ -143,8 +143,8 @@ export function Row({ children, gap = 8, style, wrap }: { children: ReactNode; g
 }
 
 // 목욕탕 타일 무늬 배경
-export function Tile({ color, cell = 22, style, children, radius: r = 0 }: {
-  color: string; cell?: number; style?: StyleProp<ViewStyle>; children?: ReactNode; radius?: number;
+export function Tile({ color, cell = 22, style, children, radius: r = 0, lineColor }: {
+  color: string; cell?: number; lineColor?: string; style?: StyleProp<ViewStyle>; children?: ReactNode; radius?: number;
 }) {
   const id = 'tile' + useId().replace(/:/g, '');
   return (
@@ -152,7 +152,7 @@ export function Tile({ color, cell = 22, style, children, radius: r = 0 }: {
       <Svg style={StyleSheet.absoluteFill}>
         <Defs>
           <Pattern id={id} width={cell} height={cell} patternUnits="userSpaceOnUse">
-            <Path d={`M0 0H${cell}M0 0V${cell}`} stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={2} />
+            <Path d={`M0 0H${cell}M0 0V${cell}`} stroke={lineColor ?? "#FFFFFF"} strokeOpacity={lineColor ? 1 : 0.55} strokeWidth={2} />
           </Pattern>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />

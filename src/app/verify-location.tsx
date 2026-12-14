@@ -3,6 +3,7 @@ import { Linking, Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Location from 'expo-location';
 import BathCharacter from '@/components/graphics/BathCharacter';
+import LocationRadar from '@/components/graphics/LocationRadar';
 import { Card, Page, PillButton, T, TopBar, go } from '@/components/ui';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
@@ -151,7 +152,7 @@ function VerifyLocation({ bathId, curatedId, flow, date, testMode, user }: {
       <TopBar title={testMode ? '개발용 위치 확인' : booth ? '전시 위치 인증' : '위치로 방문 인증'} onBack={close} />
       <View style={{ padding: 24, gap: 16 }}>
         <View style={{ alignItems: 'center', paddingVertical: 12 }}>
-          <BathCharacter color="mint" size={106} towel />
+          {booth ? <LocationRadar /> : <BathCharacter color="mint" size={106} towel />}
         </View>
         <T w="x" size={22}>{data?.name ?? (testMode ? '휴대폰 위치 테스트' : '목욕탕 위치 확인')}</T>
         {testMode ? (

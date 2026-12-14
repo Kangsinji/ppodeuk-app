@@ -1,4 +1,5 @@
 import { Feather } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { BathFavoriteCard } from '@/components/BathFavorite';
 import { favoritePlace } from '@/lib/favoriteBaths';
 import { router, useFocusEffect } from 'expo-router';
@@ -7,7 +8,6 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensio
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Ellipse } from 'react-native-svg';
 
-import BathCharacter from '../../components/graphics/BathCharacter';
 import TilePattern from '../../components/graphics/TilePattern';
 import Button from '../../components/ui/Button';
 import Chip from '../../components/ui/Chip';
@@ -103,12 +103,12 @@ export default function HomeScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel} snapToInterval={cardWidth + 12} decelerationRate="fast">
             {recommendations.map(({ bath, matched, percent }, index) => (
               <BathFavoriteCard overlay key={bath.id} place={favoritePlace(bath)} style={[styles.card, { width: cardWidth }]} onPress={() => router.navigate(bathDetailHref('curated', bath.id))}>
-                <TilePattern color={covers[index].tile} style={styles.cardArt}>
+                <View style={styles.cardArt}>
+                  <Image source={covers[index]} contentFit="cover" style={StyleSheet.absoluteFill} />
                   <View style={styles.match}>
                     <Text style={styles.whiteLabel}>{matched.length ? `취향 일치 ${percent}%` : '에디터 조사'}</Text>
                   </View>
-                  <View style={styles.cardCharacter}><BathCharacter color={covers[index].character} size={100} /></View>
-                </TilePattern>
+                </View>
                 <View style={styles.cardBody}>
                   <Text style={styles.cardName}>{bath.name}</Text>
                   <Text style={styles.secondary}>{[bath.area, won(bath.min_price)].filter(Boolean).join(' · ')}</Text>
@@ -119,7 +119,7 @@ export default function HomeScreen() {
           </ScrollView>
 
           <Pressable accessibilityRole="button" style={styles.halfBath} onPress={() => router.navigate('/half-bath')}>
-            <BathCharacter color="peach" size={60} happy />
+            <Image source={require('@/assets/mascot/home-halfbath.png')} contentFit="contain" style={styles.halfBathMascot} />
             <View style={styles.flex}>
               <Text style={styles.bannerTitle}>오늘 밤 반신욕 했나요?</Text>
               <Text style={styles.bannerDescription}>기분만 눌러도 기록 끝</Text>
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   cardArt: { height: 128 },
   match: { position: 'absolute', left: 14, top: 14, paddingHorizontal: 10, minHeight: 26, justifyContent: 'center', borderRadius: radius.full, backgroundColor: colors.primary, zIndex: 1 },
   whiteLabel: { color: colors.surface, fontSize: 12, fontWeight: '700' },
-  cardCharacter: { position: 'absolute', right: 3, bottom: -17 },
+  halfBathMascot: { width: 60, height: 60 },
   cardBody: { paddingTop: 14, paddingHorizontal: 16, paddingBottom: 16, gap: 2 },
   cardName: { color: colors.text, fontSize: 16, fontWeight: '700' },
   tags: { color: colors.textBody, fontSize: 12, marginTop: 6 },

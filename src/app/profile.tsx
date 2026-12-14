@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import type { User } from '@supabase/supabase-js';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { Blob } from '@/components/Blob';
+import { Image } from 'expo-image';
 import { BottomNav, NAV_SPACE } from '@/components/BottomNav';
 import { NicknameEditor } from '@/components/NicknameEditor';
 import { Row, Screen, T, go } from '@/components/ui';
@@ -64,7 +64,7 @@ export default function Profile() {
         <View style={styles.content}>
           <T w="x" size={24}>마이</T>
           <Row gap={18} style={styles.profile}>
-            <Blob size={64} color="blue" towel />
+            <Image source={require('@/assets/mascot/profile-avatar.png')} contentFit="contain" style={styles.avatar} />
             <View style={{ flex: 1, gap: 4 }}>
               <Row gap={4}>
                 <T w="x" size={19} style={{ flexShrink: 1 }}>{guest ? '게스트' : signedIn ? signupProfile?.nickname || '뽀득 친구' : account ? '뽀득' : '계정 확인 중…'}</T>
@@ -138,6 +138,7 @@ function MenuRow({ icon, label, onPress, border, disabled }: {
 }
 
 const styles = StyleSheet.create({
+  avatar: { width: 64, height: 59 },
   content: { paddingHorizontal: 24, paddingTop: 24 },
   profile: { marginTop: 28, minHeight: 70 },
   editNickname: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

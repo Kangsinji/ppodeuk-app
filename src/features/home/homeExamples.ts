@@ -1,8 +1,7 @@
-export const covers = [
-  { tile: '#BFE9DD', character: 'mint' },
-  { tile: '#FCD9EA', character: 'pink' },
-  { tile: '#FFF0B8', character: 'yellow' },
-] as const;
+const mintCover = require('@/assets/mascot/home-place-mint.png');
+const pinkCover = require('@/assets/mascot/home-place-pink.png');
+
+export const covers = [mintCover, pinkCover, mintCover] as const;
 
 export function exploreCategory(category: string | null) {
   if (!category) return null;

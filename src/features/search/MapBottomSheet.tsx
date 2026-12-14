@@ -7,7 +7,7 @@ export type SheetStep = 0 | 1 | 2;
 export function sheetHeights(available: number): [number, number, number] {
   const expanded = available * 0.9;
   const compact = Math.min(expanded, Math.max(available * 0.25, 138));
-  return [compact, Math.min(expanded, Math.max(compact, available * 0.5)), expanded];
+  return [compact, Math.min(expanded, Math.max(compact, available * 0.44)), expanded];
 }
 
 export function nearestSheetStep(height: number, stops: [number, number, number]): SheetStep {
@@ -85,9 +85,9 @@ export function MapBottomSheet({ children, height, step, onStep }: PropsWithChil
 const styles = StyleSheet.create({
   sheet: {
     position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 2,
-    backgroundColor: colors.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22,
+    backgroundColor: '#F7F6F3', borderTopLeftRadius: 28, borderTopRightRadius: 28,
     overflow: 'hidden', borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
   },
   handleArea: { height: 32, alignItems: 'center', justifyContent: 'center' },
-  handle: { width: 34, height: 4, borderRadius: 2, backgroundColor: colors.line },
+  handle: { width: 36, height: 5, borderRadius: 2, backgroundColor: '#D5D2CB' },
 });

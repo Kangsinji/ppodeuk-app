@@ -22,12 +22,12 @@ const SUGGEST = ['온천', '해수탕', '을지로3가역', '서면역', '불가
 const NATIONWIDE_BOUNDS = { south: 32.8, north: 39, west: 124, east: 132.5 };
 const VIEWS = [{ key: 'map', label: '지도로 보기' }, { key: 'list', label: '목록으로 보기' }] as const;
 
-function Pill({ label, on, onPress, mint, regional }: { label: string; on: boolean; onPress: () => void; mint?: boolean; regional?: boolean }) {
+function Pill({ label, on, onPress, mint, regional, map }: { label: string; on: boolean; onPress: () => void; mint?: boolean; regional?: boolean; map?: boolean }) {
   return (
     <Pressable onPress={onPress} accessibilityState={{ selected: on }}
       style={{ height: mint ? 32 : 36, paddingHorizontal: mint ? 12 : 13, borderRadius: 999, justifyContent: 'center',
-        backgroundColor: on ? (mint && !regional ? colors.mintBg : colors.ink) : mint || regional ? colors.white : colors.chip,
-        borderWidth: mint || regional ? 1.5 : 0, borderColor: on ? colors.ink : colors.line }}>
+        backgroundColor: on ? (mint && !regional ? colors.mintBg : colors.ink) : map ? '#ECEAE5' : mint || regional ? colors.white : colors.chip,
+        borderWidth: !map && (mint || regional) ? 1.5 : 0, borderColor: on ? colors.ink : colors.line }}>
       <T w={on ? 'b' : 'r'} size={mint || regional ? 12 : 13} color={on && (!mint || regional) ? colors.white : colors.body}>{on && mint && !regional ? '✓ ' : ''}{label}</T>
     </Pressable>
   );
@@ -176,13 +176,13 @@ export default function SearchScreen({ areaRegion }: { areaRegion?: SearchRegion
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
       style={regional ? { flexGrow: 0 } : undefined}
       contentContainerStyle={{ gap: 6, paddingHorizontal: regional ? 0 : 16, paddingTop: regional ? 0 : 8 }}>
-      {regional ? <Pill regional label="전체" on={!near && !old && !sweat && !clean && type === null}
+      {regional ? <Pill map={showingMap} regional label="전체" on={!near && !old && !sweat && !clean && type === null}
         onPress={() => { setNear(false); setOld(false); setSweat(false); setClean(false); setType(null); }} /> : null}
-      <Pill mint regional={regional} label="역 도보 10분" on={near} onPress={() => setNear(!near)} />
-      <Pill mint regional={regional} label="30년 넘은 노포" on={old} onPress={() => setOld(!old)} />
-      <Pill mint regional={regional} label="발한실 있음" on={sweat} onPress={() => setSweat(!sweat)} />
-      <Pill mint regional={regional} label="위생 우수 이상" on={clean} onPress={() => setClean(!clean)} />
-      {TYPE_CHIPS.map((x) => <Pill mint regional={regional} key={x.t} label={x.name} on={type === x.t}
+      <Pill map={showingMap} mint regional={regional} label="역 도보 10분" on={near} onPress={() => setNear(!near)} />
+      <Pill map={showingMap} mint regional={regional} label="30년 넘은 노포" on={old} onPress={() => setOld(!old)} />
+      <Pill map={showingMap} mint regional={regional} label="발한실 있음" on={sweat} onPress={() => setSweat(!sweat)} />
+      <Pill map={showingMap} mint regional={regional} label="위생 우수 이상" on={clean} onPress={() => setClean(!clean)} />
+      {TYPE_CHIPS.map((x) => <Pill map={showingMap} mint regional={regional} key={x.t} label={x.name} on={type === x.t}
         onPress={() => setType(type === x.t ? null : x.t)} />)}
     </ScrollView>
   );

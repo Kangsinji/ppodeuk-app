@@ -3,7 +3,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Blob } from '@/components/Blob';
+import { Image } from 'expo-image';
 import { Page, PillButton, Row, T, TopBar, go } from '@/components/ui';
 import { useAccountUser } from '@/hooks/use-account-user';
 import { useAsyncData } from '@/hooks/use-async-data';
@@ -190,10 +190,8 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
       </View>
 
       <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: 'rgba(111,184,240,0.10)' }} />
-        <View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(111,184,240,0.16)' }} />
-        <View style={{ position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(111,184,240,0.24)' }} />
-        <Blob size={78} color="blue" />
+        <Image source={require('@/assets/record-ui/visit-verify-stamp.png')}
+          contentFit="contain" style={{ width: 220, height: 220 }} />
         {!purpose ? <Row gap={6} style={{ position: 'absolute', bottom: 6, height: 32, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.ink }}>
           <Feather name="check" size={13} color="#7EE2C4" />
           <T w="m" size={13} color={colors.white}>위치 확인 문구 예시</T>

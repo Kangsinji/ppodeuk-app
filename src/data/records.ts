@@ -18,7 +18,7 @@ export const NOV_2026: LogItem[] = [
 ];
 
 export const CAT_INFO: Record<Cat, { name: string; tile: string; dot: string }> = {
-  bath: { name: '목욕탕', tile: '#BFE9DD', dot: '#2E8F74' },
-  half: { name: '반신욕', tile: '#FFE6D6', dot: '#E0804F' },
-  home: { name: '집 목욕', tile: '#E7DDF7', dot: '#8B6FC9' },
+  bath: { name: '목욕탕', tile: '#BFE3D6', dot: '#2E8F74' },
+  half: { name: '반신욕', tile: '#FDEEF5', dot: '#C2407F' },
+  home: { name: '집 목욕', tile: '#E3EFFB', dot: '#2F6DA3' },
 };

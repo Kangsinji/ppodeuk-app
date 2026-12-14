@@ -11,15 +11,15 @@ export function openMagazinePost(id: string) {
   go({ pathname: '/article', params: { id } });
 }
 
-/** 글 커버. 작성자가 올린 첫 사진이 있으면 그 사진, 없으면 글마다 정한 그림이에요. 카드·에디터 픽·상세에서 모두 같은 그림을 써요. */
-export function MagazineCover({ post, height }: { post: MagazinePost; height: number }) {
-  // 정해 둔 커버 그림이 있으면 올린 사진보다 먼저 보여 줘요.
-  const photo = magazineFixedCover(post) ? undefined : post.photo_paths[0];
+/** 에디터 픽은 전용 커버를 우선하고, 그 외에는 기존 글 커버·사용자 사진 순서를 적용해요. */
+export function MagazineCover({ post, height, featured = false }: { post: MagazinePost; height: number; featured?: boolean }) {
+  const fixed = magazineFixedCover(post, featured);
+  const photo = fixed ? undefined : post.photo_paths[0];
   return photo ? (
     <Image source={magazinePhotoSource(photo)}
       cachePolicy={isLocalMagazinePhoto(photo) ? 'none' : undefined} contentFit="cover" style={{ height }} />
   ) : (
-    <Image source={magazineCoverImage(post)} contentFit="cover"
+    <Image source={fixed ?? magazineCoverImage(post)} contentFit="cover"
       style={[styles.art, { height }]} accessibilityIgnoresInvertColors />
   );
 }

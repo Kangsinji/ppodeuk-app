@@ -5,9 +5,9 @@ import type { MagazinePost, MagazineTopic } from './community';
 
 export const magazineImages = {
   trayMitt: require('@/assets/magazine/thumb-tray-mitt.png'),
+  editorsPick: require('@/assets/magazine/hero-editors-pick.png'),
   bath: require('@/assets/magazine/thumb-bath.png'),
   cold: require('@/assets/magazine/thumb-cold.png'),
-  basket: require('@/assets/magazine/thumb-basket.png'),
   basketVeteran: require('@/assets/magazine/thumb-basket-veteran.png'),
   basketHalfbath: require('@/assets/magazine/thumb-basket-halfbath.png'),
   basketBeginner: require('@/assets/magazine/thumb-basket-beginner.png'),
@@ -31,7 +31,7 @@ export function magazineAsset(name: string) {
 export const ppodeukAvatar = magazineAssets['avatar-ppodeuk'];
 
 const topicImages: Record<MagazineTopic, ImageKey> = {
-  반신욕: 'bath', 입욕제: 'bath', 탐방기: 'cold', 루틴: 'basket', 추천템: 'trayMitt', 때밀이: 'trayMitt',
+  반신욕: 'bath', 입욕제: 'bath', 탐방기: 'cold', 루틴: 'basketVeteran', 추천템: 'trayMitt', 때밀이: 'trayMitt',
 };
 
 export type MagazineProduct = {
@@ -73,6 +73,7 @@ export const homeProducts: ProductId[] = ['mitt', 'tray', 'bomb'];
 type MagazineExtra = {
   /** 커버 그림(카드·에디터 픽·상세 공통). 글에 올린 사진보다 먼저 써요. 없으면 사진 → 주제 그림 순서예요. */
   cover?: ImageKey;
+  featuredCover?: ImageKey;
   /** 제목을 이 글자 뒤에서 줄바꿈해요. 제목이 이 글자로 시작할 때만 적용돼요. */
   titleBreak?: string;
   summary?: string[];
@@ -84,6 +85,7 @@ type MagazineExtra = {
 const extras: Partial<Record<string, MagazineExtra>> = {
   'home-bath-tools': {
     cover: 'trayMitt',
+    featuredCover: 'editorsPick',
     titleBreak: '반신욕 도구,',
     summary: [
       '때르미스는 손가락형(꼼꼼)과 벙어리형(빠름) 중 고르기',
@@ -121,13 +123,14 @@ export function magazineExtra(id: string): MagazineExtra {
 }
 
 /** 이 글에 정해 둔 커버 그림. 정해 둔 게 없으면 undefined예요. */
-export function magazineFixedCover(post: Pick<MagazinePost, 'id'>) {
-  const key = extras[post.id]?.cover;
+export function magazineFixedCover(post: Pick<MagazinePost, 'id'>, featured = false) {
+  const extra = extras[post.id];
+  const key = (featured ? extra?.featuredCover : undefined) ?? extra?.cover;
   return key ? magazineImages[key] : undefined;
 }
 
 export function magazineCoverImage(post: Pick<MagazinePost, 'id' | 'topic'>) {
-  return magazineImages[extras[post.id]?.cover ?? topicImages[post.topic]];
+  return magazineFixedCover(post) ?? magazineImages[topicImages[post.topic]];
 }
 
 export function magazineTitle(post: Pick<MagazinePost, 'id' | 'title'>) {
