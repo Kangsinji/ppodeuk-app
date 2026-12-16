@@ -11,7 +11,7 @@ export const exhibitionQrPayload = exhibitionQr.payload;
 const reviewKey = (userId: string) => experienceKey(`reviews.${userId}`, true);
 const helpfulKey = (userId: string) => experienceKey(`review-helpful.${userId}`, true);
 const draftPhotoKey = (userId: string) => experienceKey(`draft-photos.${userId}`, true);
-type Visit = { id: string; place: string; userId: string; purpose: 'review' | 'record'; scannedAt: string; method: 'qr' | 'location' };
+type Visit = { id: string; place: string; userId: string; purpose: 'review' | 'record'; scannedAt: string; method: 'qr' | 'location' | 'receipt' };
 type Review = {
   id: string; place: string; body: string; created_at: string;
   visit_date?: string; experience?: ReviewExperience; photoUrl?: string; method?: Visit['method'];

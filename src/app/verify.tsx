@@ -75,7 +75,7 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
   }
 
   // 영수증 인증은 별도 화면에서 해요. QR 인증 흐름과는 섞이지 않아요.
-  const receiptAvailable = purpose === 'review' && !exhibitionMode;
+  const receiptAvailable = purpose === 'review';
 
   function openReceipt() {
     if (!receiptAvailable) return;
@@ -217,9 +217,9 @@ function VisitVerification({ purpose, bathId, curatedId, date }: {
                 <T w="b" size={15}>{x.name}</T>
                 <T size={12} color={colors.sub}>{unavailable ? x.id === 'gps' && booth && purpose ? '전시 위치 설정 전에는 입구 QR로 체험해 주세요.'
                   : x.id === 'gps' && purpose === 'review' ? '이 장소에 등록된 좌표가 없어요.'
-                  : x.id === 'receipt' && exhibitionMode ? '전시 체험에서는 입구 QR로 인증해 주세요.' : '아직 이용할 수 없어요.'
+                  : '아직 이용할 수 없어요.'
                   : x.id === 'gps' && purpose ? booth ? '체험 목욕탕 입구로 이동해 위치를 확인해요.' : '목욕탕 근처에서 현재 위치를 확인해요.'
-                  : x.id === 'receipt' && purpose ? '상호명·전화번호가 보이게 영수증을 찍어요. 날짜는 상관없어요.'
+                  : x.id === 'receipt' && purpose ? exhibitionMode ? '부스에 놓인 전시 체험용 영수증을 찍어요.' : '상호명·전화번호가 보이게 영수증을 찍어요. 날짜는 상관없어요.'
                   : purpose && exhibitionMode ? '전시장에 인쇄된 뽀득 QR을 스캔해 주세요.' : x.desc}</T>
               </View>
               <T w="b" size={11}>{x.badge}</T>

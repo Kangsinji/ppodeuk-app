@@ -12,7 +12,7 @@ export type ReviewSort = 'latest' | 'helpful' | 'photos';
 export type BathReview = {
   id: string; body: string; created_at: string; nickname: string; tags: string[];
   verified: boolean; helpful_count: number; helpful_selected: boolean; photoUrl?: string; photoUnavailable?: boolean;
-  visit_date?: string | null; experience?: ReviewExperience | null; method?: 'qr' | 'location';
+  visit_date?: string | null; experience?: ReviewExperience | null; method?: 'qr' | 'location' | 'receipt';
   is_own?: boolean; isLocal?: boolean;
 };
 type ReviewFeed = {

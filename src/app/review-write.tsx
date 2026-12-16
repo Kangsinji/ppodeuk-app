@@ -69,7 +69,7 @@ export default function ReviewWrite() {
 
 function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySaved, original, method, onBack }: {
   place: ReviewPlace; visitId: string; bathName: string; region: string; visitDate: string;
-  previouslySaved: boolean; original?: Awaited<ReturnType<typeof getOwnGuestReview>>; method?: 'location' | 'qr'; onBack: () => void;
+  previouslySaved: boolean; original?: Awaited<ReturnType<typeof getOwnGuestReview>>; method?: 'location' | 'qr' | 'receipt'; onBack: () => void;
 }) {
   const exhibition = isExhibitionVisitId(visitId);
   const editing = Boolean(original);
@@ -153,7 +153,7 @@ function ReviewForm({ place, visitId, bathName, region, visitDate, previouslySav
       <TopBar title={saved ? '후기 작성 완료' : editing ? '후기 수정' : '방문 후기 쓰기'} onBack={() => { if (!busy) onBack(); }} />
       <View style={styles.content}>
         <Card style={{ alignItems: 'flex-start', gap: 8 }}>
-          <Tag label={method === 'location' ? '위치 확인 · 이 기기에 저장' : exhibition ? '전시 체험 인증' : '방문 인증 완료'} />
+          <Tag label={method === 'location' ? '위치 확인 · 이 기기에 저장' : method === 'receipt' ? '전시 영수증 인증 완료' : exhibition ? '전시 체험 인증' : '방문 인증 완료'} />
           <T size={22} w="x">{bathName}</T>
           {region ? <T size={13} color={colors.sub}>{region}</T> : null}
           {saved ? <T>{method === 'location' ? '이 기기에 위치 확인 후기를 저장했어요.'

@@ -3,6 +3,10 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
+import { WebView } from 'react-native-webview';
+import { currentAccount } from '@/lib/account';
+import { recordExhibitionVisit } from '@/lib/exhibition';
+import { exhibitionReceiptOcrPage, matchesExhibitionReceipt } from '@/lib/exhibitionReceipt';
 import BathCharacter from '@/components/graphics/BathCharacter';
 import { Card, Page, PillButton, T, TopBar, go } from '@/components/ui';
 import { useAsyncData } from '@/hooks/use-async-data';
@@ -24,24 +28,27 @@ export default function VerifyReceiptRoute() {
 }
 
 function VerifyReceipt({ bathId, curatedId, forReview }: { bathId?: string; curatedId?: string; forReview: boolean }) {
+  const demo = exhibitionMode;
   const load = useCallback(async () => {
-    if (!forReview || exhibitionMode) return null;
-    const linkedId = !bathId && curatedId ? await getCuratedReviewBathId(curatedId) : undefined;
-    const place = reviewPlace(bathId ?? linkedId, curatedId);
+    if (!forReview) return null;
+    const linkedId = !demo && !bathId && curatedId ? await getCuratedReviewBathId(curatedId) : undefined;
+    const place = demo && curatedId ? reviewPlace(undefined, curatedId) : reviewPlace(bathId ?? linkedId, curatedId);
     if (!place) return null;
     const bath = await getReviewPlace(place);
     return bath ? { place, name: bath.name } : null;
-  }, [bathId, curatedId, forReview]);
+  }, [bathId, curatedId, demo, forReview]);
   const { data, loading, error, retry } = useAsyncData(load);
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset>();
   const [busy, setBusy] = useState<'camera' | 'library' | 'verify' | null>(null);
   const [message, setMessage] = useState('');
   const [settings, setSettings] = useState(false);
+  const [ocrPage, setOcrPage] = useState<string>();
+  const ocrRequest = useRef<{ finish: (text?: string) => void } | null>(null);
   const inFlight = useRef(false);
   const active = useRef(false);
   useEffect(() => {
     active.current = true;
-    return () => { active.current = false; };
+    return () => { active.current = false; ocrRequest.current?.finish(); };
   }, []);
 
   async function pick(source: 'camera' | 'library') {
@@ -84,13 +91,50 @@ function VerifyReceipt({ bathId, curatedId, forReview }: { bathId?: string; cura
     }
   }
 
+  function readDemoPhoto(base64: string): Promise<string> {
+    if (Platform.OS === 'web') throw new Error('Expo Go에서 체험용 영수증을 촬영해 주세요.');
+    const html = exhibitionReceiptOcrPage(base64);
+    return new Promise((resolve, reject) => {
+      const finish = (text?: string) => {
+        if (ocrRequest.current?.finish !== finish) return;
+        clearTimeout(timer);
+        ocrRequest.current = null;
+        if (active.current) setOcrPage(undefined);
+        if (text === undefined) reject(new Error('글자 인식을 시작하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'));
+        else resolve(text);
+      };
+      const timer = setTimeout(finish, 40_000);
+      ocrRequest.current = { finish };
+      setOcrPage(html);
+    });
+  }
+
   async function verify() {
     if (!data || !photo?.base64 || inFlight.current) return;
     inFlight.current = true;
     setBusy('verify');
     setMessage('');
     try {
-      const result = await verifyVisitReceipt(data.place, photo.base64);
+      let result: { place: typeof data.place; visitId: string };
+      if (demo) {
+        const guest = await currentAccount();
+        if (!exhibitionMode || !guest?.is_anonymous) throw new Error('전시 모드에서 게스트로 시작해 주세요.');
+        const text = await readDemoPhoto(photo.base64);
+        if (!active.current) return;
+        if (!matchesExhibitionReceipt(text)) {
+          throw new Error('체험용 영수증인지 확인하지 못했어요. 영수증의 큰 영문 두 줄이 모두 보이게 다시 찍어 주세요.');
+        }
+        const account = await currentAccount();
+        if (!active.current) return;
+        if (!exhibitionMode || !account?.is_anonymous || account.id !== guest.id) {
+          throw new Error('체험 세션이 바뀌었어요. 다시 시도해 주세요.');
+        }
+        const visitId = recordExhibitionVisit(`${data.place.source}:${data.place.id}`, guest.id, 'review', 'receipt');
+        if (!visitId) throw new Error('전시 영수증 인증을 완료하지 못했어요.');
+        result = { place: data.place, visitId };
+      } else {
+        result = await verifyVisitReceipt(data.place, photo.base64);
+      }
       if (!active.current) return;
       const reviewCuratedId = result.place.source === 'curated' ? result.place.id : curatedId;
       router.replace({ pathname: '/review-write', params: {
@@ -111,12 +155,26 @@ function VerifyReceipt({ bathId, curatedId, forReview }: { bathId?: string; cura
     if (router.canGoBack()) router.back();
     else go('/search');
   };
-  const blocked = !forReview ? '인증할 목욕탕을 먼저 선택해 주세요.'
-    : exhibitionMode ? '전시 체험에서는 입구 QR로 인증해 주세요.' : null;
+  const blocked = !forReview ? '인증할 목욕탕을 먼저 선택해 주세요.' : null;
 
   return (
     <Page>
       <TopBar title="영수증으로 방문 인증" onBack={close} />
+      {ocrPage ? (
+        <WebView source={{ html: ocrPage, baseUrl: 'https://cdn.jsdelivr.net/' }}
+          originWhitelist={['*']} style={styles.ocrEngine}
+          onShouldStartLoadWithRequest={({ url }) => url === 'about:blank' || url === 'https://cdn.jsdelivr.net/'}
+          onError={() => ocrRequest.current?.finish()}
+          onContentProcessDidTerminate={() => ocrRequest.current?.finish()}
+          onMessage={({ nativeEvent }) => {
+            try {
+              const result = JSON.parse(nativeEvent.data);
+              ocrRequest.current?.finish(typeof result?.text === 'string' ? result.text : undefined);
+            } catch {
+              ocrRequest.current?.finish();
+            }
+          }} />
+      ) : null}
       <View style={{ padding: 24, gap: 16, flexGrow: 1 }}>
         {photo ? (
           <Image source={{ uri: photo.uri }} accessibilityLabel="선택한 영수증 사진" contentFit="contain" style={styles.preview} />
@@ -138,13 +196,17 @@ function VerifyReceipt({ bathId, curatedId, forReview }: { bathId?: string; cura
 
         {data ? (
           <>
-            <T w="x" size={22}>{`${data.name}\n영수증을 보여 주세요`}</T>
-            <T color={colors.sub}>상호명·전화번호·주소가 보이게 영수증 전체를 찍어 주세요. 결제 날짜와 상관없이 이 목욕탕 영수증이면 인증할 수 있어요.</T>
-            <Card style={{ gap: 4 }}>
+            <T w="x" size={22}>{demo ? '전시 체험용 영수증을 보여 주세요' : `${data.name}\n영수증을 보여 주세요`}</T>
+            {demo ? (
+              <T color={colors.sub}>부스에 놓인 영수증의 큰 영문 두 줄이 밝고 선명하게 보이도록 찍어 주세요.</T>
+            ) : (
+              <T color={colors.sub}>상호명·전화번호·주소가 보이게 영수증 전체를 찍어 주세요. 결제 날짜와 상관없이 이 목욕탕 영수증이면 인증할 수 있어요.</T>
+            )}
+            {!demo ? <Card style={{ gap: 4 }}>
               <T size={13} color={colors.sub}>· 구겨진 곳을 펴고 밝은 곳에서 찍어 주세요.</T>
               <T size={13} color={colors.sub}>· 한 번 인증에 쓴 영수증은 다시 쓸 수 없어요.</T>
               <T size={13} color={colors.sub}>· 사진은 방문 확인에만 쓰고 다른 사람에게 보이지 않아요.</T>
-            </Card>
+            </Card> : null}
           </>
         ) : null}
 
@@ -183,5 +245,6 @@ function VerifyReceipt({ bathId, curatedId, forReview }: { bathId?: string; cura
 }
 
 const styles = StyleSheet.create({
+  ocrEngine: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   preview: { width: '100%', aspectRatio: 3 / 4, borderRadius: 16, backgroundColor: colors.white },
 });
