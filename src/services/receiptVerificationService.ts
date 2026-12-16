@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { ensureUser, supabase, supabaseReady } from '@/lib/supabase';
+import { supabase, supabaseReady } from '@/lib/supabase';
+import { currentAccount } from '@/lib/account';
 import { exhibitionMode } from '@/lib/exhibitionStorage';
 import { prepareReviewPhoto } from '@/lib/reviewPhoto';
 import { isVisitUuid, type ReviewPlace } from '@/services/visitReviewService';
@@ -56,15 +57,12 @@ export async function verifyVisitReceipt(place: ReviewPlace, base64: string): Pr
   const client = supabase;
   const bytes = prepareReviewPhoto(base64);
 
-  let userId: string;
-  try {
-    userId = await ensureUser(client);
-  } catch {
-    throw new Error(REASONS.unauthorized);
-  }
+  const user = await currentAccount(client).catch(() => null);
+  if (!user) throw new Error(REASONS.unauthorized);
+  if (user.is_anonymous) throw new Error('게스트는 체험용 영수증을 촬영해 주세요.');
   if (client !== supabase) throw new Error('이용 모드가 바뀌었어요. 다시 시도해 주세요.');
 
-  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+  const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
   const { error: uploadError } = await client.storage.from(RECEIPT_BUCKET)
     .upload(path, bytes.buffer, { contentType: 'image/jpeg', upsert: false });
   if (uploadError) throw new Error('영수증 사진을 올리지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
