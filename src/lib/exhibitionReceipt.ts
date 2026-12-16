@@ -1,6 +1,10 @@
+const exhibitionReceiptCodes = new Set(['5837', '2746', '6924', '4176', '8352']);
+
 export function matchesExhibitionReceipt(text: string) {
-  const normalized = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return normalized.includes('PPODEUK5837') && normalized.includes('BATHDEMO');
+  const upper = text.toUpperCase();
+  if (!upper.replace(/[^A-Z0-9]/g, '').includes('BATHDEMO')) return false;
+  const codes = upper.matchAll(/\bPPODEUK[\s:.-]*(\d{4})\b/g);
+  return Array.from(codes).some(([, code]) => exhibitionReceiptCodes.has(code));
 }
 
 export function exhibitionReceiptOcrPage(base64: string) {
