@@ -9,6 +9,7 @@ import { favoriteKey, favoritePlace, type FavoritePlace } from '@/lib/favoriteBa
 import { getBathAreaBounds, searchBaths } from '@/services/bathService';
 import { getCuratedVisitPoint, isVisitPoint } from '@/services/visitProximity';
 import { colors } from '@/theme';
+import { colors as tokens } from '@/theme/tokens';
 import type { BathDetail, BathMapBounds, CuratedBath } from '@/types/bath';
 import { CuratedBathResultCard, PublicBathResultCard } from './BathResultCard';
 import type { ExploreMapProps } from './ExploreMap';
@@ -238,7 +239,7 @@ export default function ExploreMap({ active, filters, curated, curatedLinks, nat
                 accessibilityLabel={`목욕탕 ${group.entries.length}곳, 지도 확대`} zIndex={1} tracksViewChanges={false}
                 stopPropagation onPress={() => openGroup(group)}>
                 <View collapsable={false} style={styles.cluster}>
-                  <T w="x" size={15} color={colors.white}>{group.entries.length}</T>
+                  <T w="x" size={11} color={colors.mintDeep}>{group.entries.length}</T>
                 </View>
               </Marker>
             );
@@ -331,8 +332,8 @@ const styles = StyleSheet.create({
   selectedPinImage: { width: 52, height: 67, resizeMode: 'contain' },
   pinLabel: { maxWidth: 170, height: 27, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 20, backgroundColor: colors.ink },
   locationPin: { width: 54, height: 54 },
-  cluster: { width: 48, height: 48, borderRadius: 24, borderWidth: 4, borderColor: colors.white,
-    backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 5px #11111133' },
+  cluster: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.white,
+    backgroundColor: tokens.mint, alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 3px #11111126' },
   heading: { paddingHorizontal: 16 },
   categories: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 },
   notices: { gap: 6, paddingBottom: 6 },
