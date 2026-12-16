@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export let exhibitionMode = process.env.EXPO_PUBLIC_EXHIBITION_MODE === 'true';
+const startInExhibition = process.env.EXPO_PUBLIC_EXHIBITION_MODE === 'true';
+export let exhibitionMode = startInExhibition;
 const modeListeners = new Set<(enabled: boolean) => void>();
 const prefix = 'ppodeuk.exhibition.v1.';
 const modeKey = 'ppodeuk.exhibition-mode.v1';
@@ -22,6 +23,11 @@ export function onExhibitionModeChange(listener: (enabled: boolean) => void) {
 }
 
 export async function restoreExhibitionMode() {
+  // An Expo launch explicitly configured for the exhibition takes priority on startup.
+  if (startInExhibition) {
+    setExhibitionMode(true);
+    return;
+  }
   const stored = await AsyncStorage.getItem(modeKey);
   if (stored === 'true' || stored === '1') setExhibitionMode(true);
   else if (stored === 'false' || stored === '0') setExhibitionMode(false);
