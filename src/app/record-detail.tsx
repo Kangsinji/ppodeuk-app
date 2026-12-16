@@ -1,15 +1,30 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import Svg, { Line, Rect } from 'react-native-svg';
 import { MoodFace } from '@/components/Blob';
 import { BathRecordForm } from '@/components/records/BathRecordForm';
 import { HomeRecordForm } from '@/components/records/HomeRecordForm';
 import { RecordPhoto } from '@/components/records/RecordPhoto';
-import { Card, Page, PillButton, Row, T, Tag, TopBar, go } from '@/components/ui';
+import { Card, Page, PillButton, Row, T, Tile, TopBar, go } from '@/components/ui';
 import { CAT_INFO } from '@/data/records';
 import { deleteRecord, fetchRecord, isLocalRecord, useRecordQuery } from '@/lib/records';
 import { bathDetailHref } from '@/services/bathDisplay';
-import { colors, moods } from '@/theme';
+import { colors, moods, radius } from '@/theme';
+
+// Each pair describes the thickness of a bar and the gap below it.
+const ticketBarcode = [
+  [1, 2], [2, 1], [1, 1], [1, 2], [2, 1], [1, 1], [2, 2], [1, 1], [1, 2],
+  [2, 1], [1, 1], [1, 2], [2, 1], [1, 2], [1, 1], [2, 1], [1, 1], [1, 2],
+  [1, 1], [2, 2], [1, 1], [2, 1], [1, 2], [1, 1], [2, 1], [1, 2], [1, 1],
+  [2, 1], [1, 2], [2, 1], [1, 1], [1, 2], [2, 1], [1, 0],
+];
+let barcodeHeight = 0;
+const barcodeBars = ticketBarcode.map(([height, gap]) => {
+  const top = barcodeHeight;
+  barcodeHeight += height + gap;
+  return { top, height };
+});
 
 export default function RecordDetail() {
   const { id, saved, from } = useLocalSearchParams<{ id?: string; saved?: string; from?: string }>();
@@ -81,27 +96,43 @@ function RecordDetails({ id, wasSaved, fromList }: { id?: string; wasSaved: bool
               <T w="b" color={colors.mintInk}>{updated ? '기록을 수정했어요' : '아카이브에 저장했어요'}</T>
             ) : null}
             {isLocalRecord(record.id) ? <T size={12} color={colors.sub}>이 기기에 저장한 기록이에요.</T> : null}
-            <Card style={{ padding: 20, gap: 12 }}>
-              <Row gap={10}>
-                <MoodFace size={48} mood={record.mood} />
-                <View style={{ flex: 1 }}>
-                  <T size={12} color={colors.sub}>{CAT_INFO[record.category].name} · {record.recorded_on}</T>
+            <View style={styles.ticket}>
+              <Tile color={colors.cat.bath} style={styles.ticketBody}>
+                <View>
+                  <T size={12} color={colors.mintDeep}>{CAT_INFO[record.category].name} · {record.recorded_on}</T>
                   <T w="x" size={22}>{record.title}</T>
                   <T size={13}>{moods[record.mood]?.label}</T>
                 </View>
-              </Row>
-              {record.water_temp !== null || record.minutes !== null ? (
-                <T size={13}>
-                  {[record.water_temp !== null ? `물 온도 ${record.water_temp}℃` : '', record.minutes !== null ? `${record.minutes}분` : ''].filter(Boolean).join(' · ')}
-                </T>
-              ) : null}
-              {record.keywords.length || record.items.length ? (
-                <Row wrap>
-                  {Array.from(new Set([...record.keywords, ...record.items])).map((label) => <Tag key={label} label={label} />)}
-                </Row>
-              ) : null}
-              <T color={record.memo ? colors.ink : colors.sub}>{record.memo || '메모 없음'}</T>
-            </Card>
+                {record.water_temp !== null || record.minutes !== null ? (
+                  <T size={13}>
+                    {[record.water_temp !== null ? `물 온도 ${record.water_temp}℃` : '', record.minutes !== null ? `${record.minutes}분` : ''].filter(Boolean).join(' · ')}
+                  </T>
+                ) : null}
+                {record.keywords.length || record.items.length ? (
+                  <Row wrap>
+                    {Array.from(new Set([...record.keywords, ...record.items])).map((label) => (
+                      <View key={label} style={styles.ticketTag}><T w="m" size={12}>{label}</T></View>
+                    ))}
+                  </Row>
+                ) : null}
+                <T color={record.memo ? colors.ink : colors.sub}>{record.memo || '메모 없음'}</T>
+              </Tile>
+              <View style={styles.ticketStub} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Svg width={1} height="100%" style={styles.perforation}>
+                  <Line x1={0.5} x2={0.5} y1={0} y2="100%" stroke={colors.sub} strokeOpacity={0.55} strokeDasharray="3 4" />
+                </Svg>
+                <MoodFace size={48} mood={record.mood} />
+                <View style={styles.barcode} pointerEvents="none">
+                  <Svg width="100%" height="100%" viewBox={`0 0 48 ${barcodeHeight}`} preserveAspectRatio="xMidYMin meet">
+                    {barcodeBars.map(({ top, height }) => (
+                      <Rect key={top} x={0} y={top} width={48} height={height} fill={colors.ink} />
+                    ))}
+                  </Svg>
+                </View>
+              </View>
+              <View pointerEvents="none" style={[styles.notch, styles.topNotch]} />
+              <View pointerEvents="none" style={[styles.notch, styles.bottomNotch]} />
+            </View>
             {mode === 'view' ? <RecordPhoto record={record} onSaved={retry} /> : null}
             {mode === 'confirm-delete' ? (
               <Card style={{ padding: 16, gap: 10 }}>
@@ -133,3 +164,15 @@ function RecordDetails({ id, wasSaved, fromList }: { id?: string; wasSaved: bool
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  ticket: { flexDirection: 'row', borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.white },
+  ticketBody: { flex: 1, minWidth: 0, padding: 20, gap: 12 },
+  ticketStub: { width: '22%', paddingVertical: 12, alignItems: 'center' },
+  ticketTag: { maxWidth: '100%', minHeight: 30, paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.white, justifyContent: 'center' },
+  perforation: { position: 'absolute', left: 0, top: 0 },
+  barcode: { position: 'absolute', top: 66, bottom: 12, width: '90%', maxWidth: 48, maxHeight: barcodeHeight },
+  notch: { position: 'absolute', right: '22%', marginRight: -7, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.bg },
+  topNotch: { top: -7 },
+  bottomNotch: { bottom: -7 },
+});
