@@ -60,7 +60,10 @@ function CalendarMonth({ date }: { date?: string }) {
 
   const firstDow = new Date(ym.y, ym.m - 1, 1).getDay();
   const lastDay = new Date(ym.y, ym.m, 0).getDate();
-  const cells = Array.from({ length: Math.ceil((firstDow + lastDay) / 7) * 7 }, (_, i) => i - firstDow + 1);
+  const weeks = Array.from(
+    { length: Math.ceil((firstDow + lastDay) / WEEK.length) },
+    (_, index) => 1 - firstDow + index * WEEK.length,
+  );
   const shift = (n: number) => { selectDay(null); setYm(({ y, m }) => { const d = new Date(y, m - 1 + n, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }); };
 
   return (
@@ -96,40 +99,42 @@ function CalendarMonth({ date }: { date?: string }) {
         <ArchiveMoodFilters value={filter} onChange={setFilter} />
 
         <View style={styles.calendar}>
-          <View style={styles.week}>
+          <View style={[styles.week, styles.weekHeader]}>
             {WEEK.map((day, index) => (
               <T key={day} w="b" size={12} color={index === 0 ? SUNDAY : index === 6 ? SATURDAY : colors.sub}
                 style={styles.weekDay}>{day}</T>
             ))}
           </View>
-          <View style={styles.days}>
-            {cells.map((day, index) => {
-              if (day < 1 || day > lastDay) return <View key={index} style={styles.column} />;
-              const records = byDay.get(day);
-              const latestMood = records?.find((record) => moods[record.mood])?.mood;
-              const total = records?.length ?? 0;
-              const weekday = index % 7;
-              const active = previewDay === day;
-              const isToday = day === today;
-              const dayColor = isToday ? colors.white : weekday === 0 ? SUNDAY : weekday === 6 ? SATURDAY : colors.body;
-              return (
-                <View key={index} style={styles.column}>
-                  <Pressable onPress={() => selectDay(day)} accessibilityRole="button" accessibilityState={{ selected: active }}
-                    accessibilityLabel={`${ym.m}월 ${day}일${isToday ? ', 오늘' : ''}, 기록 ${total}개${latestMood === undefined ? '' : ', 기분 ' + moods[latestMood].label}`}
-                    style={[styles.day, active && styles.selectedDay]}>
-                    <T size={12} w={active || isToday ? 'b' : 'r'} color={dayColor}
-                      style={[styles.dayNumber, isToday && styles.today]}>{day}</T>
-                    {latestMood !== undefined ? <MoodFace mood={latestMood} size={34} /> : null}
-                    {total > 1 ? (
-                      <View style={styles.dayBadge}><T w="b" color={colors.white} size={8} style={styles.badgeText}>
-                        {total > 99 ? '99+' : total}
-                      </T></View>
-                    ) : null}
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
+          {weeks.map((firstDay) => (
+            <View key={firstDay} style={styles.week}>
+              {WEEK.map((_, weekday) => {
+                const day = firstDay + weekday;
+                if (day < 1 || day > lastDay) return <View key={weekday} style={styles.column} />;
+                const records = byDay.get(day);
+                const latestMood = records?.find((record) => moods[record.mood])?.mood;
+                const total = records?.length ?? 0;
+                const active = previewDay === day;
+                const isToday = day === today;
+                const dayColor = isToday ? colors.white : weekday === 0 ? SUNDAY : weekday === 6 ? SATURDAY : colors.body;
+                return (
+                  <View key={weekday} style={styles.column}>
+                    <Pressable onPress={() => selectDay(day)} accessibilityRole="button" accessibilityState={{ selected: active }}
+                      accessibilityLabel={`${ym.m}월 ${day}일${isToday ? ', 오늘' : ''}, 기록 ${total}개${latestMood === undefined ? '' : ', 기분 ' + moods[latestMood].label}`}
+                      style={[styles.day, active && styles.selectedDay]}>
+                      <T size={12} w={active || isToday ? 'b' : 'r'} color={dayColor}
+                        style={[styles.dayNumber, isToday && styles.today]}>{day}</T>
+                      {latestMood !== undefined ? <MoodFace mood={latestMood} size={34} /> : null}
+                      {total > 1 ? (
+                        <View style={styles.dayBadge}><T w="b" color={colors.white} size={8} style={styles.badgeText}>
+                          {total > 99 ? '99+' : total}
+                        </T></View>
+                      ) : null}
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          ))}
         </View>
 
         {previewDay !== null ? (
@@ -210,10 +215,10 @@ const styles = StyleSheet.create({
   month: { justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 18 },
   summary: { marginHorizontal: 20, marginTop: 14, backgroundColor: colors.white, borderRadius: 24, padding: 14, gap: 10 },
   calendar: { marginHorizontal: 20, marginTop: 12, paddingHorizontal: 8, paddingVertical: 9, borderRadius: 24, backgroundColor: colors.white },
-  week: { flexDirection: 'row', paddingBottom: 4 },
-  weekDay: { width: `${100 / 7}%`, textAlign: 'center' },
-  days: { flexDirection: 'row', flexWrap: 'wrap' },
-  column: { width: `${100 / 7}%`, minHeight: 60, padding: 1 },
+  week: { flexDirection: 'row' },
+  weekHeader: { paddingBottom: 4 },
+  weekDay: { flex: 1, minWidth: 0, textAlign: 'center' },
+  column: { flex: 1, minWidth: 0, padding: 1 },
   day: { height: 60, alignItems: 'center', paddingTop: 2, borderRadius: 14, borderWidth: 2, borderColor: 'transparent' },
   selectedDay: { borderColor: colors.ink },
   dayNumber: { lineHeight: 17, minWidth: 20, textAlign: 'center' },
