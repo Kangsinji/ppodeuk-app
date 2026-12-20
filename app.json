@@ -1,38 +1,57 @@
 {
   "expo": {
-    "name": "ppodeuk-app",
+    "name": "뽀득",
     "slug": "ppodeuk-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/icon.png",
     "scheme": "ppodeukapp",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/icon.png",
+      "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "방문 후기 사진과 방문 인증용 영수증 사진을 선택하려면 사진 접근을 허용해 주세요.",
+          "cameraPermission": "QR 코드 스캔과 영수증 촬영을 위해 카메라 접근이 필요해요.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "QR 코드 스캔과 영수증 촬영을 위해 카메라 접근이 필요해요.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
+          "backgroundColor": "#F7F6F3",
+          "image": "./assets/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      "expo-font",
+      ["expo-location", { "locationWhenInUsePermission": "지도에서 내 위치를 보거나 목욕탕 근처에서 방문을 확인할 때 현재 위치를 사용해요." }]
     ],
     "experiments": {
       "typedRoutes": true,

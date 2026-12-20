@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>목욕탕 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="position:relative;height:184px;background-color:#BFE9DD;background-image:linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px);background-size:24px 24px;border-radius:0 0 30px 30px;overflow:hidden">
+    <a href="Home.dc.html" aria-label="뒤로" style="position:absolute;left:16px;top:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <button aria-label="가고 싶어요에 저장" style="position:absolute;right:16px;top:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></button>
+    <div style="position:absolute;left:140px;top:62px;width:110px;height:102px;border-radius:50% 50% 46% 54% / 56% 54% 46% 44%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 24%),radial-gradient(circle at 45% 40%,#A6EEDA 0%,#4FC2A5 82%);box-shadow:inset -12px -16px 22px rgba(0,0,0,.10),0 18px 30px rgba(30,120,100,.25)">
+      <div style="position:absolute;left:-13px;top:-5px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+      <div style="position:absolute;right:-13px;top:-5px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFFFFF 0%,#EDE8DD 85%)"></div>
+      <div style="position:absolute;left:24px;top:-10px;width:62px;height:28px;border-radius:20px 20px 8px 8px;background:radial-gradient(circle at 50% 30%,#FFFFFF 0%,#EDE8DD 90%)"></div>
+      <div style="position:absolute;left:38px;top:48px;width:11px;height:17px;border-radius:50%;background:#1A1A1A"></div>
+      <div style="position:absolute;left:61px;top:48px;width:11px;height:17px;border-radius:50%;background:#1A1A1A"></div>
+    </div>
+  </div>
+
+  <div style="padding:16px 24px 0">
+    <div style="font-size:12px;color:#5E5E5E">대중목욕탕 · 을지로3가 · 0.8km</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px">
+      <h1 style="margin:0;font-size:23px;font-weight:900;letter-spacing:-0.6px">을지로 청수탕</h1>
+      <span style="font-size:12px;color:#2D2D2D">진심러 기록 <b>213</b></span>
+    </div>
+  </div>
+
+  <div style="margin:12px 24px 0;padding:4px;border-radius:999px;background:#EBE9E4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+    <sc-for list="{{genders}}" as="g" hint-placeholder-count="2">
+      <sc-if value="{{g.on}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{g.pick}}" style="height:36px;border-radius:999px;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08);font-size:13px;font-weight:700;color:#111">{{g.name}}</button>
+      </sc-if>
+      <sc-if value="{{g.off}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{g.pick}}" style="height:36px;border-radius:999px;border:0;background:transparent;font-size:13px;color:#5E5E5E">{{g.name}}</button>
+      </sc-if>
+    </sc-for>
+  </div>
+  <div style="margin:8px 24px 0;font-size:13px;color:#2D2D2D;text-align:center">{{facilities}}</div>
+
+  <div style="margin:12px 24px 0;padding:12px 16px;background:#fff;border-radius:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <div><div style="font-size:11px;color:#5E5E5E">영업</div><div style="font-size:13px;font-weight:700;margin-top:2px">06:00–21:00</div></div>
+    <div><div style="font-size:11px;color:#5E5E5E">입욕료</div><div style="font-size:13px;font-weight:700;margin-top:2px">9,000원</div></div>
+    <div><div style="font-size:11px;color:#5E5E5E">세신</div><div style="font-size:13px;font-weight:700;margin-top:2px">25,000원</div></div>
+  </div>
+
+  <div style="padding:14px 24px 0">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:14px;font-weight:700">비치품 · 결제</h2>
+      <span style="font-size:11px;color:#5E5E5E">12.04 사장님 확인</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+      <sc-for list="{{amenities}}" as="a" hint-placeholder-count="5">
+        <span style="{{a.style}}"><span style="font-weight:900">{{a.mark}}</span>{{a.name}}</span>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="padding:14px 24px 0">
+    <h2 style="margin:0;font-size:14px;font-weight:700">이곳을 다녀간 진심러들</h2>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <sc-for list="{{logs}}" as="l" hint-placeholder-count="3">
+        <a href="Profile.dc.html" style="flex:1;min-width:0;background:#fff;border-radius:16px;padding:8px">
+          <div style="{{l.tile}}">
+            <div style="{{l.blob}}">
+              <div style="position:absolute;left:9px;top:12px;width:5px;height:{{l.eye}};border-radius:4px;background:#1A1A1A"></div>
+              <div style="position:absolute;left:19px;top:12px;width:5px;height:{{l.eye}};border-radius:4px;background:#1A1A1A"></div>
+            </div>
+          </div>
+          <div style="font-size:12px;font-weight:700;margin-top:6px">{{l.name}}</div>
+          <div style="font-size:11px;color:#5E5E5E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{l.note}}</div>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 24px 26px;background:linear-gradient(180deg,rgba(247,246,243,0),#F7F6F3 28%);display:flex;gap:8px">
+    <a href="Checklist.dc.html" style="flex:none;height:56px;padding:0 18px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px #111;font-size:15px;font-weight:700;display:flex;align-items:center">바구니 챙기기</a>
+    <a href="Verify.dc.html" style="flex:1;height:56px;border-radius:999px;background:#111;color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">다녀왔어요 · 인증</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { g: '여탕' }; }
+  renderVals() {
+    const fac = { '여탕': '냉탕 16℃ · 열탕 42℃ · 건식 사우나 · 세신', '남탕': '냉탕 15℃ · 열탕 43℃ · 습식 사우나 · 세신' };
+    const am = (name, ok) => ({ name, mark: ok ? '✓ ' : '✕ ', style: 'height:30px;padding:0 11px;border-radius:999px;font-size:12px;display:flex;align-items:center;' + (ok ? 'background:#CFF3E6;color:#14382F' : 'background:#fff;color:#5E5E5E;box-shadow:inset 0 0 0 1px #E2DFD8') });
+    const tile = (c) => 'position:relative;height:50px;border-radius:10px;background-color:' + c + ';background-image:linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px);background-size:10px 10px';
+    const blob = (a, b) => 'position:absolute;left:50%;top:50%;margin:-14px 0 0 -17px;width:34px;height:30px;border-radius:55% 45% 50% 50% / 58% 52% 48% 42%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 45% 40%,' + a + ' 0%,' + b + ' 85%)';
+    return {
+      genders: ['여탕','남탕'].map(n => ({ name: n, on: this.state.g === n, off: this.state.g !== n, pick: () => this.setState({ g: n }) })),
+      facilities: fac[this.state.g],
+      amenities: [am('수건 2장', true), am('바디워시', true), am('카드 결제', true), am('샴푸·린스 없음', false), am('드라이기 유료', false)],
+      logs: [
+        { name: '냉탕요정', note: '냉탕 3세트 최고', eye: '3px', tile: tile('#BFE9DD'), blob: blob('#A6EEDA', '#4FC2A5') },
+        { name: '세신러버', note: '세신 예약 필수', eye: '3px', tile: tile('#BFE9DD'), blob: blob('#FFC9E4', '#EE5FAE') },
+        { name: '새벽목욕', note: '6시 전세 목욕', eye: '9px', tile: tile('#BFE9DD'), blob: blob('#FFF0B8', '#F4C430') }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

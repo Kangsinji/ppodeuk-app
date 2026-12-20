@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뽀득 프로토타입</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE soft, playful bath app · IDEA the phone itself · PICTURE the 19 screens · COLOUR warm off-white, ink black · TYPE Noto Sans KR */
+:root{color-scheme:light}
+*{-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;touch-action:manipulation}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.box{position:relative;overflow:hidden}
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;background:#F7F6F3}
+.phone>div{width:390px;height:844px}
+@media (min-width:601px){.stage{background:#E6E2DB}.box{border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.18),0 0 0 10px #111}}
+.tab{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:5;width:24px;height:56px;border:0;border-radius:0 12px 12px 0;background:rgba(17,17,17,.55);color:#fff;display:flex;align-items:center;justify-content:center}
+.tab:focus-visible,.mi:focus-visible,.close:focus-visible{outline:3px solid #4FC2A5;outline-offset:2px}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(17,17,17,.45);display:none}
+.sheet.on{display:block}
+.panel{position:absolute;left:0;top:0;bottom:0;width:min(320px,86vw);background:#F7F6F3;overflow-y:auto;padding:20px 18px 32px;box-sizing:border-box}
+.ph{display:flex;justify-content:space-between;align-items:center}
+.ph b{font-size:20px;font-weight:900}
+.close{width:44px;height:44px;border:0;border-radius:50%;background:#fff;font-size:18px}
+.note{font-size:12px;color:#5E5E5E;margin:6px 0 4px;line-height:1.5}
+.mg{font-size:12px;font-weight:700;color:#2E8F74;margin:18px 0 6px}
+.mi{display:flex;align-items:center;min-height:44px;padding:0 14px;margin-bottom:6px;border-radius:14px;background:#fff;font-size:15px;color:#111}
+.mi.cur{background:#111;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/*SCREEN_STYLES*/
+</style>
+</head>
+<body>
+<div class="stage"><div class="box" id="box"><div class="phone" id="phone"></div></div></div>
+<button class="tab" id="tab" aria-label="화면 목록 열기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<div class="sheet" id="sheet">
+  <nav class="panel" aria-label="화면 목록">
+    <div class="ph"><b>뽀득 화면 목록</b><button class="close" id="close" aria-label="닫기">✕</button></div>
+    <p class="note">과제전용 프로토타입이에요. 목욕탕 이름, 숫자, 닉네임은 모두 예시예요. 화면 안의 버튼을 눌러 흐름대로 이동할 수 있어요.</p>
+    <!--MENU-->
+  </nav>
+</div>
+<!--TEMPLATES-->
+<script>
+{
+const SCREENS = {};
+let schedule = () => {};
+class DCLogic {
+  constructor(p) { this.props = p || {}; this.state = {}; }
+  setState(u) { Object.assign(this.state, typeof u === 'function' ? u(this.state, this.props) : u); schedule(); }
+  forceUpdate() { schedule(); }
+}
+/*SCREEN_CODE*/
+const SVG = 'http://www.w3.org/2000/svg';
+const phone = document.getElementById('phone'), box = document.getElementById('box'), sheet = document.getElementById('sheet');
+const inst = {};
+let cur = null, pending = false, composing = false;
+schedule = () => { if (pending || composing) return; pending = true; requestAnimationFrame(() => { pending = false; draw(); }); };
+const lit = (p) => {
+  if (p === 'true') return true; if (p === 'false') return false; if (p === 'null') return null;
+  if (/^-?\d+(\.\d+)?$/.test(p)) return Number(p);
+  const q = p.match(/^['"](.*)['"]$/); if (q) return q[1];
+  return undefined;
+};
+const get = (ctx, p) => {
+  p = p.trim(); const l = lit(p); if (l !== undefined) return l;
+  let v = ctx; for (const k of p.split('.')) { if (v == null) return undefined; v = v[k]; } return v;
+};
+const whole = /^\{\{\s*([^{}]+?)\s*\}\}$/;
+const val = (s, ctx) => {
+  const m = s.match(whole); if (m) return get(ctx, m[1]);
+  return s.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_, p) => { const v = get(ctx, p); return v == null ? '' : String(v); });
+};
+function render(node, ctx, parent) {
+  if (node.nodeType === 3) { parent.appendChild(document.createTextNode(val(node.nodeValue, ctx))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-for') {
+    const list = val(node.getAttribute('list') || '', ctx) || [];
+    const as = node.getAttribute('as') || 'item';
+    list.forEach((item, i) => { const c = Object.assign({}, ctx, { [as]: item, $index: i }); for (const ch of node.childNodes) render(ch, c, parent); });
+    return;
+  }
+  if (tag === 'sc-if') {
+    if (val(node.getAttribute('value') || '', ctx)) for (const ch of node.childNodes) render(ch, ctx, parent);
+    return;
+  }
+  const el = node.namespaceURI === SVG ? document.createElementNS(SVG, tag) : document.createElement(tag);
+  for (const a of node.attributes) {
+    const n = a.name;
+    if (n.startsWith('hint-')) continue;
+    if (/^on[a-z]+$/i.test(n)) {
+      const fn = val(a.value, ctx);
+      let ev = n.slice(2).toLowerCase();
+      if (ev === 'change' && (tag === 'input' || tag === 'textarea')) ev = 'input';
+      if (typeof fn === 'function') el.addEventListener(ev, (e) => fn(e));
+      continue;
+    }
+    const v = val(a.value, ctx);
+    if (v == null || v === false) continue;
+    el.setAttribute(n, v === true ? '' : String(v));
+    if (n === 'value' && (tag === 'input' || tag === 'textarea')) el.value = String(v);
+  }
+  for (const ch of node.childNodes) render(ch, ctx, el);
+  parent.appendChild(el);
+}
+function draw() {
+  if (!cur) return;
+  const i = inst[cur] || (inst[cur] = new SCREENS[cur]({}));
+  let vals = {};
+  try { vals = i.renderVals() || {}; } catch (e) { console.error(e); }
+  const act = document.activeElement;
+  const keep = act && act.id && phone.contains(act) && 'selectionStart' in act ? { id: act.id, at: act.selectionStart } : null;
+  const scrolls = [...phone.querySelectorAll('*')].filter(x => x.scrollTop || x.scrollLeft).map(x => [x.style.cssText, x.scrollTop, x.scrollLeft]);
+  const wrap = document.createElement('div');
+  wrap.className = 's-' + cur;
+  for (const ch of document.getElementById('t-' + cur).content.childNodes) render(ch, vals, wrap);
+  const same = phone.firstChild && phone.firstChild.className === wrap.className;
+  phone.replaceChildren(wrap);
+  if (same) for (const [css, t, l] of scrolls) { const x = [...wrap.querySelectorAll('*')].find(y => y.style.cssText === css); if (x) { x.scrollTop = t; x.scrollLeft = l; } }
+  if (keep) { const x = document.getElementById(keep.id); if (x) { x.focus(); try { x.setSelectionRange(keep.at, keep.at); } catch (e) {} } }
+}
+function go() {
+  const n = decodeURIComponent(location.hash.slice(1));
+  const next = SCREENS[n] ? n : 'Main';
+  if (next !== cur) { cur = next; draw(); }
+  for (const m of document.querySelectorAll('.mi')) m.classList.toggle('cur', m.getAttribute('href') === '#' + cur);
+  sheet.classList.remove('on');
+}
+function fit() {
+  const w = window.innerWidth, h = window.innerHeight, desk = w > 600;
+  let s = Math.min((w - (desk ? 80 : 0)) / 390, (h - (desk ? 80 : 0)) / 844);
+  if (desk) s = Math.min(s, 1);
+  phone.style.transform = 'scale(' + s + ')';
+  box.style.width = (390 * s) + 'px';
+  box.style.height = (844 * s) + 'px';
+}
+document.getElementById('tab').addEventListener('click', () => sheet.classList.add('on'));
+document.getElementById('close').addEventListener('click', () => sheet.classList.remove('on'));
+sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.classList.remove('on'); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.classList.remove('on'); });
+window.addEventListener('hashchange', go);
+document.addEventListener('compositionstart', () => { composing = true; });
+document.addEventListener('compositionend', (e) => { composing = false; if (e.target && e.target.id) e.target.dispatchEvent(new Event('input', { bubbles: true })); schedule(); });
+window.addEventListener('resize', fit);
+fetch('baths.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => { window.BATHDATA = d; schedule(); })
+  .catch(() => { window.BATHDATA_ERROR = true; schedule(); });
+fit(); go();
+}
+</script>
+</body>
+</html>

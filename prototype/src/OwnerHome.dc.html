@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사장님 홈</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden">
+
+  <div style="padding:20px 24px 0;display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <div style="display:inline-flex;height:24px;padding:0 10px;border-radius:999px;background:#111;color:#fff;font-size:11px;font-weight:700;align-items:center">사장님 모드</div>
+      <h1 style="margin:6px 0 0;font-size:24px;font-weight:900;letter-spacing:-0.7px">을지로 청수탕</h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#2E8F74"><div style="width:8px;height:8px;border-radius:50%;background:#2E8F74"></div>영업 중</div>
+  </div>
+
+  <div style="margin:16px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">오늘 손님에게 보이는 상태</div>
+    <div style="display:flex;gap:6px;margin-top:10px">
+      <sc-for list="{{status}}" as="s" hint-placeholder-count="3">
+        <sc-if value="{{s.on}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{s.pick}}" style="flex:1;height:40px;border-radius:12px;border:0;background:#111;color:#fff;font-size:13px;font-weight:700">{{s.name}}</button>
+        </sc-if>
+        <sc-if value="{{s.off}}" hint-placeholder-val="{{true}}">
+          <button onClick="{{s.pick}}" style="flex:1;height:40px;border-radius:12px;border:0;background:#F1EFEA;color:#2D2D2D;font-size:13px;font-weight:500">{{s.name}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+    <div style="font-size:12px;color:#5E5E5E;margin-top:8px">{{statusHelp}}</div>
+  </div>
+
+  <div style="padding:18px 24px 0;display:flex;justify-content:space-between;align-items:baseline">
+    <h2 style="margin:0;font-size:15px;font-weight:700">이번 주 우리 목욕탕</h2>
+    <span style="font-size:12px;color:#5E5E5E">11.30 – 12.06</span>
+  </div>
+  <div style="padding:10px 24px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+    <div style="padding:14px;border-radius:18px;background:#fff"><div style="font-size:12px;color:#5E5E5E">앱 방문 인증</div><div style="font-size:24px;font-weight:900;margin-top:2px">86<span style="font-size:12px;font-weight:700;color:#2E8F74;margin-left:6px">+12</span></div></div>
+    <div style="padding:14px;border-radius:18px;background:#fff"><div style="font-size:12px;color:#5E5E5E">쿠폰 사용</div><div style="font-size:24px;font-weight:900;margin-top:2px">14</div></div>
+  </div>
+
+  <a href="OwnerEdit.dc.html" style="margin:10px 24px 0;padding:12px 16px;border-radius:20px;background:#FFF4D6;display:flex;align-items:center;gap:10px">
+    <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;color:#7A5200">손님 제보 1건</div><div style="font-size:13px;margin-top:2px">"드라이기 이제 무료예요" · 정보 확인하기</div></div>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
+  </a>
+
+  <div style="margin:10px 24px 0;padding:14px 16px;border-radius:20px;background:#fff">
+    <div style="font-size:13px;font-weight:700">손님들이 꼽은 우리 가게 키워드</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:72px">냉탕 진심</span><div style="flex:1;height:8px;border-radius:8px;background:#F1EFEA"><div style="width:86%;height:8px;border-radius:8px;background:#4FC2A5"></div></div><span style="width:24px;text-align:right">87</span></div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:72px">레트로 감성</span><div style="flex:1;height:8px;border-radius:8px;background:#F1EFEA"><div style="width:64%;height:8px;border-radius:8px;background:#4FC2A5"></div></div><span style="width:24px;text-align:right">64</span></div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:72px">세신 맛집</span><div style="flex:1;height:8px;border-radius:8px;background:#F1EFEA"><div style="width:41%;height:8px;border-radius:8px;background:#4FC2A5"></div></div><span style="width:24px;text-align:right">41</span></div>
+    </div>
+  </div>
+
+  <div style="margin:10px 24px 0;padding:12px 16px;border-radius:20px;background:#fff;display:flex;align-items:center;gap:10px">
+    <div style="flex:1;min-width:0"><div style="font-size:12px;color:#5E5E5E">새 공개 기록 3개 · 답글 기다리는 중</div><div style="font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">"냉탕 물이 정말 차가워서 머리가 맑아져요"</div></div>
+    <span style="flex:none;height:32px;padding:0 12px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">답글</span>
+  </div>
+
+  <nav style="position:absolute;left:0;right:0;bottom:0;padding:8px 12px 22px;background:#fff;border-top:1px solid #ECEAE5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))">
+    <a href="OwnerHome.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="#111" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"></path></svg>홈</a>
+    <a href="OwnerEdit.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>가게 정보</a>
+    <a href="OwnerCoupon.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"></path></svg>쿠폰</a>
+    <a href="OwnerHome.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5E5E5E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>후기</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { st: '정상 영업' }; }
+  renderVals() {
+    const help = { '정상 영업': '모든 시설 정상 운영 중으로 표시돼요', '냉탕 점검': '상세 페이지에 "오늘 냉탕 점검 중" 배너가 떠요', '임시 휴무': '오늘은 추천과 지도에서 휴무로 표시돼요' };
+    return {
+      status: ['정상 영업','냉탕 점검','임시 휴무'].map(n => ({ name: n, on: this.state.st === n, off: this.state.st !== n, pick: () => this.setState({ st: n }) })),
+      statusHelp: help[this.state.st]
+    };
+  }
+}
+</script>
+</body>
+</html>

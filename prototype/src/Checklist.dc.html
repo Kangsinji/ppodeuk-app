@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>바구니 체크리스트</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;text-align:left}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;font-family:'Noto Sans KR',system-ui,sans-serif;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 0">
+    <a href="Detail.dc.html" aria-label="뒤로" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+    <div style="font-size:16px;font-weight:700">바구니 챙기기</div>
+  </div>
+
+  <div style="margin:14px 24px 0;padding:16px 18px;border-radius:24px;background:#FFF1F7;position:relative;overflow:hidden;min-height:96px;box-sizing:border-box">
+    <div style="position:relative;z-index:1;max-width:190px">
+      <h1 style="margin:0;font-size:20px;line-height:1.35;font-weight:900;letter-spacing:-0.5px">을지로 청수탕<br>갈 준비</h1>
+      <p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#5A3446">비치품 정보를 보고 내 바구니에서 골랐어요</p>
+    </div>
+    <div style="position:absolute;right:56px;top:16px;width:20px;height:46px;border-radius:8px 8px 5px 5px;background:linear-gradient(90deg,#8CC8F5,#5DA9E8);transform:rotate(-8deg)"></div>
+    <div style="position:absolute;right:30px;top:22px;width:24px;height:40px;border-radius:8px;background:repeating-linear-gradient(0deg,#7EE2C4 0 3px,#5CCBA9 3px 6px);transform:rotate(10deg)"></div>
+    <div style="position:absolute;right:16px;top:50px;width:104px;height:52px;border-radius:10px 10px 22px 22px;background-color:#F48BC0;background-image:linear-gradient(rgba(255,255,255,.35) 3px,transparent 3px),linear-gradient(90deg,rgba(255,255,255,.35) 3px,transparent 3px);background-size:12px 12px"></div>
+  </div>
+
+  <div style="padding:18px 24px 0;display:flex;justify-content:space-between;align-items:baseline">
+    <h2 style="margin:0;font-size:15px;font-weight:700">챙겨갈 것</h2>
+    <span style="font-size:12px;font-weight:700;color:#2E8F74">{{progress}}</span>
+  </div>
+  <div style="padding:8px 24px 0;display:flex;flex-direction:column;gap:6px">
+    <sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+      <button onClick="{{it.toggle}}" style="display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:16px;background:#fff">
+        <span style="{{it.box}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></span>
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:700;color:#111">{{it.name}}</span><span style="display:block;font-size:11px;color:#5E5E5E;margin-top:1px">{{it.why}}</span></span>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="padding:16px 24px 0">
+    <h2 style="margin:0;font-size:15px;font-weight:700">두고 가도 돼요</h2>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#EBE9E4;color:#3A3A3A;font-size:12px;display:flex;align-items:center">수건 · 2장 제공</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#EBE9E4;color:#3A3A3A;font-size:12px;display:flex;align-items:center">바디워시 · 비치</span>
+      <span style="height:32px;padding:0 12px;border-radius:999px;background:#EBE9E4;color:#3A3A3A;font-size:12px;display:flex;align-items:center">카드 결제 가능</span>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 24px 28px">
+    <a href="Detail.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:#111;color:#fff;font-size:16px;font-weight:700">다 챙겼어요</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { done: ['때타월'] }; }
+  renderVals() {
+    const d = this.state.done;
+    const list = [
+      { name: '샴푸·린스', why: '청수탕엔 없어요' },
+      { name: '때타월', why: '내 바구니 필수템' },
+      { name: '현금 1,000원', why: '드라이기가 유료예요' },
+      { name: '바디로션', why: '냉탕 후 당김 방지 · 내 바구니' },
+      { name: '머리끈', why: '내 바구니 필수템' }
+    ];
+    return {
+      progress: d.length + ' / ' + list.length + ' 챙김',
+      items: list.map(x => {
+        const on = d.includes(x.name);
+        return { ...x,
+          box: 'flex:none;width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;' + (on ? 'background:#111' : 'background:#fff;box-shadow:inset 0 0 0 2px #CFCBC3'),
+          toggle: () => this.setState({ done: on ? d.filter(n => n !== x.name) : d.concat(x.name) }) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
